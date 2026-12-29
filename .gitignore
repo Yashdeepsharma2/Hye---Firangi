@@ -1,0 +1,33 @@
+# Local secrets and data
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.keystore
+*.jks
+mongo-data/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Android / Gradle
+.gradle/
+**/build/
+local.properties
+*.apk
+*.aab
+.externalNativeBuild/
+.cxx/
+
+# Node / editors
+node_modules/
+dist/
+.idea/
+.vscode/
+.DS_Store

@@ -1,0 +1,1 @@
+"""Firangi backend package scaffold."""
