@@ -80,3 +80,24 @@ def test_live_multiple_cleanup_workers_revoke_each_stale_session_once():
         assert stored["active_session_id"] == fresh["active_session_id"]
         assert stored["session_version"] == fresh["session_version"]
     run_scenario(scenario)
+
+
+def test_live_user_and_owner_guards_enforce_role_isolation():
+    from app.core.owner_session import OwnerSessionGuard
+    from app.core.security import InvalidAccessToken
+    from test_session_cleanup_guards import owner_doc, owner_token
+
+    async def scenario(db):
+        user = user_doc(session_last_activity_at=datetime.now(timezone.utc))
+        owner = owner_doc()
+        await db.users.insert_one(user)
+        await db.owner_config.insert_one(owner)
+        user_guard = ActiveSessionGuard(db, secret=SecretStr(SECRET))
+        owner_guard = OwnerSessionGuard(db, secret=SecretStr(SECRET))
+        await user_guard.validate(token_for(user))
+        await owner_guard.validate(owner_token(owner))
+        with pytest.raises(InvalidAccessToken):
+            await owner_guard.validate(token_for(user))
+        with pytest.raises(InvalidAccessToken):
+            await user_guard.validate(owner_token(owner))
+    run_scenario(scenario)

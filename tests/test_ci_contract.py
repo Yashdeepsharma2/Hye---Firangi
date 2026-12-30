@@ -45,6 +45,19 @@ class CIContractTests(unittest.TestCase):
             path.write_text('<testsuites><testsuite><testcase/></testsuite></testsuites>')
             module.main(str(path))
 
+    def test_container_smoke_is_explicitly_manual_and_disposable(self):
+        workflow = (ROOT / ".github/workflows/backend-ci.yml").read_text()
+        container_job = workflow.split("  container-smoke:", 1)[1].split("  tests:", 1)[0]
+        self.assertIn("github.event_name == 'workflow_dispatch'", container_job)
+        self.assertIn("backend-api/tools/ci_container_smoke.sh", container_job)
+        self.assertIn("docker compose -p firangici down -v", container_job)
+        self.assertNotIn("${{ secrets.", container_job)
+        script = (ROOT / "backend-api/tools/ci_container_smoke.sh").read_text()
+        for fragment in ("docker compose -p firangici config --quiet", "docker build --tag",
+                         "127.0.0.1:18000:8000", "10001:10001", '"Cache-Control"',
+                         "docker compose -p firangici stop mongo"):
+            self.assertIn(fragment, script)
+
     def test_android_debug_workflow_is_manual_and_non_publishing(self):
         workflow = (ROOT / ".github/workflows/android-manual-checks.yml").read_text()
         for fragment in ("  workflow_dispatch:", "  workflow_call:", "  contents: read", "persist-credentials: false",

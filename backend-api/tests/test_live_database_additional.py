@@ -162,3 +162,68 @@ def test_live_integrity_challenge_has_one_winner_under_concurrency():
         assert sum(isinstance(outcome, IntegrityRejected) for outcome in outcomes) == 7
         assert await db.integrity_nonces.count_documents({}) == 0
     run_scenario(scenario)
+
+
+def test_live_storage_records_bson_roundtrip():
+    import copy
+    from app.db.seed import PLAN_DEFAULTS
+    from app.models import ActivationCode, AppRelease, EmailOTP, Owner, Plan, PlanOrder, TamperEvent, TaskLog, User
+    from test_models import HASH
+
+    async def scenario(db):
+        now = datetime.now(timezone.utc).replace(microsecond=0)
+        records = (
+            User(name="Asha", age=25, mobile="+919876543210", email="a@example.com", password_hash=HASH, created_at=now),
+            Owner(email="o@example.com", alert_email="a@example.com", password_hash=HASH,
+                  is_owner=True, unlimited_quota=True, created_at=now),
+            Plan.model_validate({**copy.deepcopy(PLAN_DEFAULTS[0]), "created_at": now}),
+            PlanOrder(order_id="o1", user_email="a@example.com", buyer_name="A", buyer_mobile="9876543210",
+                      plan_id="starter", amount_inr=20, utr="1234", purchased_at=now),
+            EmailOTP(email="a@example.com", purpose="signup", otp_hash="a" * 64,
+                     created_at=now, expires_at=now + timedelta(minutes=5)),
+            ActivationCode(code_hash="a" * 64, buyer_email="a@example.com", order_id="o1", plan_id="starter", created_at=now),
+            TaskLog(user_email="a@example.com", plan_id="starter", model="flash-lite", input_tokens=1,
+                    output_tokens=1, estimated_cost_inr=0.0, latency_ms=1, created_at=now),
+            TamperEvent(reason="invalid", created_at=now),
+            AppRelease(version_code=0, version_name="0.0.0", created_at=now),
+        )
+        for record in records:
+            collection = db["synthetic_" + type(record).__name__.lower()]
+            result = await collection.insert_one(record.to_mongo())
+            raw = await collection.find_one({"_id": result.inserted_id})
+            assert raw is not None
+            restored = type(record).model_validate(raw)
+            assert restored.to_mongo() == raw
+            for field in record._mongo_sensitive_fields:
+                assert field not in restored.model_dump()
+                assert raw[field] == record.to_mongo()[field]
+    run_scenario(scenario)
+
+
+def test_live_expired_password_reset_code_cannot_change_password(monkeypatch):
+    from test_password_reset import CODE, EMAIL, NEW, db_with_user, svc
+    from test_signup_verification import FakeQueue
+    monkeypatch.setattr("app.services.password_reset.generate_otp", lambda: CODE)
+
+    async def scenario(db):
+        await create_indexes(db)
+        # Keep the expired document present to exercise the guard itself,
+        # rather than relying on the asynchronous TTL monitor to delete it.
+        await db.email_otps.drop_index("otps_expires_ttl")
+        user = db_with_user().docs["users"][0]
+        await db.users.insert_one(user)
+        service = svc(db, FakeQueue())
+        try:
+            await service.request(email=EMAIL)
+            now = datetime.now(timezone.utc)
+            await db.email_otps.update_one({"email": EMAIL, "purpose": "password_reset"},
+                {"$set": {"created_at": now - timedelta(minutes=20), "expires_at": now - timedelta(seconds=10)}})
+            assert not await service.confirm(email=EMAIL, otp=CODE, new_password=NEW)
+            otp = await db.email_otps.find_one({"email": EMAIL, "purpose": "password_reset"})
+            assert otp is not None and otp["used_at"] is None
+            actual = await db.users.find_one({"_id": user["_id"]})
+            assert actual["password_hash"] == user["password_hash"]
+            assert actual["session_version"] == user["session_version"]
+        finally:
+            await service.close()
+    run_scenario(scenario)
