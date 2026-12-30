@@ -4,9 +4,11 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 
 ## Numbered pending tasks — main checklist
 
-**Total: 820 individual tasks**: 7 completed aur 813 pending, 100 phases aur 5 shared categories mein. Partial code, mocks, drafts ya plans ko completion mat samjho. Ek task tabhi check/remove karo jab uska implementation aur zaroori verification poora ho; task numbers stable rakho.
+**Total: 820 individual tasks**: 41 completed aur 779 pending, 100 phases aur 5 shared categories mein. Partial code, mocks, drafts ya plans ko completion mat samjho. Ek task tabhi check/remove karo jab uska implementation aur zaroori verification poora ho; task numbers stable rakho.
 
 **Dependencies:** Real accounts, sensitive data, secrets aur payments tab tak use na karo jab tak relevant security, consent, infrastructure aur release blockers close na hon. Agent endpoints fail-closed hain; billing/activation previews working paid flows nahi hain. Mock, scripted-wire aur host checks live replica, provider ya Android device tests nahi hain.
+
+**Latest database verification:** GitHub run [52805785559](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52805785559) on `8e46383` passed offline/source checks and all disposable single-node MongoDB replica tests with no skips. Naye real-DB checks indexes/uniqueness, TTL monitor, nonce expiry, integrity concurrency aur seed recovery cover karte hain. Live mail/provider, multi-node failover, production deployment aur external reviews cover nahi hue. Android build ka latest successful manual run neeche diya hai; is push run par Android intentionally skip hua. Local full backend **854 passed, 30 skipped, 9 warnings**, source **36 passed**; 2 reporter tests separately passed.
 
 **Latest verification:** GitHub manual run [52800538755](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52800538755), commit `e29974c`, par backend/source, disposable **single-node** MongoDB replica integration aur Android dev-debug app + androidTest APK assembly/JVM unit tests jobs **passed**. Device par instrumentation run nahi hua. Locally backend **854 passed, 23 skipped, 9 warnings**, source checks **36 passed**, 19 Kotlin host/fake scripts passed; pip check, compileall aur diff check passed. Local skips mein live replica shamil tha, jise hosted single-node job ne separately exercise kiya. Multi-node failover, live provider, device/OEM, security/legal approval aur release pending hain. GitHub job log archives sandbox se accessible nahi (EOF); job steps/annotations inspect kiye. Purane batch notes apne samay ke historical results hain, current status nahi.
 
@@ -29,18 +31,18 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 ### Phase 03 — MongoDB
 
 - [x] **Task 11:** Hosted disposable replica CI run inspect karo. *GitHub Actions run #52745125633 aur job annotations inspect kiye; job billing/spending-limit condition se start nahi hua.*
-- [ ] **Task 12:** Live collections create karke verify karo.
-- [ ] **Task 13:** Live indexes create karke verify karo.
-- [ ] **Task 14:** Unique indexes test karo.
-- [ ] **Task 15:** MongoDB TTL behavior test karo.
+- [x] **Task 12:** Live collections create karke verify karo. *Disposable database par configured indexed collections aur seed collections create/verify kiye. Run #52805785559.*
+- [x] **Task 13:** Live indexes create karke verify karo. *Har configured index ke live name, keys aur configured options verify kiye. Run #52805785559.*
+- [x] **Task 14:** Unique indexes test karo. *Saare chhe configured unique indexes par duplicate insert rejection live test ki. Run #52805785559.*
+- [x] **Task 15:** MongoDB TTL behavior test karo. *Security nonce TTL monitor ne expired record delete aur future record retain kiya; TTL asynchronous hai. Run #52805785559.*
 - [ ] **Task 16:** Startup retry test karo.
-- [ ] **Task 17:** Existing-index conflicts test karo.
-- [ ] **Task 18:** Transaction flows ko replica set par run karo.
+- [x] **Task 17:** Existing-index conflicts test karo. *Same-name incompatible index live MongoDB par reject hua aur overwrite nahi hua. Run #52805785559.*
+- [x] **Task 18:** Transaction flows ko replica set par run karo. *Signup verification aur session-transfer transaction flows disposable replica par chalaye; multi-node failover alag pending hai. Run #52805785559.*
 
 ### Phase 04 — Security foundations
 
-- [ ] **Task 19:** Live nonce expiry test karo.
-- [ ] **Task 20:** Live nonce single-use concurrency test karo.
+- [x] **Task 19:** Live nonce expiry test karo. *Expired nonce ko TTL cleanup se pehle bhi live database par reject kiya. Run #52805785559.*
+- [x] **Task 20:** Live nonce single-use concurrency test karo. *Ek live nonce ke 20 concurrent consumers mein exactly ek successful hua. Run #52805785559.*
 - [ ] **Task 21:** Nonce race aur failover test karo.
 - [ ] **Task 22:** Security configuration verify karo.
 - [ ] **Task 23:** Secret rotation procedure verify karo.
@@ -59,19 +61,19 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 
 ### Phase 06 — Initial seed
 
-- [ ] **Task 33:** Isolated database mein owner seed test karo.
-- [ ] **Task 34:** Isolated database mein settings seed test karo.
-- [ ] **Task 35:** Isolated database mein release seed test karo.
-- [ ] **Task 36:** Seed rerun aur idempotency test karo.
-- [ ] **Task 37:** Partial seed failure recovery test karo.
-- [ ] **Task 38:** Seed conflict recovery test karo.
+- [x] **Task 33:** Isolated database mein owner seed test karo. *Disposable database mein owner seed aur model validation pass hui; real owner bootstrap alag pending hai. Run #52805785559.*
+- [x] **Task 34:** Isolated database mein settings seed test karo. *Disposable database mein settings seed aur modified setting preservation verify hui. Run #52805785559.*
+- [x] **Task 35:** Isolated database mein release seed test karo. *Disposable database mein unpublished release seed aur model validation verify hui. Run #52805785559.*
+- [x] **Task 36:** Seed rerun aur idempotency test karo. *Live database reseed par records duplicate nahi hue aur settings/plan values preserve hui. Run #52805785559.*
+- [x] **Task 37:** Partial seed failure recovery test karo. *Synthetic release-write failure ke baad real disposable DB par rerun ne partial seed recover kiya. Run #52805785559.*
+- [x] **Task 38:** Seed conflict recovery test karo. *Legacy owner conflict reject hua; test-only manual repair ke baad disposable DB seed pass hua. Run #52805785559.*
 - [ ] **Task 39:** Safe owner bootstrap procedure banao.
 - [ ] **Task 40:** Owner credential rotation procedure banao.
 
 ### Phase 07 — Plan seed
 
-- [ ] **Task 41:** Live database mein inactive plan records verify karo.
-- [ ] **Task 42:** Plan reseed par existing values preserve hona verify karo.
+- [x] **Task 41:** Live database mein inactive plan records verify karo. *Disposable live DB mein starter, pro, ultra aur owner plans inactive verify kiye. Run #52805785559.*
+- [x] **Task 42:** Plan reseed par existing values preserve hona verify karo. *Live reseed ne modified price aur nested quota preserve kiye. Run #52805785559.*
 - [ ] **Task 43:** Real plan prices decide karo.
 - [ ] **Task 44:** Plan limits decide karo.
 - [ ] **Task 45:** Plan activation policy decide aur implement karo.
@@ -80,13 +82,13 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 ### Phase 08 — Storage models
 
 - [ ] **Task 47:** Storage models ka live BSON roundtrip test karo.
-- [ ] **Task 48:** Model indexes live verify karo.
+- [x] **Task 48:** Model indexes live verify karo. *Configured storage indexes ke live names, keys aur options verify kiye; production migration alag pending. Run #52805785559.*
 - [ ] **Task 49:** Sensitive-field handling test karo.
 - [ ] **Task 50:** Future repositories aur routes ke saath model validation test karo.
 
 ### Phase 09 — Rate limiting
 
-- [ ] **Task 51:** Live concurrent MongoDB rate-limit pipeline test karo.
+- [x] **Task 51:** Live concurrent MongoDB rate-limit pipeline test karo. *20 concurrent requests ke live MongoDB rate-limit test mein configured do allowed the. Run #52805785559.*
 - [ ] **Task 52:** Rate limiter failover test karo.
 - [ ] **Task 53:** Trusted proxy aur client IP behavior test karo.
 - [ ] **Task 54:** Har future endpoint ke liye rate-limit coverage decide karo.
@@ -107,9 +109,9 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 
 ### Phase 11 — Signup
 
-- [ ] **Task 66:** Isolated database par signup test karo.
+- [x] **Task 66:** Isolated database par signup test karo. *Disposable MongoDB par signup flow tested; mail queue fake thi, real Brevo alag pending. Run #52805785559.*
 - [ ] **Task 67:** Brevo ke saath signup flow test karo.
-- [ ] **Task 68:** Duplicate signup behavior test karo.
+- [x] **Task 68:** Duplicate signup behavior test karo. *Live concurrent duplicate signup par ek user, ek OTP aur ek fake queued mail bani. Run #52805785559.*
 - [ ] **Task 69:** Account enumeration aur timing test karo.
 - [ ] **Task 70:** Signup abuse controls test karo.
 - [ ] **Task 71:** Unverified-account cleanup test karo.
@@ -119,29 +121,29 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 
 ### Phase 12 — Signup verification
 
-- [ ] **Task 75:** Replica set par OTP consume transaction verify karo.
-- [ ] **Task 76:** Replica set par email verification transaction verify karo.
+- [x] **Task 75:** Replica set par OTP consume transaction verify karo. *Live replica par OTP consumption transaction aur concurrent single winner verify hua. Run #52805785559.*
+- [x] **Task 76:** Replica set par email verification transaction verify karo. *Live replica verification transaction mein user verified aur OTP consumed hua. Run #52805785559.*
 - [ ] **Task 77:** Replica set par first-session creation verify karo.
 - [ ] **Task 78:** OTP TTL race test karo.
 - [ ] **Task 79:** Verification failover test karo.
-- [ ] **Task 80:** Duplicate confirmation test karo.
+- [x] **Task 80:** Duplicate confirmation test karo. *Live replica par paanch concurrent verification confirmations mein sirf ek token mila. Run #52805785559.*
 - [ ] **Task 81:** Lost verification response recovery test karo.
 
 ### Phase 13 — OTP resend
 
 - [ ] **Task 82:** Live BSON aur legacy signup records ki compatibility verify karo.
-- [ ] **Task 83:** Concurrent resend aur verification test karo.
-- [ ] **Task 84:** Resend cooldown live test karo.
+- [x] **Task 83:** Concurrent resend aur verification test karo. *Concurrent resend aur verification live replica par exercise hua; dono valid outcomes verify hue. Run #52805785559.*
+- [x] **Task 84:** Resend cooldown live test karo. *Immediate repeated resend live MongoDB server-time cooldown se block hua. Run #52805785559.*
 - [ ] **Task 85:** Shared resend limits live test karo.
-- [ ] **Task 86:** OTP generation invalidation test karo.
+- [x] **Task 86:** OTP generation invalidation test karo. *Resend ke baad purana OTP reject aur naya OTP accept hua live replica par. Run #52805785559.*
 - [ ] **Task 87:** Provider-wide resend abuse controls test karo.
 - [ ] **Task 88:** Real inbox OTP delivery test karo.
 - [ ] **Task 89:** Resend delivery recovery test karo.
 
 ### Phase 14 — Login lock
 
-- [ ] **Task 90:** Live atomic one-session issuance test karo.
-- [ ] **Task 91:** Simultaneous login races test karo.
+- [x] **Task 90:** Live atomic one-session issuance test karo. *Live concurrent login test mein sirf ek session issue hua. Run #52805785559.*
+- [x] **Task 91:** Simultaneous login races test karo. *Chhe concurrent login attempts ka conflict behavior live database par verify hua. Run #52805785559.*
 - [ ] **Task 92:** Session expiry boundary test karo.
 - [ ] **Task 93:** Session idle boundary test karo.
 - [ ] **Task 94:** Login conflict UX complete aur test karo.
@@ -151,9 +153,9 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 ### Phase 15 — Session transfer
 
 - [ ] **Task 97:** Replica set par password aur email OTP transfer flow test karo.
-- [ ] **Task 98:** Transfer ke baad stale token rejection test karo.
+- [x] **Task 98:** Transfer ke baad stale token rejection test karo. *Live replica transfer ke baad previous session token reject aur naya token accept hua. Run #52805785559.*
 - [ ] **Task 99:** Transfer ke baad old token rejection test karo.
-- [ ] **Task 100:** Transfer aur logout race test karo.
+- [x] **Task 100:** Transfer aur logout race test karo. *Live replica par concurrent logout/transfer interleavings aur purane token rejection verify hue. Run #52805785559.*
 - [ ] **Task 101:** Transfer aur password reset race test karo.
 - [ ] **Task 102:** Transfer OTP ki real delivery test karo.
 - [ ] **Task 103:** Lost transfer response recovery test karo.
@@ -1146,6 +1148,13 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [ ] **Task 818:** Paid-flow sandbox evidence record karo.
 - [ ] **Task 819:** Signed release evidence record karo.
 - [ ] **Task 820:** Launch rehearsal evidence record karo.
+
+### 30 more tasks — verified database and existing live integration evidence
+
+- Tasks 12–15, 17–20, 33–38, 41–42, 48, 51, 66, 68, 75–76, 80, 83–84, 86, 90–91, 98 aur 100 ka evidence individually main checklist mein record kiya. Test database disposable single-node replica tha; synthetic failure injection aur fake mail queue ko real provider delivery ya production/failover evidence na samjhein.
+- New tests live index definitions/unique constraints, incompatible index conflict, nonce expiry/TTL cleanup, integrity nonce concurrency, partial seed failure aur owner-record conflict/repair exercise karte hain. Plan reseed aur immediate resend cooldown checks strengthen hue.
+- TTL monitor ke wait se ek purana fake cooldown test module-import time par dependent milkar fail hua; test ko current creation timestamp dekar fix kiya. Runs 52803616081, 52804133474 aur 52804567247 fail hue; final run 52805785559 passed. Test-only diagnostics expose karne wala helper general test details export nahi karta. Hosted logs sandbox mein inaccessible rahe.
+- Existing 820 task numbers retain hain; 41 checked aur 779 pending hain. Device tests, production, multi-node failover, provider delivery, release signing aur independent reviews pending hain.
 
 ### Hosted verification — successful debug and backend run
 
