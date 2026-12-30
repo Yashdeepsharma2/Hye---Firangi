@@ -55,8 +55,14 @@ jobs:
           sudo chmod a+rw /dev/kvm
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
             'emulator' 'system-images;android-35;google_apis;x86_64' </dev/null
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/firangi-avds"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
           printf 'no\n' | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd \
-            --force --name firangi-ci --package 'system-images;android-35;google_apis;x86_64'
+            --force --name firangi-ci --package 'system-images;android-35;google_apis;x86_64' \
+            --path "$ANDROID_AVD_HOME/firangi-ci.avd"
+          test -f "$ANDROID_AVD_HOME/firangi-ci.ini"
+          test -f "$ANDROID_AVD_HOME/firangi-ci.avd/config.ini"
       - name: Run instrumentation tests on disposable emulator
         working-directory: android-app
         shell: bash
