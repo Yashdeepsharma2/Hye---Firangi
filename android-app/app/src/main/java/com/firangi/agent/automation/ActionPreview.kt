@@ -27,8 +27,7 @@ object ActionPreview {
                     node.role == PreviewRole.PASSWORD || node.role == PreviewRole.EDITABLE) return null
                 val x = (node.bounds.left + node.bounds.right - 1) / 2
                 val y = (node.bounds.top + node.bounds.bottom - 1) / 2
-                val hits = tree.nodes().filter { it.visible && it.enabled && it.clickable && it.bounds.contains(x, y) }
-                if (hits.size != 1 || hits[0].id != node.id) return null
+                if (PreviewGrounding.findPixel(tree, x, y) != Grounding.Unique(node.id)) return null
                 ActionReview(ActionKind.TAP, "Tap node ${node.id} (preview only)", 350)
             }
             is ActionDraft.Swipe -> {

@@ -28,3 +28,26 @@ android-app/tools/run_automation_preview_host_checks.sh
 ```
 
 Tests needing `MONGO_TEST_URI` or `MONGO_REPLICA_TEST_URI` must use an isolated disposable database. The new integration job is configured to exercise them, but has not yet run here. Other operational and release blockers are recorded in `RELEASE_READINESS_AUDIT.md`, `PERFORMANCE_OEM_TEST_PLAN.md`, `DEPLOYMENT_READINESS.md` and `LAUNCH_CHECKLIST.md`.
+
+
+## Unverified release and session changes
+
+Release-record source validation now accepts only a constrained, unescaped ASCII `https://github.com/<owner>/<repo>/releases/download/<tag>/<asset>.apk` shape, without userinfo, query, fragment, non-default port, encoded paths or control characters. This only validates a URL's shape: it does not establish an approved owner/repository, authenticated release metadata, trusted APK signer, version, provenance, or protection from replacement. No downloader or installer has been enabled. Existing published metadata that used a formerly accepted but now unsupported URL will fail validation and can make `/health` unavailable; inspect and migrate such records before deploying this change. The allowed syntax deliberately excludes some valid GitHub URLs such as escaped tag/asset names; review the eventual official release policy separately.
+
+Session cleanup source rejects boolean, non-finite, nonnumeric, nonpositive or over-one-day intervals and non-integer/out-of-range batch sizes. New opt-in replica test sources exercise user/owner state replacement, ban/role removal and idle transition between an initial guard read and the subsequent touch. The gate coordinates application-side ordering; these tests still need a disposable replica set and cannot establish multi-node failover, globally linearizable authorization, or cancellation of in-flight operations. **None of the new tests, Android checks, CI or builds were run in this batch.**
+
+
+## Manual Android debug workflow — written, not run
+
+`.github/workflows/android-manual-checks.yml` is a new **manual-dispatch-only** source workflow. It checks out without retaining credentials, requests runner JDK 17 and named Android 35/NDK/CMake packages, then intends to assemble the dev-debug app and instrumentation-test APK and run JVM unit tests. It does **not** boot an emulator, run instrumentation tests, configure release signing, upload artifacts or publish. The Android plugin normally signs debug APKs with a debug key; these are not release artifacts. No credentials or signing secrets are configured.
+
+The workflow, SDK package setup, Gradle tasks, Compose instrumentation source and new dependencies have **not been run or validated**. SDK licensing, runner-provided tools and package availability could block it. The runner image and SDK tools are mutable, and dependency/plugin provenance and the wrapper JAR still need independent verification; the Gradle distribution has a configured checksum but this is not a complete supply-chain or signing review. Earlier GitHub billing/spending-limit issues prevented backend jobs from starting. A later manual backend run on the previous commit did start but failed its test steps; its logs could not be downloaded in this sandbox. The new Android workflow has not yet been dispatched. Obtain approval before manually dispatching; no test result or release readiness is implied.
+
+The new `DocumentChecklistUiTest` instrumentation source uses synthetic choices and a synthetic lifecycle owner to exercise checklist pause/reset behavior and Hindi labels. It does not process a document, confirm real recipient identity, verify privacy, evaluate translation quality or replace real-device/screen-reader testing. A `PlanPreviewUiTest` source also checks static warning text, language switching and presence of a heading; it is not a real catalog or payment test. The manual workflow only assembles the test APK, not runs it.
+
+
+## Verification resumed (2026-12-30)
+
+On the current worktree, Python backend tests reported **854 passed, 23 skipped, 9 warnings**, and repository source tests **36 passed**. Nineteen Kotlin host/fake scripts passed using Kotlin 2.0.21 and a local JDK 17; these do not exercise a real Android runtime, microphone, system TTS, Compose, lifecycle or device. The image-buffer check needing an Android platform jar could not run locally. `pip check`, Python `compileall`, and `git diff --check` passed. The first backend collection exposed a Pydantic before-validator/discriminator conflict; after moving checks onto free-text aliases, 86 targeted tests and then the complete local backend suite passed. Skipped live database/provider scenarios and official Android builds remain pending.
+
+GitHub workflow run #52797298481 was manually dispatched for the last pushed commit 1373176: its jobs started, and both failed in backend test steps with exit code 2. GitHub job logs could not be downloaded from this sandbox (EOF); the exact hosted failure cannot be confirmed from available annotations. This run predates the local fix and does not test the current worktree. The manual backend workflow now invokes the Android debug reusable workflow only on explicit `workflow_dispatch`; push/PR events do not invoke that Android job. The new hosted build has not yet run.

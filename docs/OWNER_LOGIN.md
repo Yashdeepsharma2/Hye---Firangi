@@ -27,3 +27,8 @@ A concurrent change or unknown commit may return 503 or an invalid challenge; **
 ## Tests
 
 `PYTHONPATH=backend-api .venv/bin/pytest -q backend-api/tests/test_owner_login.py` checks mocked behavior. Set `MONGO_REPLICA_TEST_URI` only for an **isolated test replica set** to run an optional test which creates and drops a random database. Mocks serialize transactions and cannot demonstrate real MongoDB conflicts, majority, failover, or Brevo delivery. Live verification and security review remain pending.
+
+
+## Unverified Android privacy UX
+
+The Android source requests clearing visible password and OTP strings when the app pauses or the shell is disposed. Owner and session-transfer confirmation now display a password field because the server rechecks the password and the user may need to re-enter it after a pause. An already-sent request may still complete, and JVM, keyboard, network and server copies cannot be securely erased this way. No new device/build verification or secure owner recovery mechanism is claimed.

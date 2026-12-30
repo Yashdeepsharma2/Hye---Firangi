@@ -11,6 +11,7 @@ from typing import Callable, Literal
 from bson import ObjectId
 
 from app.core.active_session import ActiveSession
+from app.core.safe_text import ensure_safe_unicode
 
 
 class ContextUnavailable(RuntimeError):
@@ -58,9 +59,12 @@ def _principal(session: ActiveSession, *, require_live: bool = True, now: dateti
 
 
 def _text(value: str, limit: int) -> str:
-    if (not isinstance(value, str) or not value.strip() or len(value) > limit
-            or any(ord(ch) < 32 and ch not in "\n\t" for ch in value)):
+    if not isinstance(value, str) or not value.strip() or len(value) > limit:
         raise ContextUnavailable("Context unavailable")
+    try:
+        ensure_safe_unicode(value)
+    except ValueError:
+        raise ContextUnavailable("Context unavailable") from None
     return value.strip()
 
 
@@ -136,6 +140,42 @@ class ContextMemory:
         key = _principal(session, require_live=False)
         with self._lock:
             self._entries.pop(key, None)
+
+    def expire_local(self) -> int:
+        """Purge expired entries in this process on explicit call; no scheduler is installed."""
+        with self._lock:
+            before = len(self._entries)
+            self._now()
+            return before - len(self._entries)
+
+    def withdraw_task(self, session: ActiveSession, task_id: str) -> bool:
+        """Delete only the matching local task; stale withdrawals cannot erase a new task.
+
+        Caller must independently authenticate and authorize withdrawal. Returns
+        whether this process held the matching entry; not proof of global deletion.
+        """
+        key = _principal(session, require_live=False)
+        if not isinstance(task_id, str) or len(task_id) != 36:
+            raise ContextUnavailable("Context unavailable")
+        with self._lock:
+            entry = self._entries.get(key)
+            if entry is None or entry.task_id != task_id:
+                return False
+            del self._entries[key]
+            return True
+
+    def clear_user_local(self, user_id: ObjectId) -> int:
+        """Forget this user's entries in this process only; caller must authorize it.
+
+        Does not stop later writes from stale session objects or clear other workers.
+        """
+        if type(user_id) is not ObjectId:
+            raise ContextUnavailable("Context unavailable")
+        with self._lock:
+            keys = [key for key in self._entries if key[0] == user_id]
+            for key in keys:
+                del self._entries[key]
+            return len(keys)
 
     def clear_all(self) -> None:
         with self._lock:

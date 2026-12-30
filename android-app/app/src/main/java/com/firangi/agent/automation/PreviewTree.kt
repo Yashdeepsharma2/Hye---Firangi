@@ -86,7 +86,8 @@ internal fun safeUnicode(value: String, allowWhitespace: Boolean): Boolean {
             if (i + 1 >= value.length || !Character.isLowSurrogate(value[i + 1])) return false
             i += 2; continue
         }
-        if (Character.isLowSurrogate(c) || c in '\u202a'..'\u202e' || c in '\u2066'..'\u2069' ||
+        if (Character.isLowSurrogate(c) || c == '\u061c' || c == '\u200e' || c == '\u200f' ||
+            c in '\u202a'..'\u202e' || c in '\u2066'..'\u2069' ||
             (Character.isISOControl(c) && !(allowWhitespace && (c == '\n' || c == '\t')))) return false
         i++
     }

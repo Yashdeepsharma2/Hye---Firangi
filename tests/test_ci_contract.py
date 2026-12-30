@@ -14,6 +14,8 @@ class CIContractTests(unittest.TestCase):
                          "actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065",
                          "python -m pytest -q backend-api/tests", "python -m unittest discover -s tests -q"):
             self.assertIn(fragment, workflow)
+        self.assertIn("github.event_name == 'workflow_dispatch'", workflow)
+        self.assertIn("uses: ./.github/workflows/android-manual-checks.yml", workflow)
         for forbidden in ("pull_request_target", "${{ secrets.", "id-token: write", "contents: write"):
             self.assertNotIn(forbidden, workflow)
 
@@ -42,6 +44,17 @@ class CIContractTests(unittest.TestCase):
                 with self.assertRaises(SystemExit): module.main(str(path))
             path.write_text('<testsuites><testsuite><testcase/></testsuite></testsuites>')
             module.main(str(path))
+
+    def test_android_debug_workflow_is_manual_and_non_publishing(self):
+        workflow = (ROOT / ".github/workflows/android-manual-checks.yml").read_text()
+        for fragment in ("  workflow_dispatch:", "  workflow_call:", "  contents: read", "persist-credentials: false",
+                         "actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+                         "JAVA_HOME_17_X64", "platforms;android-35", "cmake;3.22.1",
+                         ":app:assembleDevDebug", ":app:assembleDevDebugAndroidTest", ":app:testDevDebugUnitTest"):
+            self.assertIn(fragment, workflow)
+        for forbidden in ("  pull_request:", "  push:", "pull_request_target", "${{ secrets.",
+                          "contents: write", "id-token: write", "upload-artifact", "assembleProdRelease"):
+            self.assertNotIn(forbidden, workflow)
 
     def test_android_release_remains_explicitly_scaffold_only(self):
         workflow = (ROOT / ".github/workflows/android-signed-release.yml").read_text()

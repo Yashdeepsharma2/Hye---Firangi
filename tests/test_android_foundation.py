@@ -232,6 +232,40 @@ class AndroidFoundationTests(unittest.TestCase):
                      "engine?.stop()", "engine?.shutdown()", "20_000"):
             self.assertIn(part, speech)
 
+    def test_clear_is_available_during_profile_and_math_requests_source(self):
+        # Source checks are not runtime/lifecycle or network-cancellation tests.
+        src = APP / "src/main/java/com/firangi/agent"
+        profile = (src / "ui/profile/ProfileScreen.kt").read_text()
+        math = (src / "ui/math/MathToolsScreen.kt").read_text()
+        for screen in (profile, math):
+            self.assertIn("OutlinedButton(onClick = { clear() })", screen)
+            self.assertIn("epoch == submittedAt", screen)
+            self.assertIn("Lifecycle.State.RESUMED", screen)
+        self.assertIn("request already sent may still complete", profile)
+        self.assertIn("submitted request may still finish on the server", math)
+
+    def test_auth_secrets_cleared_on_pause_source(self):
+        # Source contract only; not an Android lifecycle or sign-in test.
+        shell = (APP / "src/main/java/com/firangi/agent/ui/navigation/AppShell.kt").read_text()
+        self.assertIn('Lifecycle.Event.ON_PAUSE) { password = ""; otp = "" }', shell)
+        self.assertIn('onDispose { lifecycle.lifecycle.removeObserver(observer); password = ""; otp = "" }', shell)
+        self.assertIn('Your password is sent again for confirmation.', shell)
+        self.assertIn('Input("Password", password, { password = it }, password = true)', shell)
+
+    def test_document_checklist_is_local_and_clears_on_pause_source(self):
+        # Source contract only; no Compose lifecycle, file or privacy verification.
+        src = APP / "src/main/java/com/firangi/agent"
+        screen = (src / "ui/privacy/DocumentChecklistScreen.kt").read_text()
+        checklist = (src / "ui/privacy/DocumentChecklist.kt").read_text()
+        voice = (src / "voice/VoiceToolsScreen.kt").read_text()
+        self.assertIn("DocumentChecklistSection()", voice)
+        for fragment in ("Lifecycle.Event.ON_PAUSE", "DocumentChecklist()", "Clear reminder choices"):
+            self.assertIn(fragment, screen)
+        for fragment in ("does not inspect, redact, encrypt or share", "has not verified", "do not enter it here"):
+            self.assertIn(fragment, checklist)
+        for forbidden in ("ContentResolver", "ACTION_SEND", "Intent(", "openInputStream", "java.net", "okhttp"):
+            self.assertNotIn(forbidden, screen + checklist)
+
     def test_owner_logout_and_math_screen_source_wiring(self):
         src = APP / "src/main/java/com/firangi/agent"
         transport = (src / "core/session/SessionClient.kt").read_text()
@@ -295,6 +329,8 @@ class AndroidFoundationTests(unittest.TestCase):
         self.assertIn("Owner controls, purchase ledger and approvals are not available", shell)
         self.assertIn("not for sale", preview)
         self.assertIn("Do not send payment or enter an activation code", preview)
+        self.assertIn("Language: English (change)", preview)
+        self.assertIn("modifier = Modifier.semantics { heading() }", preview)
         for dangerous in ("SessionClient", "protectedCall", "publicCall", "OutlinedTextField", "Intent("):
             self.assertNotIn(dangerous, preview)
 

@@ -9,6 +9,12 @@ permissions:
   contents: read
 
 jobs:
+  android-debug:
+    # Only a deliberate manual run builds Android. The reusable workflow is
+    # loaded from this same revision and has no release secrets or publishing.
+    if: ${{ github.event_name == 'workflow_dispatch' }}
+    uses: ./.github/workflows/android-manual-checks.yml
+
   tests:
     runs-on: ubuntu-latest
     timeout-minutes: 15

@@ -37,3 +37,6 @@ dist/
 
 # Disposable CI test report
 /mongo-test-results.xml
+
+# Local, downloaded development tools (never shipped).
+/.local/

@@ -12,6 +12,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.firangi.agent.core.safety.StopRegistry
+import com.firangi.agent.ui.privacy.DocumentChecklistSection
 
 /** Manual tools only. One-shot transcripts can be explicitly reviewed; there is no wake listener. */
 @Composable
@@ -122,8 +123,7 @@ fun VoiceToolsScreen(onBack: () -> Unit) {
         }
         if (status.isNotEmpty()) Text(status)
         Text("Human verification: complete any CAPTCHA yourself in the original app or site, or use its accessibility option. Firangi does not read, solve, fill or submit it.")
-        Text("Privacy reminders", style = MaterialTheme.typography.titleMedium)
-        Text("Before sharing a document, verify the recipient and contents. Prefer a masked ID when accepted; share a full ID only when necessary. If a PDF has a password, share it separately using a trusted channel. These are reminders only; Firangi does not inspect, redact or share documents here.")
+        DocumentChecklistSection()
         Text("Camera math, PDF reading or translation, and task history are not available in this preview.")
         OutlinedButton(onClick = onBack) { Text("Back") }
     }
