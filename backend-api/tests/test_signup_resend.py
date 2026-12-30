@@ -68,6 +68,9 @@ def test_initial_cooldown_uses_creation_time_for_legacy_account(monkeypatch):
     async def scenario():
         db, queue = FakeDB(), FakeQueue()
         user, otp = db.docs["users"][0], db.docs["email_otps"][0]
+        # Do not inherit the module-import timestamp: a slow integration suite
+        # can spend over a minute in the MongoDB TTL-monitor test before this runs.
+        user["created_at"] = datetime.now(timezone.utc)
         user.pop("signup_otp_sent_at")
         user.pop("signup_otp_generation")
         otp.pop("signup_generation")
