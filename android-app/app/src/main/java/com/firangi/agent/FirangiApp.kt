@@ -1,3 +1,7 @@
 package com.firangi.agent
 
-// Phase 21: application implementation pending.
+import android.app.Application
+import dagger.hilt.android.HiltAndroidApp
+
+@HiltAndroidApp
+class FirangiApp : Application()

@@ -1,3 +1,30 @@
-# Wakeword Hey Firangi Guide
+# Hey Firangi: experimental microphone scaffold
 
-Scaffold only. Documentation will be completed with the corresponding implementation phase.
+**No wake-word listener or “Hey Firangi” model exists in this app yet.** No wake-triggered recognition, command execution or speech-end detection is connected. A separate manual recognition preview and typed action tools are experimental; see [VOICE_AND_LOCAL_TOOLS.md](VOICE_AND_LOCAL_TOOLS.md). Phases 51–55 are partial source work, not finished features. Android Gradle build and device behavior have not been verified.
+
+## Explicit local microphone self-test
+
+On Android 10+ the permissions dashboard offers an optional microphone and notification permission and a separate confirmation before starting a foreground-service self-test. It is not automatically started at boot, during idle, after interruption, or on install. The activity must be resumed when the start is requested and again before capture begins. Android's while-in-use and foreground-service rules remain authoritative and may reject the start. Denied notifications, a disabled notification channel, missing microphone permission, initialization errors or incompatible devices prevent the test. The test may continue briefly after leaving the app, and its ongoing notification and dashboard provide stop controls. The emergency-stop path also requests its cancellation.
+
+The source uses 16 kHz mono PCM, nonblocking reads in 320-sample frames and a 4,000-sample (250 ms) ring. A monotonic 10-second deadline and service timer request a stop; worker cleanup clears its frame/ring arrays and releases the recorder. This is best-effort source behavior, **not a hard real-time guarantee**: Android scheduling, native buffers, crashes, OEM behavior and cleanup races require device testing. Array clearing is not proof of secure erasure of runtime/OS copies. No audio files, transcription, audio network requests or wake detections are produced by this service. Other app features may independently use the network; this is not a claim that the entire app is offline.
+
+The test reports a simple RMS energy heuristic (threshold 0.025, 120 ms onset, 900 ms quiet, 4 s initial timeout, 6 s maximum sound) for demonstration. These are uncalibrated constants, not VAD accuracy claims. Noise, music, clipping, gain, distant speech and device processing can lead to incorrect results. The result is not used to trigger commands. A timeout or endpoint remains terminal for the rest of that test.
+
+## Future wake model and settings
+
+The UI can save sensitivity, a spelling/pronunciation label (Hey, Hye, Hi, Hai or Aye), debounce and cooldown in encrypted preferences. None currently alter the microphone test or detect a phrase. Labels do **not** represent trained pronunciation coverage. The pure score debouncer is unconnected scaffolding; its nominal linear threshold is illustrative, not calibrated. It requires a low score before rearming and latches closed on backwards time. The settings need evaluation and may be redesigned when a real model is integrated.
+
+Possible research candidates, **not selected or integrated**:
+
+- [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) supports local Android/Kotlin keyword spotting and VAD; repository code is Apache 2.0. Verify the license, provenance, commercial rights, redistribution terms and phrase/language coverage of each specific model and dataset separately.
+- [openWakeWord](https://github.com/dscripka/openWakeWord) documents 16 kHz PCM and recommends frames in multiples of 80 ms. Its listed pretrained English phrases do not include “Hey Firangi”; this project's 20 ms self-test frames are **not** an integration. Check code, model, training-data and dependency licenses independently and evaluate feasibility on Android before adoption.
+
+A genuine solution needs an appropriately licensed custom phrase model and/or suitable multilingual keyword system, training data with consent and varied accents/pronunciations, reproducible training, held-out speaker/device/noise sets and a release audit of model provenance and dependencies. Evaluate false accepts per hour on realistic long-form non-target/background audio and false rejects on independent positive speakers, plus subgroup performance, latency, CPU/memory/battery/thermal usage, audio routing and privacy. Choose operating thresholds from measured tradeoffs, not the illustrative settings above. Explicit consent and appropriate retention rules apply to any data collection. Never claim accuracy from synthetic host tests.
+
+## Interruptions and platform limitations
+
+During the self-test the worker periodically rechecks microphone/notification permission and channel availability, and checks call/communication modes, microphone mute, visible active recording configurations and whether Android reports this client silenced; on an observed conflict it stops, does **not** auto-resume and requires a new explicit test. Android may hide other apps' recording details, report modes inconsistently, change routing or silence audio without reliable notification; voice notes, meetings, calls and concurrent apps cannot be comprehensively detected. Foreground service, notification, microphone privacy indicator/toggle, while-in-use permission and background-start restrictions vary by Android version and OEM. A real continuous listener needs explicit user controls, defensible lifecycle/interruption handling, disclosure and platform-policy review, not just this heuristic.
+
+## Verification and remaining work
+
+`android-app/tools/run_voice_host_checks.sh` exercises only the pure bounded ring, score gate and energy state with synthetic data. Python source/XML checks assert wiring but cannot prove privacy, races or runtime behavior. A compile-only check of the service against a third-party API 35 jar and simplified AndroidX stubs is not an Android Gradle build. Before enabling real audio features, build with the official SDK; run instrumentation and real-device tests for permissions, start/stop and rapid restart races, process death, revocation, blocked/disabled notifications, calls, concurrent recording, Bluetooth/routing, OS privacy controls, battery and OEM restrictions. Conduct independent privacy/safety review. The self-test is experimental and should not be relied on for security or emergency control.

@@ -1,0 +1,213 @@
+package com.firangi.agent.ui.navigation
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
+import com.firangi.agent.core.safety.EmergencyStop
+import com.firangi.agent.core.storage.SecureStore
+import com.firangi.agent.core.session.ApiResult
+import com.firangi.agent.core.session.SessionClient
+import com.firangi.agent.core.session.SessionState
+import com.firangi.agent.ui.permissions.PermissionDashboard
+import com.firangi.agent.voice.VoiceToolsScreen
+import kotlinx.coroutines.launch
+import org.json.JSONObject
+
+private enum class Page { LOGIN, SIGNUP, VERIFY, RESET_REQUEST, RESET_CONFIRM, TRANSFER, OWNER_OTP, HOME, PERMISSIONS, LOCAL_TOOLS }
+
+@Composable
+fun AppShell(client: SessionClient, secureStore: SecureStore, debug: Boolean, onLocked: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    var session by remember { mutableStateOf<SessionState>(SessionState.Loading) }
+    var page by remember { mutableStateOf(Page.LOGIN) }
+    var busy by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf("") }
+    var showTransfer by remember { mutableStateOf(false) }
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var otp by remember { mutableStateOf("") }
+    var name by remember { mutableStateOf("") }
+    var age by remember { mutableStateOf("") }
+    var mobile by remember { mutableStateOf("") }
+    var owner by remember { mutableStateOf(false) }
+
+    fun update() {
+        val previous = session
+        session = client.state
+        when (session) {
+            is SessionState.Active -> page = Page.HOME
+            SessionState.SignedOut -> {
+                page = Page.LOGIN
+                if (previous is SessionState.Active) {
+                    EmergencyStop.trigger(context)
+                    message = "Session ended. Please sign in again."
+                }
+            }
+            SessionState.Locked -> onLocked()
+            else -> Unit
+        }
+    }
+    LaunchedEffect(client) { client.restore(); update() }
+    BackHandler(enabled = page != Page.LOGIN && page != Page.HOME && session !is SessionState.Loading && session !is SessionState.Unavailable) {
+        if (!busy) {
+            password = ""; otp = ""; message = ""
+            page = if (session is SessionState.Active) Page.HOME else Page.LOGIN
+        }
+    }
+    fun run(action: suspend () -> Unit) {
+        if (busy) return
+        busy = true
+        scope.launch {
+            try { action() } finally { busy = false }
+        }
+    }
+    fun call(path: String, data: JSONObject, role: String? = null, next: (ApiResult) -> Unit) {
+        run {
+            val result = client.publicCall(path, data, role)
+            if (client.state is SessionState.Active) {
+                password = ""; otp = ""; message = ""; update()
+            } else next(result)
+        }
+    }
+    fun common() = JSONObject().put("email", email.trim()).put("password", password)
+    fun explainError(result: ApiResult): String = when (result.status) {
+        0, 503 -> "Service unavailable. Please try again; a previous request may still have completed."
+        429 -> "Too many requests. Please wait before trying again."
+        401 -> "Email or password invalid."
+        400, 422 -> "Details or code invalid/expired. Check and try again."
+        else -> "Request could not be completed. Please try again."
+    }
+    if (session is SessionState.Loading) { Text("Starting…", Modifier.padding(24.dp)); return }
+    if (session is SessionState.Locked) return
+    if (page == Page.PERMISSIONS) { PermissionDashboard(secureStore) { page = if (session is SessionState.Active) Page.HOME else Page.LOGIN }; return }
+    if (page == Page.LOCAL_TOOLS) { VoiceToolsScreen { page = if (session is SessionState.Active) Page.HOME else Page.LOGIN }; return }
+    if (session is SessionState.Unavailable) {
+        Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("Session could not be checked. No account access is available offline.")
+            Button(enabled = !busy, onClick = { run { client.restore(); update() } }) { Text("Retry") }
+            OutlinedButton(enabled = !busy, onClick = { run { client.forgetLocal(); update() } }) { Text("Forget local session") }
+            OutlinedButton(enabled = !busy, onClick = { page = Page.LOCAL_TOOLS }) { Text("Experimental local tools") }
+            TextButton(enabled = !busy, onClick = { page = Page.PERMISSIONS }) { Text("Permission dashboard") }
+        }
+        return
+    }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("Firangi", style = MaterialTheme.typography.headlineLarge)
+        if (debug) Text("Development build: integrity is not verified.")
+        if (message.isNotEmpty()) Text(message, color = MaterialTheme.colorScheme.error)
+        if (busy) Text("Please wait…")
+        when (page) {
+            Page.HOME -> {
+                val role = (session as? SessionState.Active)?.role
+                Text(if (role == "owner") "Owner dashboard" else "Welcome", style = MaterialTheme.typography.headlineMedium)
+                Text("Features are under development. Server authorization is required for protected actions.")
+                Button(enabled = !busy, onClick = { page = Page.PERMISSIONS }) { Text("Permission dashboard") }
+                OutlinedButton(enabled = !busy, onClick = { page = Page.LOCAL_TOOLS }) { Text("Experimental local tools") }
+                OutlinedButton(enabled = !busy, onClick = { run {
+                    val r = client.protectedCall(if (role == "owner") "/owner/session" else "/auth/session")
+                    update(); if (r.signal == null) message = if (r.status == 200) "Session active." else explainError(r)
+                } }) { Text("Check session") }
+                OutlinedButton(enabled = !busy, onClick = { run {
+                    val revoked = client.signOut(); update()
+                    message = if (revoked) "Signed out." else "Local sign-out only. Server session may remain active until expiry or transfer."
+                } }) { Text("Sign out") }
+            }
+            Page.LOGIN -> {
+                Text(if (owner) "Owner sign in" else "Sign in", style = MaterialTheme.typography.headlineMedium)
+                Input("Email", email, { email = it }, KeyboardType.Email)
+                Input("Password", password, { password = it }, password = true)
+                Button(enabled = !busy, onClick = {
+                    call(if (owner) "/auth/owner/login" else "/auth/login", common(), if (owner) "owner" else "user") { result ->
+                        when {
+                            owner && result.status == 202 && result.body?.optBoolean("verification_required") == true -> { page = Page.OWNER_OTP; message = "If eligible, a code may be sent." }
+                            !owner && result.status == 409 && result.body?.optJSONObject("error")?.optString("code") == "SESSION_ALREADY_ACTIVE" -> { showTransfer = true; message = "" }
+                            else -> message = explainError(result)
+                        }
+                    }
+                }) { Text("Sign in") }
+                TextButton(enabled = !busy, onClick = { owner = !owner; password = ""; message = "" }) { Text(if (owner) "User sign in" else "Owner sign in") }
+                if (!owner) {
+                    TextButton(enabled = !busy, onClick = { page = Page.SIGNUP; message = "" }) { Text("Create account") }
+                    TextButton(enabled = !busy, onClick = { page = Page.RESET_REQUEST; password = ""; message = "" }) { Text("Forgot password?") }
+                }
+                TextButton(enabled = !busy, onClick = { page = Page.PERMISSIONS }) { Text("Permission dashboard") }
+                TextButton(enabled = !busy, onClick = { page = Page.LOCAL_TOOLS }) { Text("Experimental local tools") }
+            }
+            Page.SIGNUP -> {
+                Text("Create account", style = MaterialTheme.typography.headlineMedium)
+                Input("Name", name, { name = it }); Input("Age", age, { age = it }, KeyboardType.Number)
+                Input("Mobile", mobile, { mobile = it }, KeyboardType.Phone); Input("Email", email, { email = it }, KeyboardType.Email)
+                Input("Password (12+ characters)", password, { password = it }, password = true)
+                Button(enabled = !busy, onClick = {
+                    val number = age.toIntOrNull()
+                    if (number == null) message = "Enter a valid age." else call("/auth/signup", common().put("name", name).put("age", number).put("mobile", mobile).put("language_pref", "en")) { result ->
+                        if (result.status == 202) { password = ""; page = Page.VERIFY; message = "If eligible, a verification code may be sent." }
+                        else message = explainError(result)
+                    }
+                }) { Text("Request verification") }
+                BackToLogin(busy) { page = Page.LOGIN; password = ""; message = "" }
+            }
+            Page.VERIFY -> {
+                Text("Verify signup", style = MaterialTheme.typography.headlineMedium)
+                Input("Email", email, { email = it }, KeyboardType.Email); Input("Six-digit code", otp, { otp = it }, KeyboardType.Number)
+                Button(enabled = !busy, onClick = { call("/auth/signup/verify", JSONObject().put("email", email.trim()).put("otp", otp).put("phone_label", "My phone"), "user") { message = explainError(it) } }) { Text("Verify") }
+                TextButton(enabled = !busy, onClick = { call("/auth/signup/resend", JSONObject().put("email", email.trim())) { message = if (it.status == 202) "If eligible, a verification code may be sent." else explainError(it) } }) { Text("Resend code") }
+                BackToLogin(busy) { page = Page.LOGIN; otp = ""; message = "" }
+            }
+            Page.RESET_REQUEST -> {
+                Text("Reset password", style = MaterialTheme.typography.headlineMedium)
+                Input("Email", email, { email = it }, KeyboardType.Email)
+                Button(enabled = !busy, onClick = { call("/auth/password/reset/request", JSONObject().put("email", email.trim())) {
+                    if (it.status == 202) { page = Page.RESET_CONFIRM; message = "If eligible, a code may be sent." } else message = explainError(it)
+                } }) { Text("Request code") }
+                BackToLogin(busy) { page = Page.LOGIN; message = "" }
+            }
+            Page.RESET_CONFIRM -> {
+                Text("Choose new password", style = MaterialTheme.typography.headlineMedium)
+                Input("Email", email, { email = it }, KeyboardType.Email); Input("Six-digit code", otp, { otp = it }, KeyboardType.Number)
+                Input("New password (12+ characters)", password, { password = it }, password = true)
+                Button(enabled = !busy, onClick = { call("/auth/password/reset/confirm", JSONObject().put("email", email.trim()).put("otp", otp).put("new_password", password)) {
+                    if (it.status == 204) { password = ""; otp = ""; page = Page.LOGIN; message = "Password reset. Sign in again." } else message = explainError(it)
+                } }) { Text("Reset password") }
+                BackToLogin(busy) { page = Page.LOGIN; password = ""; otp = ""; message = "" }
+            }
+            Page.TRANSFER, Page.OWNER_OTP -> {
+                val transfer = page == Page.TRANSFER
+                Text(if (transfer) "Transfer session" else "Owner verification", style = MaterialTheme.typography.headlineMedium)
+                Text(if (transfer) "Confirmation replaces the old session. Enter the emailed code." else "Enter the emailed code to continue.")
+                Input("Six-digit code", otp, { otp = it }, KeyboardType.Number)
+                Button(enabled = !busy, onClick = { call(if (transfer) "/auth/session/transfer/confirm" else "/auth/owner/login/confirm",
+                    common().put("otp", otp).apply { if (transfer) put("phone_label", "My phone") }, if (transfer) "user" else "owner") { message = explainError(it) } }) { Text("Confirm") }
+                BackToLogin(busy) { page = Page.LOGIN; password = ""; otp = ""; message = "" }
+            }
+            Page.PERMISSIONS, Page.LOCAL_TOOLS -> Unit
+        }
+    }
+    if (showTransfer) AlertDialog(onDismissRequest = { if (!busy) showTransfer = false }, title = { Text("Session already active") },
+        text = { Text("Request a code to transfer the session? Confirming will sign out the previous device.") },
+        dismissButton = { TextButton(enabled = !busy, onClick = { showTransfer = false }) { Text("Cancel") } },
+        confirmButton = { TextButton(enabled = !busy, onClick = {
+            call("/auth/session/transfer/request", common()) { result ->
+                showTransfer = false
+                if (result.status == 202) { page = Page.TRANSFER; message = "If eligible, a code may be sent." } else message = explainError(result)
+            }
+        }) { Text("Request code") } })
+}
+
+@Composable
+private fun Input(label: String, value: String, changed: (String) -> Unit, type: KeyboardType = KeyboardType.Text, password: Boolean = false) {
+    OutlinedTextField(value = value, onValueChange = { if (it.length <= 1024) changed(it) }, label = { Text(label) },
+        singleLine = true, modifier = Modifier.fillMaxWidth(), keyboardOptions = KeyboardOptions(keyboardType = if (password) KeyboardType.Password else type),
+        visualTransformation = if (password) PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None)
+}
+@Composable private fun BackToLogin(busy: Boolean, action: () -> Unit) { TextButton(enabled = !busy, onClick = action) { Text("Back to sign in") } }

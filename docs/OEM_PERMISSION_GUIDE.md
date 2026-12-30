@@ -1,3 +1,11 @@
-# Oem Permission Guide
+# Optional Android background and OEM settings guide
 
-Scaffold only. Documentation will be completed with the corresponding implementation phase.
+**Unverified guidance:** Settings names and behavior vary by Android version, device vendor, carrier and enterprise policy. These steps do not guarantee background operation and must not be used to bypass a user's choice. The current overlay is a short-lived preview, not a reliable assistant. MediaProjection starts only after explicit system consent; no screens are recorded by the present scaffold. See [ANDROID_SENSITIVE_PERMISSIONS.md](ANDROID_SENSITIVE_PERMISSIONS.md).
+
+1. Start in Firangi's Permission dashboard. Each sensitive grant has an explanation and system Settings shortcut. Enable only features you intend to use; return to Firangi to refresh the status. Notification access is especially broad and accessibility is currently setup-only.
+2. Android Settings → Apps → Firangi → Permissions is a general fallback for microphone and notification permissions. On Android 13+ allow notifications and the screen-session notification channel if using projection controls; notification channels may be disabled separately. Android Settings → Special app access contains display-over-other-apps and notification-access controls on many devices.
+3. Battery settings in the dashboard opens Android's optimization list. An exemption is **optional**, may increase power use and may not solve OEM restrictions. No exemption or auto-start change happens automatically. Do not ask users to weaken device security globally.
+4. Some Xiaomi/Redmi/POCO, Samsung, OnePlus/Oppo/Realme or Vivo devices add app battery, background activity or auto-start switches under differently named Settings pages. Look for the individual Firangi app's settings, if present; not all models or versions offer the same controls. Enterprise/device policy can prevent changes. We have not validated any vendor-specific path.
+5. If Android Settings cannot open or a permission appears revoked, use the device's Settings search and check the relevant app entry manually. The dashboard's warnings are only in-memory while it is present and are not a continuous revocation monitor. Revoke access in system Settings when finished.
+
+Before release, test on representative OEM/API versions with screen-off, rotation, task removal, process kill, denial/revocation, blocked notification channels and power restrictions. Verify system indicators and stop controls, avoid promising an always-on service, and review Android foreground-service and app-store policy against the actual shipped functionality.

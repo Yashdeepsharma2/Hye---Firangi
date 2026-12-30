@@ -1,0 +1,118 @@
+package com.firangi.agent.voice
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.firangi.agent.core.safety.StopRegistry
+
+/** Manual tools only. Neither text nor preview speech is connected to a recognizer or wake listener. */
+@Composable
+fun VoiceToolsScreen(onBack: () -> Unit) {
+    val context = LocalContext.current
+    val lifecycle = LocalLifecycleOwner.current
+    var status by remember { mutableStateOf("") }
+    var speechStatus by remember { mutableStateOf("Not playing") }
+    var recognitionStatus by remember { mutableStateOf("Not listening") }
+    var transcript by remember { mutableStateOf("") }
+    val recognition = remember(context) { OnDeviceSpeechPreview(context) { message, text -> recognitionStatus = message; transcript = text.orEmpty() } }
+    val speech = remember(context) { SpeechPreview(context) { speechStatus = it } }
+    var sample by remember { mutableStateOf(SpeechSample.ENGLISH) }
+    var speed by remember { mutableFloatStateOf(1f) }
+    var pitch by remember { mutableFloatStateOf(1f) }
+    var confirmSpeech by remember { mutableStateOf(false) }
+    var speechEpoch by remember { mutableLongStateOf(-1L) }
+    var confirmRecognition by remember { mutableStateOf(false) }
+    var recognitionEpoch by remember { mutableLongStateOf(-1L) }
+    var recognitionLanguage by remember { mutableStateOf(SpeechSample.ENGLISH) }
+    var input by remember { mutableStateOf("") }
+    var pending by remember { mutableStateOf<LocalCommand?>(null) }
+    var pendingEpoch by remember { mutableLongStateOf(-1L) }
+    DisposableEffect(lifecycle, speech, recognition) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_PAUSE) {
+                speech.stop("Speech preview stopped."); recognition.cancel("Recognition stopped.")
+                transcript = ""; pending = null; confirmSpeech = false; confirmRecognition = false
+            }
+        }
+        lifecycle.lifecycle.addObserver(observer)
+        onDispose { lifecycle.lifecycle.removeObserver(observer); speech.stop(); recognition.cancel(); transcript = ""; pending = null }
+    }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("Experimental voice & local tools", style = MaterialTheme.typography.headlineSmall)
+        Text("Manual tools only. No wake listener, backend audio fallback, or automatic voice action is connected.")
+        Text("One-shot recognition preview", style = MaterialTheme.typography.titleMedium)
+        Text("Android 12+ and microphone permission required. The system on-device recognizer receives audio; its privacy behavior cannot be independently enforced. No result is sent to commands or Firangi's backend. Language packs and Hinglish support vary.")
+        TextButton(onClick = { recognitionLanguage = if (recognitionLanguage == SpeechSample.ENGLISH) SpeechSample.HINDI else SpeechSample.ENGLISH }) {
+            Text("Recognition language: ${if (recognitionLanguage == SpeechSample.ENGLISH) "English (India)" else "Hindi (India)"}")
+        }
+        Text("Recognition: $recognitionStatus")
+        if (transcript.isNotEmpty()) Text(transcript)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = { recognitionEpoch = StopRegistry.global.snapshot(); confirmRecognition = true }) { Text("Start one-shot recognition") }
+            OutlinedButton(onClick = { recognition.cancel("Recognition stopped."); transcript = "" }) { Text("Stop / clear") }
+        }
+        Text("Speech preview", style = MaterialTheme.typography.titleMedium)
+        Text("Fixed public sample only. A system speech engine receives the sample; its privacy and network use are outside Firangi's control. Do not use this as a privacy guarantee.")
+        TextButton(onClick = { sample = if (sample == SpeechSample.ENGLISH) SpeechSample.HINDI else SpeechSample.ENGLISH }) {
+            Text("Sample: ${if (sample == SpeechSample.ENGLISH) "English" else "Hindi"} (tap to change)")
+        }
+        Text("Speed: ${"%.1f".format(java.util.Locale.ROOT, speed)}×")
+        Slider(value = speed, onValueChange = { speed = it }, valueRange = 0.5f..1.5f)
+        Text("Pitch: ${"%.1f".format(java.util.Locale.ROOT, pitch)}×")
+        Slider(value = pitch, onValueChange = { pitch = it }, valueRange = 0.5f..1.5f)
+        Text("Speech: $speechStatus")
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = { speechEpoch = StopRegistry.global.snapshot(); confirmSpeech = true }) { Text("Play sample") }
+            OutlinedButton(onClick = { speech.stop("Speech preview stopped.") }) { Text("Stop speech") }
+        }
+        Text("Typed local commands", style = MaterialTheme.typography.titleMedium)
+        Text("Exact phrases only: battery, wifi settings, bluetooth settings, sound settings, display settings, alarms, timer 1 minute. Some Hindi/Hinglish aliases are supported. Review each action before running it.")
+        Text("Text stays in this screen's memory; your keyboard provider may process it. Do not enter secrets.")
+        OutlinedTextField(value = input, onValueChange = {
+            if (it.length <= 80) { input = it; pending = null }
+        }, label = { Text("Type a supported phrase") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        Button(onClick = {
+            pending = LocalCommands.parse(input)
+            pendingEpoch = StopRegistry.global.snapshot()
+            status = if (pending == null) "Phrase not supported. No action was performed." else "Review the action below."
+        }) { Text("Review command") }
+        pending?.let { command ->
+            Text("Confirm: ${command.label}. ${if (command == LocalCommand.TIMER_ONE_MINUTE) "The clock app might start the timer immediately." else ""}")
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = {
+                    pending = null
+                    if (!ForegroundPresence.activityResumed || StopRegistry.global.snapshot() != pendingEpoch) status = "Action cancelled; review it again."
+                    else status = LocalCommandExecutor.execute(context, command)
+                }) { Text("Confirm action") }
+                OutlinedButton(onClick = { pending = null; status = "Action cancelled." }) { Text("Cancel") }
+            }
+        }
+        if (status.isNotEmpty()) Text(status)
+        OutlinedButton(onClick = onBack) { Text("Back") }
+    }
+    if (confirmRecognition) AlertDialog(onDismissRequest = { confirmRecognition = false }, title = { Text("Start recognition?") },
+        text = { Text("The selected system on-device recognition service will receive microphone audio for one utterance and may display a transcript here. Firangi requests a stop after 20 seconds. Firangi requests on-device recognition but cannot verify the provider's behavior or network use. No backend fallback or automatic commands. Leaving this screen or Stop / clear requests cancellation and clears the displayed transcript. The mic self-test will be stopped.") },
+        dismissButton = { TextButton(onClick = { confirmRecognition = false }) { Text("Cancel") } },
+        confirmButton = { TextButton(onClick = {
+            confirmRecognition = false
+            speech.stop("Speech preview stopped.")
+            recognition.start(recognitionLanguage, recognitionEpoch)
+        }) { Text("Start") } })
+    if (confirmSpeech) AlertDialog(onDismissRequest = { confirmSpeech = false }, title = { Text("Play speech sample?") },
+        text = { Text("The selected system text-to-speech engine receives a fixed sample. Firangi requests a voice marked as not requiring a network, but cannot enforce how that engine handles data. Leaving this screen or Stop speech requests playback stop. Continue?") },
+        dismissButton = { TextButton(onClick = { confirmSpeech = false }) { Text("Cancel") } },
+        confirmButton = { TextButton(onClick = {
+            confirmSpeech = false
+            recognition.cancel("Recognition stopped."); transcript = ""
+            if (ForegroundPresence.activityResumed) speech.play(SpeechOptions(sample, speed, pitch), speechEpoch)
+            else speechStatus = "Open the screen to play a sample."
+        }) { Text("Play") } })
+}
