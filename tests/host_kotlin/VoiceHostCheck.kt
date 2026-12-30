@@ -8,6 +8,21 @@ fun main() {
     check(ring.snapshot().contentEquals(shortArrayOf(4, 5, 6)))
     ring.clear(); check(ring.snapshot().isEmpty())
     try { PcmRingBuffer(16_001); error("unbounded ring") } catch (_: IllegalArgumentException) { }
+    for (variant in listOf("hey", "hye", "hi", "hai", "aye")) {
+        val config = WakeConfig(variant = variant, debounceMs = 200, cooldownMs = 1000)
+        check(config.valid())
+        val variantGate = WakeDebouncer(config)
+        check(!variantGate.observe(0.9f, 0))
+        check(!variantGate.observe(0.9f, 199))
+        check(variantGate.observe(0.9f, 200))
+        check(!variantGate.observe(0.9f, 2_000))
+    }
+    for (invalid in listOf(WakeConfig(variant = "Hey"), WakeConfig(variant = "unknown"),
+        WakeConfig(sensitivity = Float.NaN), WakeConfig(sensitivity = 1.01f),
+        WakeConfig(debounceMs = 199), WakeConfig(cooldownMs = 30_001))) {
+        check(!invalid.valid())
+        try { WakeDebouncer(invalid); error("invalid wake config") } catch (_: IllegalArgumentException) { }
+    }
     val gate = WakeDebouncer(WakeConfig())
     check(!gate.observe(0.9f, 0))
     check(!gate.observe(0.9f, 399))

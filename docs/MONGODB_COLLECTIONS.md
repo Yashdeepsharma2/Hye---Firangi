@@ -11,6 +11,7 @@ Phase 03 implements a Motor client, application lifecycle, and the indexes below
 | `activation_codes` | `code_hash` unique; `status` |
 | `email_otps` | `email` + `purpose`; TTL on `expires_at` with `expireAfterSeconds: 0` |
 | `usage_logs` | `user_email` + `created_at` |
+| `agent_usage` | `user_id` + `created_at`; TTL on `expires_at`; `_id` request UUID for duplicate detection (prototype not wired to routes) |
 | `tamper_events` | `created_at` and `user_email` separately |
 | `app_releases` | `version_code` unique |
 | `security_nonces` | `expires_at` TTL with `expireAfterSeconds: 0`; unique digest in MongoDB's default `_id` index |
@@ -30,6 +31,8 @@ OTP `expires_at` values must be stored as UTC BSON dates. MongoDB TTL cleanup is
 `MONGO_URI` chooses the database in the URI, or `firangi` when no database is specified. Startup pings MongoDB and creates indexes with bounded retry on connection failures; a failed startup closes the client. Motor handles connection pool reconnection after startup, but application code must still handle failed operations and should not blindly retry writes with uncertain outcomes.
 
 Unit tests use fakes. To run the optional live integration test against an isolated test deployment, set `MONGO_TEST_URI` and run `PYTHONPATH=backend-api .venv/bin/pytest -q backend-api/tests/test_mongo.py`. The test creates and drops a randomly named `firangi_phase03_test_*` database; use test-only credentials with appropriate permissions, never a production deployment. This live test is skipped if the variable is absent.
+
+Phase 70 adds the experimental `agent_usage` indexes and disconnected usage store. TTL cleanup is asynchronous; account deletion, accurate billing and quota enforcement are not implemented. See [AGENT_RESOURCE_PRIMITIVES.md](AGENT_RESOURCE_PRIMITIVES.md).
 
 Motor is used as requested for Phase 03. Its upstream deprecation means a migration to PyMongo's async API should be planned before production; do not assume driver support will remain unchanged.
 

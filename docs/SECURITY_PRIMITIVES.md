@@ -1,6 +1,6 @@
 # Firangi Phase 04 security primitives
 
-`backend-api/app/core/security.py` provides building blocks only. Signup, login and transfer use some primitives. An experimental active-session dependency now guards `/auth/session` and `/auth/logout`, but full authorization and other protected routes are **not implemented**. Do not treat these helpers as a complete production security system.
+`backend-api/app/core/security.py` provides building blocks only. Signup, login and transfer use some primitives. An experimental active-session dependency now guards `/auth/session` and `/auth/logout`, and selected integrity and math routes, but full authorization is **not implemented**. Do not treat these helpers as a complete production security system.
 
 ## Passwords
 

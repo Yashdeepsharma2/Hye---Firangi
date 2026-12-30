@@ -1,6 +1,6 @@
 # Active user session dependency (Phase 16)
 
-**Experimental, not production-ready.** `require_active_session` is a FastAPI dependency for **user** routes. It is currently applied to `GET /auth/session`, which returns only `{ "active": true }` with `Cache-Control: no-store`, `POST /auth/logout`, which atomically clears the current session, and the experimental `/integrity/challenge` and `/integrity/check` endpoints. Signup, login, transfer, health and the foundation route have their existing public contracts. **This is not global middleware:** every future user-only route must explicitly depend on it. Phase 20 adds a separate owner-only router/guard; account recovery, quotas and other business permissions remain separate work. See [SESSION_CLEANUP_GUARDS.md](SESSION_CLEANUP_GUARDS.md). See [LOGOUT.md](LOGOUT.md).
+**Experimental, not production-ready.** `require_active_session` is a FastAPI dependency for **user** routes. It is currently applied to `GET /auth/session`, which returns only `{ "active": true }` with `Cache-Control: no-store`, `POST /auth/logout`, which atomically clears the current session, the experimental `/integrity/challenge` and `/integrity/check` endpoints, the bounded `/tools/math` endpoint and the read-only `/auth/profile` endpoint. Signup, login, transfer, health and the foundation route have their existing public contracts. **This is not global middleware:** every future user-only route must explicitly depend on it. Phase 20 adds a separate owner-only router/guard; account recovery, quotas and other business permissions remain separate work. See [SESSION_CLEANUP_GUARDS.md](SESSION_CLEANUP_GUARDS.md). See [LOGOUT.md](LOGOUT.md).
 
 ## Behavior
 
@@ -34,3 +34,8 @@ Use the authenticated principal rather than client-provided identity when applyi
 ## Verification
 
 `PYTHONPATH=backend-api .venv/bin/pytest -q backend-api/tests/test_active_session.py` runs mocked header, state, failure, timeout, banned-user and post-transfer tests. `MONGO_REPLICA_TEST_URI` enables an isolated test that creates and drops a random database, performs a transfer and verifies the old/new tokens with the actual linearizable guard. The fake cannot reproduce MongoDB linearizability, primary failover, majority commit, query planning or race behavior. Live replica-set/failover tests, concurrent in-flight authorization tests, broader endpoint integration and real Brevo delivery remain pending.
+
+
+### Driver wire-contract checks
+
+Tests use the actual installed Motor driver against a scripted loopback MongoDB-wire server to inspect both user and owner session guard read/touch commands and map representative success, missing-record and error responses. The fake server does not evaluate MongoDB predicates or simulate linearizability, idle-time races, write durability or failover. A real isolated replica set and deployment remain necessary.

@@ -72,15 +72,24 @@ def _expr(doc, value):
     raise AssertionError("unexpected expression")
 
 
+def _mongo_equal(actual, expected):
+    # Simplified Mongo scalar-vs-array equality, for fault-injection tests only.
+    if isinstance(actual, list) and not isinstance(expected, list):
+        return any(_mongo_equal(element, expected) for element in actual)
+    if isinstance(actual, bool) != isinstance(expected, bool):
+        return False
+    return actual == expected
+
+
 def matches(doc, query):
     for key, value in query.items():
         if key == "$expr":
             if not _expr(doc, value):
                 return False
         elif isinstance(value, dict) and "$in" in value:
-            if doc.get(key) not in value["$in"]:
+            if not any(_mongo_equal(doc.get(key), item) for item in value["$in"]):
                 return False
-        elif doc.get(key) != value:
+        elif not _mongo_equal(doc.get(key), value):
             return False
     return True
 
@@ -431,4 +440,26 @@ def test_verification_stores_selected_friendly_label():
         assert await service(db).verify(email=EMAIL, otp=OTP, phone_label="Android tablet")
         user = db.docs["users"][0]
         assert user["session_phone_label"] == "Android tablet" and user["session_started_at"].tzinfo
+    run(scenario())
+
+
+@pytest.mark.parametrize("field", ["email", "email_verified", "is_banned", "active_session_id",
+                                    "session_version", "signup_otp_generation", "unverified_expires_at"])
+def test_verification_rejects_array_account_fields_without_consuming_otp(field):
+    async def scenario():
+        db = FakeDB()
+        user = db.docs["users"][0]
+        user[field] = [user[field]]
+        before = copy.deepcopy(db.docs)
+        assert await service(db).verify(email=EMAIL, otp=OTP) is None
+        assert db.docs == before
+    run(scenario())
+
+
+def test_verification_fails_closed_on_null_generation():
+    async def scenario():
+        db = FakeDB(); db.docs["users"][0]["signup_otp_generation"] = None
+        before = copy.deepcopy(db.docs)
+        assert await service(db).verify(email=EMAIL, otp=OTP) is None
+        assert db.docs == before
     run(scenario())

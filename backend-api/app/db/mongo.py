@@ -43,6 +43,10 @@ INDEXES = {
     "usage_logs": [
         ([("user_email", ASCENDING), ("created_at", ASCENDING)], {"name": "usage_user_created"}),
     ],
+    "agent_usage": [
+        ([("user_id", ASCENDING), ("created_at", ASCENDING)], {"name": "agent_usage_user_created"}),
+        ([("expires_at", ASCENDING)], {"name": "agent_usage_expires_ttl", "expireAfterSeconds": 0}),
+    ],
     "tamper_events": [
         ([("created_at", ASCENDING)], {"name": "tamper_created"}),
         ([("user_email", ASCENDING)], {"name": "tamper_user_email"}),

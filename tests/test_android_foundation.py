@@ -204,7 +204,106 @@ class AndroidFoundationTests(unittest.TestCase):
         screen = (src / "voice/VoiceToolsScreen.kt").read_text()
         for part in ("AlertDialog", "ON_PAUSE", "recognition.cancel", "speech.stop", "Confirm action", "LocalCommands.parse(input)", "StopRegistry.global.snapshot() != pendingEpoch"):
             self.assertIn(part, screen)
-        self.assertIn("EXTRA_SKIP_UI, false", (src / "voice/LocalCommandExecutor.kt").read_text())
+        executor = (src / "voice/LocalCommandExecutor.kt").read_text()
+        commands = (src / "voice/LocalCommands.kt").read_text()
+        self.assertIn("EXTRA_SKIP_UI, false", executor)
+        self.assertIn("minutes * 60", executor)
+        self.assertIn("minutes !in 1..60", executor)
+        self.assertIn("class LocalProposal private constructor", commands)
+        self.assertIn('input = ""; status = ""; pending = null', screen)
+
+    def test_owner_logout_and_math_screen_source_wiring(self):
+        src = APP / "src/main/java/com/firangi/agent"
+        transport = (src / "core/session/SessionClient.kt").read_text()
+        self.assertIn('if (current.second == "owner") "/owner/logout" else "/auth/logout"', transport)
+        self.assertIn('execute(path, JSONObject(), current.first)', transport)
+        shell = (src / "ui/navigation/AppShell.kt").read_text()
+        self.assertIn('if (role == "user") OutlinedButton', shell)
+        self.assertIn('MathToolsScreen(client', shell)
+        screen = (src / "ui/math/MathToolsScreen.kt").read_text()
+        for fragment in ('client.protectedCall("/tools/math", body)', 'Lifecycle.Event.ON_PAUSE',
+                         'epoch == submittedAt', 'not financial or tax advice', 'not a model',
+                         'MathResultPresentation.parse', 'result.body.opt("approximate")', 'लगभग उत्तर', 'operation.labelHi'):
+            self.assertIn(fragment, screen)
+        self.assertNotIn('client.publicCall', screen)
+
+    def test_profile_is_explicit_read_only_and_cleared_on_pause(self):
+        src = APP / "src/main/java/com/firangi/agent"
+        shell = (src / "ui/navigation/AppShell.kt").read_text()
+        self.assertIn('if (role == "user") OutlinedButton(enabled = !busy, onClick = { page = Page.PROFILE })', shell)
+        screen = (src / "ui/profile/ProfileScreen.kt").read_text()
+        for fragment in ('client.protectedCall("/auth/profile")', 'Lifecycle.Event.ON_PAUSE',
+                         'epoch == submittedAt', 'onSessionChanged()', 'ProfilePresentation.parse'):
+            self.assertIn(fragment, screen)
+        self.assertNotIn('client.publicCall', screen)
+        self.assertNotIn('rememberSaveable', screen)
+        presentation = (src / "ui/profile/ProfilePresentation.kt").read_text()
+        self.assertIn('ProfileDetails(<redacted>)', presentation)
+
+    def test_otp_ui_clears_only_unchanged_results(self):
+        src = APP / "src/main/java/com/firangi/agent"
+        window = (src / "core/notifications/OtpWindow.kt").read_text()
+        ui = (src / "ui/permissions/PermissionDashboard.kt").read_text()
+        self.assertIn('mutable.value === observed', window)
+        self.assertIn('OtpWindow.cancelIfCurrent(observed)', ui)
+        self.assertIn('observed is OtpState.Waiting || observed is OtpState.Found', ui)
+        self.assertIn('Lifecycle.Event.ON_STOP', ui)
+
+    def test_update_digest_is_disconnected_from_installation(self):
+        src = APP / "src/main/java/com/firangi/agent"
+        preview = (src / "core/security/UpdateDigestPreview.kt").read_text()
+        self.assertIn("DexDigests.apkDigest(file)", preview)
+        self.assertIn("independently authenticated", preview)
+        self.assertIn("neither downloads nor authorizes installation", preview)
+        for forbidden in ("PackageInstaller", "ACTION_INSTALL_PACKAGE", "DownloadManager", "URL("):
+            self.assertNotIn(forbidden, preview)
+
+    def test_selected_secret_filename_ignores_are_present(self):
+        root_ignore = (ROOT / ".gitignore").read_text().splitlines()
+        docker_ignore = (ROOT / "backend-api/.dockerignore").read_text().splitlines()
+        for pattern in ("*.p12", "*.pfx", "*.p8", "*.key", "*.keystore", "*.jks"):
+            self.assertIn(pattern, root_ignore)
+            self.assertIn(pattern, docker_ignore)
+
+    def test_plan_and_settings_are_explicitly_non_transactional(self):
+        src = APP / "src/main/java/com/firangi/agent"
+        shell = (src / "ui/navigation/AppShell.kt").read_text()
+        preview = (src / "ui/plans/PlanPreviewScreen.kt").read_text()
+        self.assertIn("PlanPreviewScreen", shell)
+        self.assertIn("Page.SETTINGS", shell)
+        self.assertIn('owner = true; password = ""; otp = ""', shell)
+        self.assertIn("Owner controls, purchase ledger and approvals are not available", shell)
+        self.assertIn("not for sale", preview)
+        self.assertIn("Do not send payment or enter an activation code", preview)
+        for dangerous in ("SessionClient", "protectedCall", "publicCall", "OutlinedTextField", "Intent("):
+            self.assertNotIn(dangerous, preview)
+
+    def test_otp_state_redacts_repr_and_extractor_stays_local(self):
+        src = APP / "src/main/java/com/firangi/agent/core/notifications"
+        state = (src / "OtpWindow.kt").read_text()
+        extractor = (src / "OtpExtractor.kt").read_text()
+        listener = (src / "OtpNotificationListener.kt").read_text()
+        self.assertIn('Found(code=<redacted>)', state)
+        self.assertIn('value.take(2048)', extractor)
+        self.assertNotIn('android.', extractor)
+        self.assertIn('OtpWindow.accept(sbn.packageName)', listener)
+        self.assertNotIn('getActiveNotifications', listener)
+
+    def test_synthetic_automation_does_not_enable_live_accessibility(self):
+        src = APP / "src/main/java/com/firangi/agent"
+        service = (src / "core/accessibility/FirangiAccessibilityService.kt").read_text()
+        self.assertIn("override fun onAccessibilityEvent(event: AccessibilityEvent?) = Unit", service)
+        config = ET.parse(APP / "src/main/res/xml/accessibility_service_config.xml").getroot()
+        self.assertEqual(config.get(ANDROID + "canRetrieveWindowContent"), "false")
+        self.assertNotEqual(config.get(ANDROID + "canPerformGestures"), "true")
+        preview = src / "automation"
+        combined = "\n".join(path.read_text() for path in preview.glob("*.kt"))
+        for forbidden in ("android.accessibilityservice", "android.view.accessibility", "dispatchGesture(", "performAction(", "rootInActiveWindow", "getInstalledPackages(", "getLaunchIntentForPackage("):
+            self.assertNotIn(forbidden, combined)
+        self.assertIn("fun execute(review: ActionReview): Boolean = false", combined)
+        self.assertIn("No challenge content, OCR, network, fill or submit", combined)
+        screen = (src / "voice/VoiceToolsScreen.kt").read_text()
+        self.assertIn("complete any CAPTCHA yourself", screen)
 
     def test_local_apk_evidence_digest_matches_documented_format(self):
         with tempfile.TemporaryDirectory() as directory:

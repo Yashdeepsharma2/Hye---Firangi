@@ -1,6 +1,6 @@
 # Signup initiation (Phase 11)
 
-**Not production-ready:** `POST /auth/signup` initiates signup only. Phase 12 adds experimental verification and an initial session, but the active-session guard is currently used by `/auth/session` and `/auth/logout` only; broader route enforcement, support recovery, provider-wide controls, live MongoDB and actual Brevo delivery are not implemented or verified. See [SIGNUP_VERIFICATION.md](SIGNUP_VERIFICATION.md) and [LOGIN.md](LOGIN.md). Do not use for real accounts. Never log request bodies, passwords, OTPs, SMTP credentials, database URI or personal data.
+**Not production-ready:** `POST /auth/signup` initiates signup only. Phase 12 adds experimental verification and an initial session, but the active-session guard also protects `/auth/session`, `/auth/logout`, integrity routes and `/tools/math`; broader route enforcement, support recovery, provider-wide controls, live MongoDB and actual Brevo delivery are not implemented or verified. See [SIGNUP_VERIFICATION.md](SIGNUP_VERIFICATION.md) and [LOGIN.md](LOGIN.md). Do not use for real accounts. Never log request bodies, passwords, OTPs, SMTP credentials, database URI or personal data.
 
 ## Request and response
 

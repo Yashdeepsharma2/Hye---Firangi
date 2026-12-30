@@ -9,15 +9,29 @@ fun main() {
         "ब्लूटूथ सेटिंग" to LocalCommand.BLUETOOTH_SETTINGS,
         "volume settings" to LocalCommand.SOUND_SETTINGS,
         "brightness settings" to LocalCommand.DISPLAY_SETTINGS,
-        "अलार्म खोलो" to LocalCommand.SHOW_ALARMS,
-        "एक मिनट टाइमर" to LocalCommand.TIMER_ONE_MINUTE,
-        "ek minute timer" to LocalCommand.TIMER_ONE_MINUTE
+        "अलार्म खोलो" to LocalCommand.SHOW_ALARMS
     )
-    commands.forEach { (phrase, command) -> check(LocalCommands.parse(phrase) == command) }
+    commands.forEach { (phrase, command) -> check(LocalCommands.parse(phrase)?.command == command) }
+    val timers = listOf("timer 1 minute" to 1, "1 minute timer" to 1, "एक मिनट टाइमर" to 1,
+        "ek minute timer" to 1, "timer 2 minutes" to 2, "60 minutes timer" to 60)
+    timers.forEach { (phrase, minutes) ->
+        val proposal = LocalCommands.parse(phrase)!!
+        check(proposal.command == LocalCommand.TIMER && proposal.minutes == minutes)
+        check(proposal.label.contains("$minutes-minute"))
+    }
+    for (minutes in 1..60) {
+        val unit = if (minutes == 1) "minute" else "minutes"
+        check(LocalCommands.parse("timer $minutes $unit")?.minutes == minutes)
+        check(LocalCommands.parse("$minutes $unit timer")?.minutes == minutes)
+    }
+    check(LocalProposal.timer(0) == null && LocalProposal.timer(61) == null)
+    check(LocalProposal.simple(LocalCommand.TIMER) == null)
+    check(LocalProposal.simple(LocalCommand.BATTERY)?.minutes == null)
     val original = Locale.getDefault()
-    try { Locale.setDefault(Locale.forLanguageTag("tr-TR")); check(LocalCommands.parse("WIFI SETTINGS") == LocalCommand.WIFI_SETTINGS) }
+    try { Locale.setDefault(Locale.forLanguageTag("tr-TR")); check(LocalCommands.parse("WIFI SETTINGS")?.command == LocalCommand.WIFI_SETTINGS) }
     finally { Locale.setDefault(original) }
-    listOf("battery and timer 1 minute", "do wifi settings", "wifi settings\n", "timer 2 minutes", "", "a".repeat(81), "बैटरी\u0000").forEach {
+    listOf("battery and timer 1 minute", "do wifi settings", "wifi settings\n", "timer 0 minutes", "timer 61 minutes", "timer 01 minute", "timer 1 minutes", "timer 2 minute",
+        "timer -1 minute", "timer 1.5 minutes", "timer 999999999999999999 minutes", "timer 1 minute and wifi settings", "", "a".repeat(81), "बैटरी\u0000").forEach {
         check(LocalCommands.parse(it) == null)
     }
     check(SpeechOptions(SpeechSample.ENGLISH).valid())

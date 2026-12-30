@@ -4,6 +4,9 @@
 *.key
 *.jks
 *.keystore
+*.p12
+*.pfx
+*.p8
 .venv/
 __pycache__/
 .pytest_cache/

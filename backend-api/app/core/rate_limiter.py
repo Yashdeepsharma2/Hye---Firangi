@@ -53,6 +53,8 @@ POLICIES: dict[str, Policy] = {
     "otp_verify": Policy(ip=Rule(50, 900), email=Rule(15, 900)),
     "code_redeem": Policy(ip=Rule(30, 900), email=Rule(5, 900)),
     "agent": Policy(ip=Rule(120, 60), email=Rule(60, 60)),
+    "math": Policy(ip=Rule(120, 60), email=Rule(60, 60)),
+    "profile": Policy(ip=Rule(120, 60), email=Rule(60, 60)),
 }
 
 

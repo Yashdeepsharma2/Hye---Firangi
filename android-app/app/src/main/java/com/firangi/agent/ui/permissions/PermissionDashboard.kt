@@ -109,7 +109,13 @@ fun PermissionDashboard(secureStore: SecureStore, onBack: () -> Unit) {
         lifecycle.lifecycle.addObserver(observer)
         onDispose { lifecycle.lifecycle.removeObserver(observer); OtpWindow.cancel() }
     }
-    LaunchedEffect(otp) { if (otp is OtpState.Waiting) { delay(60_000); OtpWindow.cancel() } }
+    LaunchedEffect(otp) {
+        val observed = otp
+        if (observed is OtpState.Waiting || observed is OtpState.Found) {
+            delay(60_000)
+            OtpWindow.cancelIfCurrent(observed)
+        }
+    }
     fun open(intent: Intent) {
         // Avoid our preview overlay covering Settings opened from this dashboard.
         context.stopService(Intent(context, OverlayService::class.java))
@@ -158,7 +164,7 @@ fun PermissionDashboard(secureStore: SecureStore, onBack: () -> Unit) {
         when (val task = otp) {
             OtpState.Idle -> Text("OTP task inactive")
             is OtpState.Waiting -> Text("Waiting for a new notification from ${task.packageName}")
-            is OtpState.Found -> Text("Possible code: ${task.code}. Verify it yourself; close to clear.")
+            is OtpState.Found -> Text("Possible code: ${task.code}. Verify it yourself; clear it or leave the screen. It clears after about a minute while this screen is active.")
         }
         Button(enabled = status.listener && otp !is OtpState.Waiting, onClick = { explanation = "otp" }) { Text("Start one-time OTP task") }
         OutlinedButton(onClick = { OtpWindow.cancel() }) { Text("Stop / clear OTP") }

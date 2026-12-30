@@ -145,12 +145,13 @@ class SessionClient @Inject constructor(private val store: SecureStore) {
 
     suspend fun forgetLocal() = withContext(Dispatchers.IO) { mutex.withLock { clearLocal() } }
 
-    /** Local sign-out is possible offline; only a successful user logout revokes on the server. */
+    /** Clear locally even offline; server revocation is confirmed only by a successful logout or revoked signal. */
     suspend fun signOut(): Boolean = withContext(Dispatchers.IO) { mutex.withLock {
         val current = credentials
         var serverRevoked = false
-        if (current?.second == "user") try {
-            val (result, signal) = execute("/auth/logout", JSONObject(), current.first)
+        if (current != null) try {
+            val path = if (current.second == "owner") "/owner/logout" else "/auth/logout"
+            val (result, signal) = execute(path, JSONObject(), current.first)
             serverRevoked = result.status == 204 || signal == Signal.REVOKED
             if (signal == Signal.INVALID_APP) { processSignal(signal); return@withLock false }
         } catch (cancelled: CancellationException) { throw cancelled }

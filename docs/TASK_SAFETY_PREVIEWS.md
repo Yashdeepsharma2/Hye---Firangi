@@ -1,0 +1,29 @@
+# Task safety and privacy previews (phases 76–80)
+
+These phases remain **partial**. The backend previews in `app/services/task_preview.py` are disconnected from all routes, models and Android features. They are simulations, not guards around real automation. The Android accessibility service remains setup-only, the action executor rejects every request, and the agent endpoints continue to return 503 after authentication/rate limiting. No trustworthy atomic quota guard or device attestation exists.
+
+## One-time notification task (76)
+
+Existing experimental Android source lets a user explicitly open a 60-second task from the foreground permissions screen for a manually entered package. During an active task the listener reads text only for a newly posted matching-package notification; a local bounded heuristic looks for a keyword and exactly one 4–8 digit ASCII code. A match ends waiting and displays a **possible** code; the user must verify it. There is no task-history persistence, backend upload, clipboard or automatic fill. The app requests cancellation on screen stop/disposal, listener disconnect and emergency stop; UI timing/lifecycle behavior has not been device-tested. While the permissions screen is active, waiting and displayed results are cleared after approximately 60 seconds; screen stop/disposal also requests cancellation. Timer execution can be delayed and the lifecycle has not been device-tested. Identity-based state changes prevent an older timer from clearing a newer task, including the same package/code. Until clearing, `Found` is retained in process memory; JVM strings cannot be securely erased. `Found.toString()` hides the code, but this is not a general logging or memory protection guarantee. Android notification listener permission itself grants broad OS-level access, even though this source attempts to read only while scoped. Package selection is manual and is not proof of the originating service; OTPs from SMS apps can belong to many senders. The heuristic can make false matches. Never use this result as authentication or consent. The scope does not extend notification access to the agent. `OtpExtractor.kt` has synthetic host tests only; no Android listener/runtime has been verified.
+
+## Recovery and sharing (77)
+
+`recovery_advice` returns static instructions to ask the user about browser/form errors or review a downloaded file and decide whether to share. It does not inspect content, retry, manipulate a browser, receive a download, create a content URI or invoke Android's share sheet. A real share flow needs explicit selection, trusted MIME/type handling, scoped access, URI permission expiry, recipient confirmation, lifecycle cleanup and device tests. No such flow is present.
+
+## Task state simulation (78)
+
+`TaskPreview` models Observe → Think → Act → Verify on supplied enums, with a configurable 1–20 simulated step limit, termination after two consecutive unchanged verification reports, unknown-result stop, status and permanent abort. Its lock serializes local transitions, and it retains no screen data, action parameters, IDs or history. "Act" and "Verify" are merely caller-reported simulation stages: there is no executor, observable effect, trusted verification or guarantee of cancellation. The simple consecutive-unchanged check is not general cycle detection, and a caller can falsely claim progress or completion. No route or UI uses the simulator. It is not connected to existing recovery advice or Android stop hooks.
+
+## Risk advice (79)
+
+An explicit enum set for payment, call, deletion, identity document, ambiguous recipient and file sharing returns **confirmation advice only**. Empty, invalid or unknown classifications return stop advice. There is no automatic detection from user text, documents, model output or UI, and callers can misclassify or omit risks. This is not a complete risk taxonomy, an authorization decision, a confirmation UI, or a binding between a user choice and an action. There is no masked/full ID selector. The local tools screen offers informational masking, recipient and PDF-password reminders; it neither validates those choices nor performs or authorizes any sharing.
+
+Before implementing real actions, require independently verified, task-scoped informed consent, the exact current action and recipient, freshness and anti-replay binding, cancellation, a secure confirmation interface, privacy rules and safe handling of changes or ambiguous results. Test races, spoofing, overlays and the underlying operating system; never use this preview as a bypass.
+
+## Document and privacy UI (80)
+
+A static tools-screen reminder describes careful document sharing. Camera math, PDF parsing, reading/translation, password handling, masked/full ID selection, task history and redaction are **not implemented**. `document_advice()` returns a fixed no-content placeholder: it is not a redactor and accepts no text, images or documents. Existing synthetic tree label suppression is not comprehensive sensitive-data redaction. Do not submit real documents, IDs, codes or secrets to these prototypes. Any future document pipeline needs scoped consent, data minimization, tested redaction, retention/deletion policies, provider/keyboard privacy disclosures and device validation.
+
+## Verification limits
+
+Backend tests use synthetic enum values, including concurrent state-transition tests. The Kotlin host test exercises only the pure OTP regex with fabricated strings; Python checks assert source structure. No actual notification, accessibility service, Android Compose UI, file share, document, camera, OCR, real agent task, database/provider or official Android build is exercised. The prior Android setup already contains a notification listener source; the other previews here do not enable additional capabilities.

@@ -22,10 +22,20 @@ class OtpWindowTest {
         assertFalse(read)
         OtpWindow.accept("com.example.trusted") { read = true; "OTP 123456" }
         assertTrue(read)
-        assertEquals(OtpState.Found("123456"), OtpWindow.state.value)
+        assertEquals("123456", (OtpWindow.state.value as OtpState.Found).code)
         read = false
         OtpWindow.accept("com.example.trusted") { read = true; "OTP 999999" }
         assertFalse(read)
+    }
+
+    @Test fun staleTimersDoNotCancelRepeatedSamePackage() {
+        OtpWindow.begin("com.example.trusted")
+        val previous = OtpWindow.state.value
+        OtpWindow.begin("com.example.trusted")
+        val current = OtpWindow.state.value
+        assertTrue(previous !== current)
+        OtpWindow.cancelIfCurrent(previous)
+        assertTrue(OtpWindow.state.value === current)
     }
 
     @Test fun invalidPackageAndCancelledTasksFailClosed() {

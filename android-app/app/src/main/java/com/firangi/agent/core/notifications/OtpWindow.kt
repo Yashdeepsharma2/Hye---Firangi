@@ -21,6 +21,10 @@ object OtpWindow {
     @Synchronized fun cancel() {
         expectedPackage = null; expiresAt = 0L; mutable.value = OtpState.Idle
     }
+    /** Ignore stale UI timers: a newer task/result must not be cleared by an older one. */
+    @Synchronized fun cancelIfCurrent(observed: OtpState) {
+        if (mutable.value === observed && observed !is OtpState.Idle) cancel()
+    }
     @Synchronized fun accept(packageName: String, text: () -> String?) {
         val expected = expectedPackage ?: return
         if (SystemClock.elapsedRealtime() >= expiresAt) { cancel(); return }
@@ -33,13 +37,9 @@ object OtpWindow {
 
 sealed interface OtpState {
     data object Idle : OtpState
-    data class Waiting(val packageName: String) : OtpState
-    data class Found(val code: String) : OtpState
-}
-
-internal fun findOtp(value: String): String? {
-    val text = value.take(2048)
-    if (!Regex("(?i)\\b(otp|verification code|one[ -]time (?:password|code)|security code)\\b").containsMatchIn(text)) return null
-    val codes = Regex("(?<![0-9])[0-9]{4,8}(?![0-9])").findAll(text).map { it.value }.take(2).toList()
-    return codes.singleOrNull()
+    // Identity equality ensures StateFlow emits even when a new task uses the same package/code.
+    class Waiting(val packageName: String) : OtpState
+    class Found(val code: String) : OtpState {
+        override fun toString(): String = "Found(code=<redacted>)"
+    }
 }

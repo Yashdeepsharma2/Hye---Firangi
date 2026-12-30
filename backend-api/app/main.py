@@ -1,12 +1,14 @@
 """Firangi API foundation and MongoDB application lifecycle."""
 
 from contextlib import asynccontextmanager
+import asyncio
 import time
 
 from fastapi import FastAPI
 
 from app.config import Settings, get_settings
 from app.core.errors import SafeErrorMiddleware, register_error_handlers
+from app.core.request_bounds import RequestBoundsMiddleware, document_request_bounds
 from app.core.active_session import ActiveSessionGuard
 from app.core.owner_session import OwnerSessionGuard
 from app.core.rate_limiter import RateLimiter
@@ -16,17 +18,44 @@ from app.routes.auth import router as auth_router
 from app.routes.owner_admin import router as owner_router
 from app.routes.security_gate import router as integrity_router
 from app.routes.agent_brain import router as agent_router
+from app.routes.math_tools import router as math_router
 from app.services.signup import SignupService
 from app.services.signup_verification import SignupVerificationService
 from app.services.signup_resend import SignupResendService
 from app.services.login import LoginService
 from app.services.session_transfer import SessionTransferService
 from app.services.logout import LogoutService
+from app.services.owner_logout import OwnerLogoutService
+from app.services.user_profile import UserProfileService
 from app.services.password_reset import PasswordResetService
 from app.services.owner_login import OwnerLoginService
 from app.services.session_cleanup import SessionCleanup
 from app.services.integrity_check import IntegrityCheckService
 from app.services.brevo_smtp import queue_from_settings
+
+
+async def _close_services(*services) -> None:
+    """Attempt every shutdown in order, even if an earlier service fails.
+
+    Cancellation is re-raised after remaining cleanup attempts. An individual
+    service can still hang or a repeated cancellation can interrupt cleanup;
+    this is not a durable-delivery or process-crash guarantee.
+    """
+    failed = False
+    cancelled = False
+    for service in services:
+        if service is None:
+            continue
+        try:
+            await service.close()
+        except asyncio.CancelledError:
+            cancelled = True
+        except Exception:
+            failed = True
+    if cancelled:
+        raise asyncio.CancelledError()
+    if failed:
+        raise RuntimeError("Application cleanup failed") from None
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -55,6 +84,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             cleanup.start()
             api.state.session_cleanup = cleanup
             api.state.logout_service = LogoutService(mongo.db)
+            api.state.owner_logout_service = OwnerLogoutService(mongo.db)
+            api.state.user_profile_service = UserProfileService(mongo.db)
             mail_queue = queue_from_settings(settings)
             if mail_queue is not None:
                 mail_queue.start()
@@ -86,6 +117,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             api.state.owner_session_guard = None
             api.state.session_cleanup = None
             api.state.logout_service = None
+            api.state.owner_logout_service = None
+            api.state.user_profile_service = None
             api.state.mail_queue = None
             api.state.integrity_service = None
             api.state.login_service = None
@@ -96,18 +129,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             api.state.signup_resend = None
             api.state.signup_verification = None
             try:
-                if cleanup is not None:
-                    await cleanup.close()
-                if owner_login is not None:
-                    await owner_login.close()
-                if password_reset is not None:
-                    await password_reset.close()
-                if login_service is not None:
-                    await login_service.close()
-                if signup_service is not None:
-                    await signup_service.close()
-                if mail_queue is not None:
-                    await mail_queue.close()
+                await _close_services(cleanup, owner_login, password_reset, login_service, signup_service, mail_queue)
             finally:
                 api.state.mongo = None
                 mongo.close()
@@ -123,6 +145,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         lifespan=lifespan,
     )
 
+    # Last-added is outermost: request IDs, safe errors and no-store wrap bounds.
+    api.add_middleware(RequestBoundsMiddleware)
     api.add_middleware(SafeErrorMiddleware)
     register_error_handlers(api)
     api.include_router(health_router)
@@ -130,6 +154,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     api.include_router(owner_router)
     api.include_router(integrity_router)
     api.include_router(agent_router)
+    api.include_router(math_router)
+    document_request_bounds(api)
 
     @api.get("/", tags=["foundation"])
     async def root() -> dict[str, str]:
