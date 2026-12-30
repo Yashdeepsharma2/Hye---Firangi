@@ -48,3 +48,39 @@ jobs:
             python3 ../android-app/tools/annotate_build_errors.py "$RUNNER_TEMP/android-build.log"
           fi
           exit "$status"
+      - name: Install Android emulator and synthetic test image
+        shell: bash
+        run: |
+          test -e /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            'emulator' 'system-images;android-35;google_apis;x86_64' </dev/null
+          printf 'no\n' | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd \
+            --force --name firangi-ci --package 'system-images;android-35;google_apis;x86_64'
+      - name: Run instrumentation tests on disposable emulator
+        working-directory: android-app
+        shell: bash
+        timeout-minutes: 25
+        env:
+          GRADLE_USER_HOME: ${{ runner.temp }}/firangi-gradle
+        run: |
+          "$ANDROID_HOME/emulator/emulator" -avd firangi-ci -no-window -no-audio -no-boot-anim \
+            -no-snapshot -no-metrics -camera-back none -camera-front none -gpu swiftshader_indirect \
+            -accel on > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          emulator_pid=$!
+          trap '"$ANDROID_HOME/platform-tools/adb" emu kill >/dev/null 2>&1 || kill "$emulator_pid" 2>/dev/null || true' EXIT
+          timeout 180 "$ANDROID_HOME/platform-tools/adb" wait-for-device
+          for i in $(seq 1 180); do
+            if [ "$("$ANDROID_HOME/platform-tools/adb" shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; then break; fi
+            sleep 1
+          done
+          [ "$("$ANDROID_HOME/platform-tools/adb" shell getprop sys.boot_completed | tr -d '\r')" = 1 ]
+          "$ANDROID_HOME/platform-tools/adb" shell settings put global window_animation_scale 0
+          "$ANDROID_HOME/platform-tools/adb" shell settings put global transition_animation_scale 0
+          "$ANDROID_HOME/platform-tools/adb" shell settings put global animator_duration_scale 0
+          set +e
+          ./gradlew :app:connectedDevDebugAndroidTest --no-daemon --console=plain 2>&1 | tee "$RUNNER_TEMP/instrumentation.log"
+          status=${PIPESTATUS[0]}
+          set -e
+          python3 tools/report_instrumentation_results.py app/build/outputs/androidTest-results/connected
+          exit "$status"

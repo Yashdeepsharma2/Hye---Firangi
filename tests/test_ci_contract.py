@@ -63,7 +63,9 @@ class CIContractTests(unittest.TestCase):
         for fragment in ("  workflow_dispatch:", "  workflow_call:", "  contents: read", "persist-credentials: false",
                          "actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
                          "JAVA_HOME_17_X64", "platforms;android-35", "cmake;3.22.1",
-                         ":app:assembleDevDebug", ":app:assembleDevDebugAndroidTest", ":app:testDevDebugUnitTest"):
+                         ":app:assembleDevDebug", ":app:assembleDevDebugAndroidTest", ":app:testDevDebugUnitTest",
+                         "system-images;android-35;google_apis;x86_64", ":app:connectedDevDebugAndroidTest",
+                         "report_instrumentation_results.py"):
             self.assertIn(fragment, workflow)
         for forbidden in ("  pull_request:", "  push:", "pull_request_target", "${{ secrets.",
                           "contents: write", "id-token: write", "upload-artifact", "assembleProdRelease"):
