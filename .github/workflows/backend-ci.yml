@@ -69,7 +69,10 @@ jobs:
           MONGO_TEST_URI: mongodb://127.0.0.1:27017/?replicaSet=rs0
           MONGO_REPLICA_TEST_URI: mongodb://127.0.0.1:27017/?replicaSet=rs0
         run: |
-          python -m pytest -q backend-api/tests --junitxml=mongo-test-results.xml
+          python -m pytest -q backend-api/tests --junitxml=mongo-test-results.xml || {
+            python backend-api/tools/annotate_live_failures.py mongo-test-results.xml
+            exit 1
+          }
           python backend-api/tools/assert_no_ci_skips.py mongo-test-results.xml
       - name: Stop disposable MongoDB
         if: always()
