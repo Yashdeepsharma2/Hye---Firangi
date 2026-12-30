@@ -253,3 +253,128 @@ def test_live_mongo_health_reads_published_version():
             finally:
                 client.close()
     run(exercise())
+
+
+def test_all_api_responses_force_no_store_even_errors_and_conflicting_headers():
+    from fastapi.responses import Response
+    app = create_app(Settings(_env_file=None))
+
+    @app.get("/cache-probe")
+    async def cache_probe():
+        response = Response("ok", headers={"Cache-Control": "public, max-age=3600", "Pragma": "cache"})
+        response.raw_headers.append((b"Cache-Control", b"private, max-age=600"))
+        return response
+
+    @app.get("/error-probe")
+    async def error_probe():
+        raise RuntimeError(CANARY)
+
+    client = TestClient(app, raise_server_exceptions=False)
+    responses = [client.get("/cache-probe"), client.get("/error-probe"),
+                 client.get("/not-a-route"), client.get("/owner/session"),
+                 client.post("/auth/login", json={})]
+    assert [item.status_code for item in responses] == [200, 500, 404, 401, 422]
+    for response in responses:
+        assert response.headers.get_list("cache-control") == ["no-store"]
+        assert response.headers.get_list("pragma") == ["no-cache"]
+        assert CANARY not in response.text
+
+
+def test_health_read_failure_cancels_and_awaits_sibling_without_leaking():
+    async def scenario():
+        started, cancelled = asyncio.Event(), asyncio.Event()
+        class Collection:
+            def __init__(self, name): self.name = name
+            async def find_one(self, *args, **kwargs):
+                if self.name == "app_settings":
+                    await started.wait()
+                    raise ConnectionFailure(CANARY)
+                started.set()
+                try:
+                    await asyncio.Event().wait()
+                finally:
+                    cancelled.set()
+        class DB:
+            def __getitem__(self, name): return Collection(name)
+        with pytest.raises(ExceptionGroup):
+            await asyncio.wait_for(read_health_data(DB()), timeout=1)
+        assert cancelled.is_set()
+    run(scenario())
+
+
+def test_health_read_parent_cancellation_awaits_both_children():
+    async def scenario():
+        started = [asyncio.Event(), asyncio.Event()]
+        stopped = [asyncio.Event(), asyncio.Event()]
+        class Collection:
+            def __init__(self, index): self.index = index
+            async def find_one(self, *args, **kwargs):
+                started[self.index].set()
+                try:
+                    await asyncio.Event().wait()
+                finally:
+                    stopped[self.index].set()
+        class DB:
+            def __getitem__(self, name): return Collection(0 if name == "app_settings" else 1)
+        task = asyncio.create_task(read_health_data(DB()))
+        await asyncio.wait_for(asyncio.gather(*(event.wait() for event in started)), timeout=1)
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError): await task
+        assert all(event.is_set() for event in stopped)
+    run(scenario())
+
+
+def test_health_route_sanitizes_concurrent_read_failure_and_cancels_sibling(monkeypatch):
+    state = {"sibling_cancelled": False}
+    class Collection:
+        def __init__(self, name): self.name = name
+        async def find_one(self, *args, **kwargs):
+            if self.name == "app_settings":
+                await asyncio.sleep(0.01)
+                raise ConnectionFailure(CANARY)
+            try:
+                await asyncio.Event().wait()
+            finally:
+                state["sibling_cancelled"] = True
+    class DB:
+        def __getitem__(self, name): return Collection(name)
+    app, _ = make_app(monkeypatch, DB())
+    with TestClient(app) as client:
+        response = client.get("/health")
+        assert response.status_code == 503 and CANARY not in response.text
+        assert response.json()["error"]["code"] == "HEALTH_UNAVAILABLE"
+        assert response.headers["cache-control"] == "no-store"
+    assert state["sibling_cancelled"]
+
+
+def test_health_reads_accept_motor_style_futures():
+    async def scenario():
+        class Collection:
+            def __init__(self, name): self.name = name
+            def find_one(self, *args, **kwargs):
+                future = asyncio.get_running_loop().create_future()
+                future.set_result({"maintenance": False} if self.name == "app_settings" else None)
+                return future
+        class DB:
+            def __getitem__(self, name): return Collection(name)
+        assert await read_health_data(DB()) == (False, None)
+    run(scenario())
+
+
+def test_health_failure_cancels_motor_style_future_sibling():
+    async def scenario():
+        futures = []
+        class Collection:
+            def __init__(self, name): self.name = name
+            def find_one(self, *args, **kwargs):
+                future = asyncio.get_running_loop().create_future()
+                futures.append(future)
+                if self.name == "app_settings":
+                    asyncio.get_running_loop().call_soon(future.set_exception, ConnectionFailure(CANARY))
+                return future
+        class DB:
+            def __getitem__(self, name): return Collection(name)
+        with pytest.raises(ExceptionGroup):
+            await read_health_data(DB())
+        assert len(futures) == 2 and futures[1].cancelled()
+    run(scenario())

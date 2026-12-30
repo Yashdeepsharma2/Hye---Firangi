@@ -19,6 +19,21 @@ from app.models.integrity import IntegrityEvidence
 from app.models.tamper_event import TamperEvent
 
 
+async def _read_releases(releases: Any, version_code: int) -> tuple[Any, Any]:
+    """Concurrent bounded-by-caller reads with no orphaned sibling on failure."""
+    # Motor returns Futures, but TaskGroup.create_task accepts coroutines only.
+    async def current_read() -> Any:
+        return await releases.find_one({"version_code": version_code, "is_published": True})
+
+    async def latest_read() -> Any:
+        return await releases.find_one({"is_published": True}, sort=[("version_code", -1)])
+
+    async with asyncio.TaskGroup() as group:
+        current = group.create_task(current_read())
+        latest = group.create_task(latest_read())
+    return current.result(), latest.result()
+
+
 class IntegrityUnavailable(RuntimeError):
     pass
 
@@ -111,10 +126,7 @@ class IntegrityCheckService:
         try:
             releases = self._db["app_releases"].with_options(read_preference=ReadPreference.PRIMARY,
                                                             read_concern=ReadConcern("majority"))
-            raw, latest_raw = await asyncio.wait_for(asyncio.gather(
-                releases.find_one({"version_code": data.version_code, "is_published": True}),
-                releases.find_one({"is_published": True}, sort=[("version_code", -1)]),
-            ), timeout=5)
+            raw, latest_raw = await asyncio.wait_for(_read_releases(releases, data.version_code), timeout=5)
             latest = AppRelease.model_validate(latest_raw) if latest_raw is not None else None
             release = AppRelease.model_validate(raw) if raw is not None else None
             if (latest is None or not latest.is_published or not self._cert

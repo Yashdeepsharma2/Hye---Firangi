@@ -205,3 +205,40 @@ def test_queue_is_bounded_and_shutdown_resolves_pending_jobs():
         assert (await first).status == "unknown"
         assert (await second).status == "shutdown"
     run(exercise())
+
+
+def test_unexpected_transport_error_is_unknown_and_not_retried(caplog):
+    async def exercise():
+        calls = []
+        async def transport(message, **kwargs):
+            calls.append("attempt")
+            # Simulates a failure after SMTP DATA could already have been accepted.
+            raise RuntimeError("private-message-and-credential")
+        mailer = BrevoMailer(username="user", password="secret", sender="sender@example.com", send=transport)
+        queue = EmailDeliveryQueue(mailer, retry_delay_seconds=0)
+        queue.start()
+        try:
+            result = await queue.submit(recipient="user@example.com", template="signup_otp", values=SAMPLES["signup_otp"], expires_at=deadline())
+            assert result.status == "unknown" and result.attempts == 1
+            assert calls == ["attempt"]
+        finally:
+            await queue.close()
+    run(exercise())
+    assert "private-message" not in caplog.text and "012345" not in caplog.text
+
+
+def test_unexpected_queue_failure_does_not_assert_non_delivery():
+    async def exercise():
+        async def transport(message, **kwargs):
+            return {}, "accepted"
+        queue = EmailDeliveryQueue(BrevoMailer(username="user", password="secret", sender="sender@example.com", send=transport))
+        async def failed_after_possible_send(job):
+            raise RuntimeError("private-message")
+        queue._deliver = failed_after_possible_send
+        queue.start()
+        try:
+            result = await queue.submit(recipient="user@example.com", template="signup_otp", values=SAMPLES["signup_otp"], expires_at=deadline())
+            assert result.status == "unknown" and result.attempts is None
+        finally:
+            await queue.close()
+    run(exercise())

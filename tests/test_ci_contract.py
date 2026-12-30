@@ -1,0 +1,54 @@
+"""Static CI checks, not execution of GitHub Actions."""
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class CIContractTests(unittest.TestCase):
+    def test_backend_workflow_uses_unprivileged_pr_context_and_pinned_actions(self):
+        workflow = (ROOT / ".github/workflows/backend-ci.yml").read_text()
+        for fragment in ("  pull_request:", "  push:", "  workflow_dispatch:", "  contents: read",
+                         "persist-credentials: false", "MONGO_TEST_URI: ''", "MONGO_REPLICA_TEST_URI: ''",
+                         "actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+                         "actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065",
+                         "python -m pytest -q backend-api/tests", "python -m unittest discover -s tests -q"):
+            self.assertIn(fragment, workflow)
+        for forbidden in ("pull_request_target", "${{ secrets.", "id-token: write", "contents: write"):
+            self.assertNotIn(forbidden, workflow)
+
+    def test_replica_job_is_disposable_and_never_uses_credentials(self):
+        workflow = (ROOT / ".github/workflows/backend-ci.yml").read_text()
+        for fragment in ("  mongo-integration:", "127.0.0.1:27017:27017", "mongo:7.0.16 --replSet rs0",
+                         "backend-api/tools/initialize_ci_replica.py", "backend-api/tools/assert_no_ci_skips.py",
+                         "MONGO_TEST_URI: mongodb://127.0.0.1:27017/?replicaSet=rs0",
+                         "MONGO_REPLICA_TEST_URI: mongodb://127.0.0.1:27017/?replicaSet=rs0",
+                         "if: always()", "docker rm -f firangi-ci-mongo"):
+            self.assertIn(fragment, workflow)
+        script = (ROOT / "backend-api/tools/initialize_ci_replica.py").read_text()
+        self.assertIn('"host": "127.0.0.1:27017"', script)
+        self.assertNotIn('os.environ', script)
+
+    def test_ci_skip_check_rejects_empty_and_skipped_suites(self):
+        import importlib.util
+        import tempfile
+        spec = importlib.util.spec_from_file_location("ci_skip_check", ROOT / "backend-api/tools/assert_no_ci_skips.py")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "results.xml"
+            for xml in ('<testsuites/>', '<testsuites><testsuite><testcase><skipped/></testcase></testsuite></testsuites>'):
+                path.write_text(xml)
+                with self.assertRaises(SystemExit): module.main(str(path))
+            path.write_text('<testsuites><testsuite><testcase/></testsuite></testsuites>')
+            module.main(str(path))
+
+    def test_android_release_remains_explicitly_scaffold_only(self):
+        workflow = (ROOT / ".github/workflows/android-signed-release.yml").read_text()
+        self.assertIn("scaffold only", workflow.lower())
+        self.assertIn("no build, test, signing, or release", workflow.lower())
+        self.assertNotIn("${{ secrets.", workflow)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -21,15 +21,23 @@ class HealthResponse(BaseModel):
 
 async def read_health_data(db: Any) -> tuple[bool, int | None]:
     """Read maintenance and minimum APK version from the latest published release."""
-    settings, release = await asyncio.gather(
-        db["app_settings"].find_one({"_id": "global"}, {"_id": 0, "maintenance": 1}),
-        db["app_releases"].find_one({"is_published": True},
-                                    {"_id": 0, "version_code": 1, "version_name": 1,
-                                     "min_required_version": 1, "is_published": 1,
-                                     "github_release_apk_url": 1, "expected_apk_sha256": 1,
-                                     "expected_cert_sha256": 1},
-                                    sort=[("version_code", -1)]),
-    )
+    # If either read fails or the request is cancelled, cancel and await the
+    # sibling read too; gather() by itself leaves it running after an error.
+    # Wrap driver Futures in coroutines, as required by TaskGroup.create_task.
+    async def settings_read() -> Any:
+        return await db["app_settings"].find_one({"_id": "global"}, {"_id": 0, "maintenance": 1})
+
+    async def release_read() -> Any:
+        return await db["app_releases"].find_one({"is_published": True},
+            {"_id": 0, "version_code": 1, "version_name": 1,
+             "min_required_version": 1, "is_published": 1,
+             "github_release_apk_url": 1, "expected_apk_sha256": 1,
+             "expected_cert_sha256": 1}, sort=[("version_code", -1)])
+
+    async with asyncio.TaskGroup() as group:
+        settings_task = group.create_task(settings_read())
+        release_task = group.create_task(release_read())
+    settings, release = settings_task.result(), release_task.result()
     if not isinstance(settings, dict) or type(settings.get("maintenance")) is not bool:
         raise ValueError("Invalid application settings")
     minimum = None

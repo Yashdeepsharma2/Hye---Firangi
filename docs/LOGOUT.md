@@ -1,6 +1,6 @@
 # Current-session logout (Phase 17)
 
-**Experimental; not production-ready.** `POST /auth/logout` requires exactly one `Authorization: Bearer <access-token>` header and no request body. It uses the user-only [active-session dependency](ACTIVE_SESSION.md); owner logout and logout-all-devices are not implemented. A successful acknowledged logout returns HTTP **204 No Content** with `Cache-Control: no-store`. Do not log tokens, Authorization headers, email addresses, MongoDB queries, session IDs or request bodies; use HTTPS and audit proxy/server logs independently.
+**Experimental; not production-ready.** `POST /auth/logout` requires exactly one `Authorization: Bearer <access-token>` header and no request body. It uses the user-only [active-session dependency](ACTIVE_SESSION.md); owner sessions use separate `POST /owner/logout` as documented in [session cleanup and guards](SESSION_CLEANUP_GUARDS.md); logout-all-devices is not implemented. A successful acknowledged logout returns HTTP **204 No Content** with `Cache-Control: no-store`. Do not log tokens, Authorization headers, email addresses, MongoDB queries, session IDs or request bodies; use HTTPS and audit proxy/server logs independently.
 
 ## Atomicity and responses
 

@@ -10,7 +10,8 @@ import android.provider.Settings
 
 /** Must only be called after explicit confirmation, from a visible activity. */
 object LocalCommandExecutor {
-    fun execute(context: Context, command: LocalCommand): String {
+    fun execute(context: Context, proposal: LocalProposal): String {
+        val command = proposal.command
         if (command == LocalCommand.BATTERY) {
             return try {
                 val battery = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
@@ -27,11 +28,15 @@ object LocalCommandExecutor {
             LocalCommand.SOUND_SETTINGS -> Intent(Settings.ACTION_SOUND_SETTINGS)
             LocalCommand.DISPLAY_SETTINGS -> Intent(Settings.ACTION_DISPLAY_SETTINGS)
             LocalCommand.SHOW_ALARMS -> Intent(AlarmClock.ACTION_SHOW_ALARMS)
-            LocalCommand.TIMER_ONE_MINUTE -> Intent(AlarmClock.ACTION_SET_TIMER)
-                .putExtra(AlarmClock.EXTRA_LENGTH, 60).putExtra(AlarmClock.EXTRA_SKIP_UI, false)
+            LocalCommand.TIMER -> {
+                val minutes = proposal.minutes ?: return "Timer unavailable."
+                if (minutes !in 1..60) return "Timer unavailable."
+                Intent(AlarmClock.ACTION_SET_TIMER)
+                    .putExtra(AlarmClock.EXTRA_LENGTH, minutes * 60).putExtra(AlarmClock.EXTRA_SKIP_UI, false)
+            }
             LocalCommand.BATTERY -> return "Battery information unavailable."
         }
-        return try { context.startActivity(intent); "Requested ${command.label.lowercase()}. The system app controls what happens next." }
+        return try { context.startActivity(intent); "Requested ${proposal.label.lowercase(java.util.Locale.ROOT)}. The system app controls what happens next." }
         catch (_: ActivityNotFoundException) { "No compatible system app is available." }
         catch (_: SecurityException) { "The system did not allow this action." }
         catch (_: RuntimeException) { "The system action could not be opened." }

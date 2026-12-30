@@ -18,11 +18,14 @@ import com.firangi.agent.core.session.ApiResult
 import com.firangi.agent.core.session.SessionClient
 import com.firangi.agent.core.session.SessionState
 import com.firangi.agent.ui.permissions.PermissionDashboard
+import com.firangi.agent.ui.plans.PlanPreviewScreen
+import com.firangi.agent.ui.math.MathToolsScreen
+import com.firangi.agent.ui.profile.ProfileScreen
 import com.firangi.agent.voice.VoiceToolsScreen
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 
-private enum class Page { LOGIN, SIGNUP, VERIFY, RESET_REQUEST, RESET_CONFIRM, TRANSFER, OWNER_OTP, HOME, PERMISSIONS, LOCAL_TOOLS }
+private enum class Page { LOGIN, SIGNUP, VERIFY, RESET_REQUEST, RESET_CONFIRM, TRANSFER, OWNER_OTP, HOME, PERMISSIONS, LOCAL_TOOLS, PLANS, SETTINGS, MATH, PROFILE }
 
 @Composable
 fun AppShell(client: SessionClient, secureStore: SecureStore, debug: Boolean, onLocked: () -> Unit) {
@@ -91,6 +94,9 @@ fun AppShell(client: SessionClient, secureStore: SecureStore, debug: Boolean, on
     if (session is SessionState.Locked) return
     if (page == Page.PERMISSIONS) { PermissionDashboard(secureStore) { page = if (session is SessionState.Active) Page.HOME else Page.LOGIN }; return }
     if (page == Page.LOCAL_TOOLS) { VoiceToolsScreen { page = if (session is SessionState.Active) Page.HOME else Page.LOGIN }; return }
+    if (page == Page.PLANS) { PlanPreviewScreen { page = if (session is SessionState.Active) Page.HOME else Page.LOGIN }; return }
+    if (page == Page.MATH) { MathToolsScreen(client, onBack = { page = Page.HOME }, onSessionChanged = { update() }); return }
+    if (page == Page.PROFILE) { ProfileScreen(client, onBack = { page = Page.HOME }, onSessionChanged = { update() }); return }
     if (session is SessionState.Unavailable) {
         Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("Session could not be checked. No account access is available offline.")
@@ -111,6 +117,11 @@ fun AppShell(client: SessionClient, secureStore: SecureStore, debug: Boolean, on
                 val role = (session as? SessionState.Active)?.role
                 Text(if (role == "owner") "Owner dashboard" else "Welcome", style = MaterialTheme.typography.headlineMedium)
                 Text("Features are under development. Server authorization is required for protected actions.")
+                if (role == "owner") Text("Owner controls, purchase ledger and approvals are not available.")
+                if (role == "user") OutlinedButton(enabled = !busy, onClick = { page = Page.PROFILE }) { Text("Account details") }
+                if (role == "user") OutlinedButton(enabled = !busy, onClick = { page = Page.MATH }) { Text("Study calculator") }
+                OutlinedButton(enabled = !busy, onClick = { page = Page.PLANS }) { Text("Plan examples") }
+                OutlinedButton(enabled = !busy, onClick = { page = Page.SETTINGS }) { Text("Settings") }
                 Button(enabled = !busy, onClick = { page = Page.PERMISSIONS }) { Text("Permission dashboard") }
                 OutlinedButton(enabled = !busy, onClick = { page = Page.LOCAL_TOOLS }) { Text("Experimental local tools") }
                 OutlinedButton(enabled = !busy, onClick = { run {
@@ -140,6 +151,8 @@ fun AppShell(client: SessionClient, secureStore: SecureStore, debug: Boolean, on
                     TextButton(enabled = !busy, onClick = { page = Page.SIGNUP; message = "" }) { Text("Create account") }
                     TextButton(enabled = !busy, onClick = { page = Page.RESET_REQUEST; password = ""; message = "" }) { Text("Forgot password?") }
                 }
+                TextButton(enabled = !busy, onClick = { page = Page.PLANS }) { Text("Plan examples") }
+                TextButton(enabled = !busy, onClick = { page = Page.SETTINGS }) { Text("Settings") }
                 TextButton(enabled = !busy, onClick = { page = Page.PERMISSIONS }) { Text("Permission dashboard") }
                 TextButton(enabled = !busy, onClick = { page = Page.LOCAL_TOOLS }) { Text("Experimental local tools") }
             }
@@ -190,7 +203,17 @@ fun AppShell(client: SessionClient, secureStore: SecureStore, debug: Boolean, on
                     common().put("otp", otp).apply { if (transfer) put("phone_label", "My phone") }, if (transfer) "user" else "owner") { message = explainError(it) } }) { Text("Confirm") }
                 BackToLogin(busy) { page = Page.LOGIN; password = ""; otp = ""; message = "" }
             }
-            Page.PERMISSIONS, Page.LOCAL_TOOLS -> Unit
+            Page.SETTINGS -> {
+                Text("Settings", style = MaterialTheme.typography.headlineMedium)
+                if (session is SessionState.Active) {
+                    Text("To sign in as a different account, sign out first. Owner controls are not available.")
+                } else {
+                    Text("Owner access requires server authentication; signing in does not enable administrative controls.")
+                    Button(enabled = !busy, onClick = { owner = true; password = ""; otp = ""; message = ""; page = Page.LOGIN }) { Text("Owner sign in") }
+                }
+                TextButton(enabled = !busy, onClick = { page = if (session is SessionState.Active) Page.HOME else Page.LOGIN }) { Text("Back") }
+            }
+            Page.PERMISSIONS, Page.LOCAL_TOOLS, Page.PLANS, Page.MATH, Page.PROFILE -> Unit
         }
     }
     if (showTransfer) AlertDialog(onDismissRequest = { if (!busy) showTransfer = false }, title = { Text("Session already active") },

@@ -23,6 +23,7 @@ class ActiveOwner:
     email: str
     session_id: str
     session_version: int
+    token_expires_at: datetime
 
 
 class OwnerSessionGuard:
@@ -82,9 +83,10 @@ class OwnerSessionGuard:
             raise SessionCheckUnavailable("Session check is temporarily unavailable") from None
         if changed is None:
             raise SessionRevoked()
-        verify_access_token(token, secret=self._secret)
+        verified = verify_access_token(token, secret=self._secret)
         return ActiveOwner(email=claims["email"], session_id=claims["session_id"],
-                           session_version=claims["session_version"])
+                           session_version=claims["session_version"],
+                           token_expires_at=datetime.fromtimestamp(verified["exp"], timezone.utc))
 
 
 async def require_active_owner(request: Request, _credentials: HTTPAuthorizationCredentials | None = Depends(_bearer_scheme)) -> ActiveOwner:

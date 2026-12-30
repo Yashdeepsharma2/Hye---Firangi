@@ -115,11 +115,11 @@
 - **Phase 19 — Owner login: ⏳ Implementation aur mocked tests complete; live MongoDB/Brevo aur owner authorization pending.**
   - ✅ MongoDB-seeded owner credentials, bounded password verification aur 15-minute owner-scoped token.
   - ✅ Optional email OTP factor, generation/session/credential binding, atomic consume aur shared rate limits.
-  - ✅ Phase 20 mein owner authorization guard add hua; owner logout, live replica-set, Brevo, security aur recovery review pending.
+  - ✅ Phase 20 mein owner authorization guard add hua; experimental owner logout added; live replica-set, Brevo, security aur recovery review pending.
 - **Phase 20 — Session cleanup and guards: ⏳ Implementation aur mocked tests complete; live MongoDB verification pending.**
   - ✅ User 30-minute aur owner 10-minute idle expiry, server-time activity touch aur bounded cleanup.
   - ✅ Owner-only guard/router, current session/version checks aur user/owner role separation.
-  - ⏳ Live replica-set/failover/concurrency/load tests, owner logout aur security review pending.
+  - ⏳ Live replica-set/failover/concurrency/load tests, owner logout validation aur security review pending.
 
 ## Module 3 — Android shell aur integrity (21–32)
 
@@ -156,6 +156,7 @@
   - ✅ Local release checks par blocked screen, reason, back interception, configurable GitHub release link aur exit.
   - ⏳ Real official URL/signing, accessibility/OEM/device tests aur backend response integration pending; screen tamper-proof nahi.
 - **Phase 31 — App shell: ⏳ Experimental source complete; Android build/end-to-end pending.**
+  - ✅ Experimental authenticated read-only profile endpoint and explicit Android account-details source with privacy/lifecycle guards; fake/host checks only.
   - ✅ Startup session check, login, signup/OTP/resend, password reset, transfer dialog, owner login/OTP aur role-specific placeholder home.
   - ⏳ Full navigation, accessibility, real TLS/backend/mail aur device tests pending; real accounts ke liye ready nahi.
 - **Phase 32 — Session interceptor: ⏳ Source complete; device/integration testing pending.**
@@ -272,47 +273,117 @@
 - **Phase 65 — Agent endpoints: ⏳ Fail-closed placeholders.**
   - ✅ `/agent/step` and `/agent/chat` perform active-user and rate-limit checks, then return 503; they never invoke a model.
   - ⏳ Real attestation, atomic quota/cost reservation, input validation and functional agent integration remain missing. Client-reported integrity is not attestation.
-- **Phase 66 — Context:** Bounded conversation history aur per-user active-task memory.
-- **Phase 67 — Image efficiency:** On-device screenshot compression/cropping aur plan-based resolution.
-- **Phase 68 — Math and study:** Hindi/English arithmetic, algebra, percentages, GST/EMI aur study answers with spoken and step-by-step views.
-- **Phase 69 — Planner recovery:** Failed navigation, obstructing popups aur unchanged screens par bounded recovery.
-- **Phase 70 — Usage accounting:** Per-request model, input/output tokens, estimated cost aur latency MongoDB mein log karna.
+- **Phase 66 — Context: ⏳ Isolated in-memory primitive.**
+  - ✅ Opt-in, bounded session-scoped active task and history with absolute lazy expiry; host tests.
+  - ⏳ Not connected to routes/prompts/logout/revocation; no persistence or verified real-session consent.
+- **Phase 67 — Image efficiency: ⏳ Unconnected Android source.**
+  - ✅ Bounded crop/resize and capped JPEG output presets, geometry/fake-host tests and compile-only API check.
+  - ⏳ No actual screenshot capture, upload, server plan enforcement, Android build or device/codec validation.
+- **Phase 68 — Math and study: ⏳ Experimental endpoint and Android screen source.**
+  - ✅ Bounded arithmetic, signed/zero-coefficient linear equations, percentages, GST and estimated EMI with rounding indication, rational half-paise regression tests and basic English/Hindi text.
+  - ⏳ Experimental authenticated math route aur manual Android screen source added; Android/device verification, agent/TTS integration, general algebra aur real financial/language validation pending.
+- **Phase 69 — Planner recovery: ⏳ Advice-only state machine.**
+  - ✅ Bounded observation/recovery budget, user-confirmation wait and permanent stop; host tests.
+  - ⏳ No screen observation, automatic navigation, executor or emergency-stop integration.
+- **Phase 70 — Usage accounting: ⏳ Disconnected MongoDB prototype.**
+  - ✅ Optional bounded metadata and Decimal cost estimates, majority-write/idempotence logic, TTL/user indexes and fake DB tests.
+  - ⏳ Not wired to provider/agent or quotas; no live MongoDB, cost/retention/reconciliation validation or billing guarantee.
 
 ## Module 8 — Automation, vision aur safety (71–80)
 
-- **Phase 71 — UI tree:** Accessibility nodes ko bounded compact JSON mein serialize karna.
-- **Phase 72 — Hybrid grounding:** Accessibility nodes aur vision coordinates combine karna.
-- **Phase 73 — Action executor:** Gestures, scrolling, navigation aur settle delays.
-- **Phase 74 — Text and app matching:** Unicode input, safe fallback aur fuzzy app matching.
-- **Phase 75 — CAPTCHA helper:** Screen capture se CAPTCHA crop karna, backend Gemini Vision se text decode karke field mein fill karna; service rules aur user consent ka respect karna.
-- **Phase 76 — OTP extraction:** Sirf active waiting window mein local notification extraction; OTP persist na karna.
-- **Phase 77 — Recovery and sharing:** Browser/form recovery aur task downloads ke liye file share flow.
-- **Phase 78 — Task state machine:** Observe → Think → Act → Verify, step caps, loop detection, status aur abort.
-- **Phase 79 — Risk guard:** Payments, calls, deletions, IDs aur ambiguous recipients se pehle user confirmation; masked/full ID choice aur PDF password reminders.
-- **Phase 80 — Document and privacy UI:** Camera math, PDF reader/translator, task history aur sensitive-data redaction.
+- **Phase 71 — UI tree: ⏳ Synthetic preview only.**
+  - ✅ Bounded, redacted synthetic nodes and compact JSON with host tests.
+  - ⏳ Live accessibility collection, actual privacy policy and Android/device testing remain absent.
+- **Phase 72 — Hybrid grounding: ⏳ Synthetic geometry only.**
+  - ✅ Coordinate-to-synthetic-node matching with ambiguity handling.
+  - ⏳ No real node tree, vision frames, occlusion/staleness guarantees or authorization.
+- **Phase 73 — Action executor: ⏳ Review-only; executor disabled.**
+  - ✅ Bounded synthetic action descriptions and proposed settle intervals.
+  - ⏳ No gesture dispatch, scrolling, navigation, text injection or post-action verification.
+- **Phase 74 — Text and app matching: ⏳ Isolated preview logic.**
+  - ✅ Unicode validation and bounded synthetic fuzzy app suggestions; text not retained in action reviews.
+  - ⏳ No typing, clipboard fallback, PackageManager lookup, user-selection flow or app launch.
+- **Phase 75 — CAPTCHA helper: ⏳ Manual handoff only.**
+  - ✅ Guidance to complete challenges in the original app/site and a disconnected bounded re-observation state.
+  - ⏳ No screenshot crop, OCR/Gemini Vision decode, automated field entry or submission; respect service rules and user consent.
+- **Phase 76 — OTP extraction: ⏳ Experimental source.**
+  - ✅ Existing explicit one-minute scoped notification task; local extraction heuristic host-tested and found-state string representation redacted.
+  - ⏳ Android listener/lifecycle behavior and sender identity unverified; no agent integration, auto-fill or secure string erasure.
+- **Phase 77 — Recovery and sharing: ⏳ Advice only.**
+  - ✅ Static browser/form/download handoff guidance; no automatic retries.
+  - ⏳ No real recovery, download management, file URI or share flow.
+- **Phase 78 — Task state machine: ⏳ Disconnected simulation.**
+  - ✅ Enum-based Observe → Think → Act → Verify simulation, step cap, consecutive-unchanged stop, status and abort.
+  - ⏳ No real executor/verification, general loop detection, lifecycle or stop integration.
+- **Phase 79 — Risk guard: ⏳ Advice and reminders only.**
+  - ✅ Explicit risk labels recommend confirmation; unknown labels stop; informational document reminders.
+  - ⏳ No automatic risk detection, actual confirmation enforcement, masked/full ID selector or PDF handling.
+- **Phase 80 — Document and privacy UI: ⏳ Static reminders only.**
+  - ✅ Privacy reminders and no-document-content placeholder.
+  - ⏳ Camera math, PDF reader/translator, history, real redaction and privacy controls remain unimplemented.
 
 ## Module 9 — Plans, billing aur owner admin (81–90)
 
-- **Phase 81 — Quotas:** Monthly tasks, model tokens aur step caps; owner bypass; exhausted plan par clear response.
-- **Phase 82 — Activation codes:** Unique single-use email-locked plan codes; stored code hashes aur order link.
-- **Phase 83 — UPI orders:** Plan listing, QR/UTR submission aur Brevo owner alert with buyer and order details.
-- **Phase 84 — Approval:** Owner approve/reject, approved order par code generation aur buyer ko Brevo invoice/code.
-- **Phase 85 — Redemption:** Verified buyer email ke liye single-use code redeem; plan activation/extension, order update aur confirmation.
-- **Phase 86 — Plans UI:** ₹20/₹40/₹60 cards, quota, expiry, UPI/UTR form, redemption aur purchase history.
-- **Phase 87 — Expiry:** Expired plans roll over/stop aur expiry reminders via Brevo.
-- **Phase 88 — Owner login UI:** Settings se owner login aur owner access.
-- **Phase 89 — Purchase ledger:** Buyer, plan, amount, UTR, status, dates, code status aur filters; revenue, estimated AI cost aur net metrics; approval queue.
-- **Phase 90 — Owner controls:** Sessions, bans, plan gifts/extensions, prices/quotas, keys/models, tamper logs, announcements, maintenance, CSV aur optional static web panel.
+- **Phase 81 — Quotas: ⏳ Disconnected estimate only.**
+  - ✅ Strict bounded synthetic task/token/step calculations; missing usage/period unavailable.
+  - ⏳ No atomic reservation, enforcement, trusted owner bypass, provider reconciliation or quota response.
+- **Phase 82 — Activation codes: ⏳ Token-binding experiment only.**
+  - ✅ Synthetic random-token keyed digest bound to canonical email and order ID; no plaintext in object representation.
+  - ⏳ No persistent issuance, verified-email check, expiry, single-use consumption or delivery.
+- **Phase 83 — UPI orders: ⏳ Toy status diagram only.**
+  - ✅ Pure pending/approved/rejected/redeemed transitions; no customer data.
+  - ⏳ No plan listing, QR, UTR collection/payment verification, order API or owner alert.
+- **Phase 84 — Approval: ⏳ Toy transition only.**
+  - ✅ Simulated pending-to-approve/reject path, not owner authorization.
+  - ⏳ No real approval, transactional code issuance, invoice or email.
+- **Phase 85 — Redemption: ⏳ Toy transition only.**
+  - ✅ Simulated approved-to-redeemed path, without credentials or account state.
+  - ⏳ No verified-account binding, transactional code consumption, entitlement activation/extension or confirmation.
+- **Phase 86 — Plans UI: ⏳ Static examples only.**
+  - ✅ ₹20/₹40/₹60 planning cards and task/step examples with explicit not-for-sale warnings.
+  - ⏳ No account plan/expiry, server catalog, UPI/UTR, redemption or purchase history; Android device build pending.
+- **Phase 87 — Expiry: ⏳ Disconnected comparison only.**
+  - ✅ Bounded UTC expiry/reminder-window comparison on supplied timestamps, with unknown inputs rejected.
+  - ⏳ No scheduler, rollover, entitlement enforcement, reminder delivery or durable deduplication.
+- **Phase 88 — Owner login UI: ⏳ Experimental source.**
+  - ✅ Settings entry to existing owner sign-in and guarded session check; no owner access bypass.
+  - ⏳ Live replica-set/Brevo and Android device validation pending; administrative controls absent.
+- **Phase 89 — Purchase ledger: ⏳ Synthetic arithmetic only.**
+  - ✅ Bounded fake status/amount filtering and counts; unknown costs remain unknown.
+  - ⏳ No real purchase data, verified revenue/cost/net metrics, approval queue or owner endpoint.
+- **Phase 90 — Owner controls: ⏳ Not implemented.**
+  - ✅ UI clearly marks controls unavailable; server exposes no additional owner operations.
+  - ⏳ Sessions/bans, gifts, prices/quotas, keys/models, logs, announcements, maintenance, export and admin panel remain pending.
 
 ## Module 10 — Updates, tests aur launch (91–100)
 
-- **Phase 91 — OTA updates:** MongoDB release metadata aur GitHub Releases APK; install prompt se pehle download SHA-256 verify.
-- **Phase 92 — Performance profiling:** Memory, battery aur wake-word idle usage; bitmap, ImageReader aur MediaProjection cleanup.
-- **Phase 93 — OEM compatibility:** Samsung, Xiaomi/HyperOS, Oppo/Realme aur Vivo par permissions, accessibility, wake, overlay aur listener checks.
-- **Phase 94 — Security self-audit:** Release secret exposure, signing/integrity lockout, TLS pinning aur single-session behavior ki authorized validation; findings aur limitations document karna.
-- **Phase 95 — Backend tests:** Auth, transfer, integrity rejection, approval/redemption, quotas, owner bypass aur Gemini failure recovery.
-- **Phase 96 — Android tests:** Wake variants/debounce, integrity guard, session handling, OTP extraction, tree bounds, risk confirmation aur task loop limits.
-- **Phase 97 — Legal:** Accessibility disclosure, privacy policy aur terms, including local wake audio, session policy aur sensitive-data handling.
-- **Phase 98 — CI and release:** Backend CI aur signed Android build/release workflows; secrets in GitHub Secrets; release APK/certificate/DEX hashes publish.
-- **Phase 99 — Deployment:** MongoDB Atlas backup, Brevo sender/domain authentication, suitable free-tier backend aur monitoring; actual provider limits/costs verify karna.
-- **Phase 100 — Launch rehearsal:** Install → signup/OTP → session lock → wake/assistant → UPI order → owner approval → Brevo code → redemption → ledger/profit → support; results document karna.
+- **Phase 91 — OTA updates: ⏳ Offline digest preview only.**
+  - ✅ Bounded local synthetic file/digest comparison host-tested; existing release model remains disconnected.
+  - ⏳ No authenticated metadata, download, signature verification, rollback protection or install prompt.
+- **Phase 92 — Performance profiling: ⏳ Test plan and host fakes only.**
+  - ✅ Additional bitmap crop/scale/codec-failure cleanup tests; measurement protocol documented.
+  - ⏳ No real device memory, battery, wake or MediaProjection profiling; no ImageReader/wake engine exists.
+- **Phase 93 — OEM compatibility: ⏳ Unexecuted test matrix.**
+  - ✅ Device-family permission/lifecycle checklist with explicit not-tested status.
+  - ⏳ Samsung, Xiaomi/HyperOS, Oppo/Realme and Vivo device testing remains pending.
+- **Phase 94 — Security self-audit: ⏳ Limited source review.**
+  - ✅ Release-blocking findings and selected key-container ignore rules documented; no comprehensive secret scan claimed.
+  - ⏳ Signing, pins, live session races, full secret/artifact/history scanning and independent review pending.
+- **Phase 95 — Backend tests: ⏳ Partial local coverage.**
+  - ✅ Existing auth/transfer/integrity/provider fake tests plus missing-route/anonymous-access regression checks.
+  - ⏳ Real approval/redemption, quota enforcement/owner bypass and live replica-set/provider testing unavailable or unimplemented.
+- **Phase 96 — Android tests: ⏳ Host-only and unrun JUnit source.**
+  - ✅ Synthetic wake-configuration/debounce and tree/action tests, JUnit shim and repaired OTP host gate script.
+  - ⏳ No official Gradle/JUnit/instrumentation, device wake/session/accessibility or risk confirmation test; features remain incomplete.
+- **Phase 97 — Legal: ⏳ Draft only.**
+  - ✅ Draft privacy, accessibility and terms outline with explicit current-feature limitations and operator placeholders.
+  - ⏳ Counsel, operator, actual data flows, rights/retention and jurisdiction review required; not for publication.
+- **Phase 98 — CI and release: ⏳ Backend CI configured; release scaffold only.**
+  - ✅ Read-only, pinned-action backend/source workflow; equivalent local tests passed.
+  - ⏳ GitHub run unverified; Android build/signing/release, provenance and published hashes not configured.
+- **Phase 99 — Deployment: ⏳ Planning only.**
+  - ✅ Deployment, replica-set backup/restore, mail, monitoring, cost and secret-handling checklist.
+  - ⏳ No hosting, Atlas, Brevo, live quotas/cost verification or backup/restore test performed.
+- **Phase 100 — Launch rehearsal: ⏳ Blocked and not executed.**
+  - ✅ Staging-only rehearsal sequence, evidence template and explicit blockers documented.
+  - ⏳ No signed release or full signup → assistant → payment → redemption → support rehearsal; core functionality remains missing.

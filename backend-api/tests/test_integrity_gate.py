@@ -223,3 +223,78 @@ def test_live_nonce_single_use():
             await client.drop_database(db.name)
             client.close()
     run(scenario())
+
+
+def test_integrity_release_read_failure_cancels_sibling_and_stays_unavailable():
+    async def scenario():
+        db, user = DB(), principal(); svc = service(db); nonce = await svc.challenge(user)
+        started, cancelled = asyncio.Event(), asyncio.Event()
+        class Releases:
+            def with_options(self, **kwargs): return self
+            async def find_one(self, query, sort=None):
+                if sort is None:
+                    await started.wait()
+                    raise RuntimeError("private database failure")
+                started.set()
+                try:
+                    await asyncio.Event().wait()
+                finally:
+                    cancelled.set()
+        class Wrap:
+            def __getitem__(self, name): return Releases() if name == "app_releases" else db[name]
+        svc = service(Wrap())
+        with pytest.raises(IntegrityUnavailable) as error:
+            await svc.check(user, evidence(nonce))
+        assert "private" not in str(error.value)
+        assert cancelled.is_set() and not db.docs["integrity_nonces"]
+        assert not db.docs["tamper_events"]
+    run(scenario())
+
+
+def test_integrity_release_reads_cancel_when_parent_is_cancelled():
+    from app.services.integrity_check import _read_releases
+    async def scenario():
+        started = [asyncio.Event(), asyncio.Event()]; stopped = [asyncio.Event(), asyncio.Event()]
+        class Releases:
+            async def find_one(self, query, sort=None):
+                index = int(sort is not None)
+                started[index].set()
+                try:
+                    await asyncio.Event().wait()
+                finally:
+                    stopped[index].set()
+        task = asyncio.create_task(_read_releases(Releases(), 7))
+        await asyncio.wait_for(asyncio.gather(*(event.wait() for event in started)), timeout=1)
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError): await task
+        assert all(event.is_set() for event in stopped)
+    run(scenario())
+
+
+def test_integrity_release_reads_accept_motor_style_futures():
+    from app.services.integrity_check import _read_releases
+    async def scenario():
+        class Releases:
+            def find_one(self, query, sort=None):
+                future = asyncio.get_running_loop().create_future()
+                future.set_result({"which": "latest" if sort else "current"})
+                return future
+        assert await _read_releases(Releases(), 7) == ({"which": "current"}, {"which": "latest"})
+    run(scenario())
+
+
+def test_integrity_failure_cancels_motor_style_future_sibling():
+    from app.services.integrity_check import _read_releases
+    async def scenario():
+        futures = []
+        class Releases:
+            def find_one(self, query, sort=None):
+                future = asyncio.get_running_loop().create_future()
+                futures.append(future)
+                if sort is None:
+                    asyncio.get_running_loop().call_soon(future.set_exception, RuntimeError("private"))
+                return future
+        with pytest.raises(ExceptionGroup):
+            await _read_releases(Releases(), 7)
+        assert len(futures) == 2 and futures[1].cancelled()
+    run(scenario())

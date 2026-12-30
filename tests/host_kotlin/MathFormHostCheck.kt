@@ -1,0 +1,31 @@
+import com.firangi.agent.ui.math.MathForm
+import com.firangi.agent.ui.math.MathOperation
+
+fun main() {
+    check(MathForm.build(MathOperation.ARITHMETIC, "en", " (2+3)*4 ")?.get("expression") == "(2+3)*4")
+    check(MathForm.build(MathOperation.ARITHMETIC, "en", "x+2") == null)
+    check(MathForm.build(MathOperation.LINEAR, "hi", "2", "4", "10")?.get("c") == "10")
+    check(MathForm.build(MathOperation.LINEAR, "en", "-2", "+4", "-10")?.get("a") == "-2")
+    check(MathForm.build(MathOperation.LINEAR, "en", "0", "2", "2") != null)
+    check(MathForm.build(MathOperation.LINEAR, "en", "--2", "4", "10") == null)
+    check(MathForm.build(MathOperation.PERCENTAGE, "en", "1", "4")?.get("whole") == "4")
+    check(MathForm.build(MathOperation.GST, "en", "100", "18", inclusive = true)?.get("inclusive") == true)
+    check(MathForm.build(MathOperation.EMI, "en", "1200", "0", "12")?.get("months") == 12)
+    check(MathForm.build(MathOperation.EMI, "en", "1200", "0", "361") == null)
+    check(MathForm.build(MathOperation.EMI, "en", "1200", "0", "-1") == null)
+    check(MathForm.build(MathOperation.GST, "en", "-1", "5") == null)
+    check(MathForm.build(MathOperation.ARITHMETIC, "unknown", "1") == null)
+    check(MathForm.build(MathOperation.ARITHMETIC, "en", "1".repeat(161)) == null)
+    check(MathForm.build(MathOperation.PERCENTAGE, "en", "1", "0") == null)
+    check(MathForm.build(MathOperation.PERCENTAGE, "en", "1", "0.000000") == null)
+    check(MathForm.build(MathOperation.PERCENTAGE, "en", "1", "0.000001") != null)
+    check(MathForm.build(MathOperation.GST, "en", "1000000000", "100.000000") != null)
+    check(MathForm.build(MathOperation.GST, "en", "1000000000.01", "18") == null)
+    check(MathForm.build(MathOperation.GST, "en", "0.001", "18") == null)
+    check(MathForm.build(MathOperation.GST, "en", "0", "100.000001") == null)
+    check(MathForm.build(MathOperation.EMI, "en", "0.00", "0", "12") == null)
+    check(MathForm.build(MathOperation.EMI, "en", "0.01", "0", "360") != null)
+    check(MathForm.build(MathOperation.EMI, "en", "1000000000.01", "0", "12") == null)
+    check(MathForm.build(MathOperation.EMI, "en", "1", "100.000001", "12") == null)
+    println("Calculator form validation passed (no Android UI, HTTP or financial advice).")
+}

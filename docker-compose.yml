@@ -1,4 +1,4 @@
-# Local development database only; the API is not implemented yet.
+# Local standalone MongoDB for development only; transaction-backed auth requires a replica set.
 services:
   mongo:
     image: mongo:7

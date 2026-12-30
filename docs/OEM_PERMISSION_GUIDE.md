@@ -9,3 +9,5 @@
 5. If Android Settings cannot open or a permission appears revoked, use the device's Settings search and check the relevant app entry manually. The dashboard's warnings are only in-memory while it is present and are not a continuous revocation monitor. Revoke access in system Settings when finished.
 
 Before release, test on representative OEM/API versions with screen-off, rotation, task removal, process kill, denial/revocation, blocked notification channels and power restrictions. Verify system indicators and stop controls, avoid promising an always-on service, and review Android foreground-service and app-store policy against the actual shipped functionality.
+
+For the unexecuted device matrix and performance protocol, see [PERFORMANCE_OEM_TEST_PLAN.md](PERFORMANCE_OEM_TEST_PLAN.md).

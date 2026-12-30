@@ -80,7 +80,7 @@ def test_all_required_indexes_and_options():
     client = FakeClient()
     run(create_indexes(FakeDatabase(client)))
     calls = {(collection, options["name"]): (keys, options) for collection, keys, options in client.index_calls}
-    assert len(calls) == sum(len(indexes) for indexes in INDEXES.values()) == 21
+    assert len(calls) == sum(len(indexes) for indexes in INDEXES.values()) == 23
     assert calls[("users", "users_unverified_ttl")][0] == [("unverified_expires_at", 1)]
     assert calls[("users", "users_unverified_ttl")][1]["expireAfterSeconds"] == 0
     assert calls[("users", "users_unverified_ttl")][1]["partialFilterExpression"] == {"email_verified": False}
@@ -107,6 +107,8 @@ def test_all_required_indexes_and_options():
     assert calls[("email_otps", "otps_expires_ttl")][1]["expireAfterSeconds"] == 0
     assert calls[("email_otps", "otps_email_purpose")][0] == [("email", 1), ("purpose", 1)]
     assert calls[("usage_logs", "usage_user_created")][0] == [("user_email", 1), ("created_at", 1)]
+    assert calls[("agent_usage", "agent_usage_user_created")][0] == [("user_id", 1), ("created_at", 1)]
+    assert calls[("agent_usage", "agent_usage_expires_ttl")][1]["expireAfterSeconds"] == 0
     for collection, name, field in (
         ("plan_orders", "orders_user_email", "user_email"),
         ("plan_orders", "orders_status", "status"),
@@ -124,7 +126,7 @@ def test_connect_retries_transient_errors_and_closes():
                           client_factory=fake_factory(client, captured))
     run(mongo.connect())
     assert client.pings == 3
-    assert len(client.index_calls) == 21
+    assert len(client.index_calls) == sum(len(indexes) for indexes in INDEXES.values())
     assert mongo.db is not None
     assert captured[0][1]["serverSelectionTimeoutMS"] == 3000
     assert captured[0][1]["tz_aware"] is True

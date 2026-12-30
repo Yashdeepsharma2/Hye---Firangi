@@ -13,6 +13,7 @@ from pymongo.read_concern import ReadConcern
 from pymongo.write_concern import WriteConcern
 
 from app.core.security import generate_otp, hash_verification_value
+from app.core.signup_policy import signup_resend_cooldown_types, unverified_signup_live
 from app.models.email_otp import EmailOTP
 
 
@@ -41,7 +42,7 @@ class SignupResendService:
                 "email": email, "email_verified": False, "is_banned": False,
                 "active_session_id": None, "session_version": 0,
                 "$expr": {"$and": [
-                    {"$gt": ["$unverified_expires_at", "$$NOW"]},
+                    *unverified_signup_live(), *signup_resend_cooldown_types(),
                     {"$lte": [{"$ifNull": ["$signup_otp_sent_at", "$created_at"]},
                               {"$subtract": ["$$NOW", 60000]}]},
                 ]},

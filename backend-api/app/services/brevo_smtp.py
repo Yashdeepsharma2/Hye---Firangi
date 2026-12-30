@@ -13,7 +13,7 @@ from email.message import EmailMessage
 from typing import Any, Callable, Literal, Mapping
 
 import aiosmtplib
-from aiosmtplib.errors import SMTPConnectError, SMTPResponseException
+from aiosmtplib.errors import SMTPConnectError, SMTPNotSupported, SMTPRecipientsRefused, SMTPResponseException
 from email_validator import EmailNotValidError, validate_email
 
 from app.config import Settings
@@ -156,9 +156,13 @@ class BrevoMailer:
         except (TimeoutError, OSError):
             # The server may have accepted DATA before disconnecting; no blind retry.
             return "unknown"
-        except Exception:
-            # Never log SMTP exception text: it can contain addresses or credentials.
+        except (SMTPNotSupported, SMTPRecipientsRefused):
+            # STARTTLS unavailable or no recipient accepted; do not downgrade.
             return "failed"
+        except Exception:
+            # Unexpected failures can occur after DATA was accepted. Never log
+            # details or assert non-delivery when the outcome is unknowable.
+            return "unknown"
 
 
 @dataclass(repr=False)
@@ -233,8 +237,9 @@ class EmailDeliveryQueue:
                     job.result.set_result(DeliveryResult("unknown", None))
                 raise
             except Exception:
+                # An internal failure may have happened after an SMTP attempt.
                 if not job.result.done():
-                    job.result.set_result(DeliveryResult("failed", 0))
+                    job.result.set_result(DeliveryResult("unknown", None))
             finally:
                 self._queue.task_done()
                 # Do not retain a completed message while awaiting the next job.

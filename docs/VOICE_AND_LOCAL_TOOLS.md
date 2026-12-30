@@ -27,13 +27,14 @@ A bounded, exact-match grammar proposes one action only. The user sees its descr
 | `bluetooth settings`, `ब्लूटूथ सेटिंग` | Request Android Bluetooth settings. |
 | `volume settings`, `आवाज़ सेटिंग`, `brightness settings`, `ब्राइटनेस सेटिंग` | Open sound or display settings; no direct volume/brightness mutation. |
 | `alarms`, `अलार्म खोलो` | Request the clock app's alarms screen. |
-| `timer 1 minute`, `एक मिनट टाइमर`, `ek minute timer` | Request a 60-second timer with `EXTRA_SKIP_UI=false`. The receiving clock app may nevertheless start it immediately; the confirmation warns about this. |
+| `timer 1 minute`, `timer 2 minutes`, `60 minutes timer`, `एक मिनट टाइमर`, `ek minute timer` | Request a 1–60 minute timer with `EXTRA_SKIP_UI=false`. The exact integer duration is shown for confirmation and bound to the request. The receiving clock app may nevertheless start it immediately; the confirmation warns about this. |
 
-These system intents may be handled by an installed third-party app, rejected by Android, or unavailable on a device; their subsequent behavior and network use are outside Firangi's control. The normal `SET_ALARM` permission is declared. The screen does not persist typed input, but the selected keyboard/IME can see and process it; do not type secrets. Stop is checked before launching but cannot atomically cancel an already dispatched external intent. No flashlight control, arbitrary app open, direct volume/brightness setting, free-form alarm/timer parsing or connectivity toggle is implemented.
+These system intents may be handled by an installed third-party app, rejected by Android, or unavailable on a device; their subsequent behavior and network use are outside Firangi's control. The normal `SET_ALARM` permission is declared. The screen does not persist typed input, but the selected keyboard/IME can see and process it; do not type secrets. Stop is checked before launching but cannot atomically cancel an already dispatched external intent. Typed input, status and pending confirmation are cleared on activity pause or disposal; the IME/OS and JVM may retain copies. No flashlight control, arbitrary app open, direct volume/brightness setting, free-form alarm/timer parsing or connectivity toggle is implemented.
 
 ## Verification and outstanding acceptance work
 
 - `android-app/tools/run_voice_tools_host_checks.sh`: pure Kotlin exact-match grammar, option validation and stale-consent registry checks with synthetic inputs; no Android runtime, language accuracy or privacy verification.
+- `android-app/tools/run_local_command_fake_checks.sh`: intent action, exact timer duration, skip-UI flag, battery and failure mapping using synthetic Android stubs; no OS, clock app, lifecycle or device execution.
 - `android-app/tools/run_recognition_fake_checks.sh`: controller lifecycle/epoch/result tests using minimal fake Android APIs; no actual microphone, provider, OS lifecycle or Android runtime is exercised.
 - `android-app/tools/run_voice_tools_api_check.sh`: compile-only check for selected non-Compose Android-facing sources with an injected mic-service stub and a supplied API jar. A third-party API 35 jar was used here; this is not an official SDK/Gradle/Compose/Hilt build.
 - Python source/XML tests verify limited wiring, not actual cancellation, permissions, device behavior or privacy.

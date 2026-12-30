@@ -5,6 +5,9 @@
 *.pem
 *.key
 *.keystore
+*.p12
+*.pfx
+*.p8
 *.jks
 mongo-data/
 
@@ -31,3 +34,6 @@ dist/
 .idea/
 .vscode/
 .DS_Store
+
+# Disposable CI test report
+/mongo-test-results.xml

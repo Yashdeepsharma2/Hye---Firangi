@@ -10,5 +10,6 @@ trap 'rm -rf "$tmp"' EXIT
 "$compiler" "$root/tests/host_kotlin/SystemClock.kt" "$root/tests/host_kotlin/Flow.kt" \
   "$root/tests/host_kotlin/OtpHostCheck.kt" \
   "$root/android-app/app/src/main/java/com/firangi/agent/core/notifications/OtpWindow.kt" \
+  "$root/android-app/app/src/main/java/com/firangi/agent/core/notifications/OtpExtractor.kt" \
   -include-runtime -d "$tmp/otp-check.jar"
 "$java" -jar "$tmp/otp-check.jar"

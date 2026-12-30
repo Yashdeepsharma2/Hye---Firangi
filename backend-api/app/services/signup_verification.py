@@ -11,6 +11,7 @@ from pymongo.read_concern import ReadConcern
 from pymongo.write_concern import WriteConcern
 
 from app.core.security import create_access_token, new_session_id, verify_access_token, verify_verification_value
+from app.core.signup_policy import unverified_signup_live
 from app.models.email_otp import EmailOTP
 from app.models.base import PHONE_LABELS, PhoneLabel
 
@@ -54,7 +55,7 @@ class SignupVerificationService:
             user = await self._db["users"].find_one({
                 "email": email, "email_verified": False, "is_banned": False,
                 "active_session_id": None, "session_version": 0,
-                "$expr": {"$gt": ["$unverified_expires_at", "$$NOW"]},
+                "$expr": {"$and": unverified_signup_live()},
             }, session=session)
             if not user or not isinstance(user.get("_id"), ObjectId):
                 return None
@@ -98,7 +99,7 @@ class SignupVerificationService:
                 "_id": user_id, "email": email, "email_verified": False, "is_banned": False,
                 "active_session_id": None, "session_version": 0,
                 "signup_otp_generation": user_generation,
-                "$expr": {"$gt": ["$unverified_expires_at", "$$NOW"]},
+                "$expr": {"$and": unverified_signup_live()},
             }, {"$set": {"email_verified": True, "active_session_id": session_id,
                          "session_version": 1, "session_expires_at": expires_at,
                          "session_phone_label": phone_label},

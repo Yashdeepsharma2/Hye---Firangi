@@ -316,3 +316,32 @@ def test_lifespan_enables_resend_only_with_smtp(monkeypatch):
     with TestClient(app):
         assert isinstance(app.state.signup_resend, SignupResendService)
     assert app.state.signup_resend is None
+
+
+@pytest.mark.parametrize("field", ["email", "email_verified", "is_banned", "active_session_id",
+                                    "session_version", "signup_otp_generation", "unverified_expires_at",
+                                    "created_at", "signup_otp_sent_at"])
+def test_resend_rejects_malformed_array_account_fields_without_sending(field):
+    import copy
+    async def scenario():
+        db, queue = FakeDB(), FakeQueue()
+        eligible(db)
+        user = db.docs["users"][0]
+        user[field] = [user[field]]
+        before = copy.deepcopy(db.docs)
+        await make_service(db, queue).resend(email=EMAIL)
+        assert not queue.jobs and db.docs == before
+    run(scenario())
+
+
+@pytest.mark.parametrize("field", ["created_at", "signup_otp_sent_at", "signup_otp_generation"])
+def test_resend_rejects_bad_cooldown_and_generation_types(field):
+    import copy
+    async def scenario():
+        db, queue = FakeDB(), FakeQueue()
+        eligible(db)
+        db.docs["users"][0][field] = "invalid"
+        before = copy.deepcopy(db.docs)
+        await make_service(db, queue).resend(email=EMAIL)
+        assert not queue.jobs and db.docs == before
+    run(scenario())

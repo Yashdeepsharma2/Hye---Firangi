@@ -2,6 +2,7 @@
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from fastapi.responses import JSONResponse
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.core.rate_limiter import enforce_rate_limit
 from app.core.active_session import ActiveSession, SessionRevoked, require_active_session
@@ -17,8 +18,38 @@ from app.services.password_reset import ResetUnavailable
 from app.models.auth import (PasswordResetRequest, PasswordResetConfirmRequest, OwnerLoginRequest,
                              OwnerLoginConfirmRequest, OwnerTokenResponse)
 from app.services.owner_login import InvalidOwnerCredentials, OwnerLoginUnavailable
+from app.services.user_profile import ProfileUnavailable
 
 router = APIRouter(prefix="/auth", tags=["auth"])
+
+
+class UserProfileResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    name: str = Field(repr=False)
+    email: str = Field(repr=False)
+    language_pref: str
+
+
+@router.get("/profile", response_model=UserProfileResponse,
+            responses={401: {"description": "Invalid or revoked user session"},
+                       429: {"description": "Rate limited"}, 503: {"description": "Profile unavailable"}})
+async def profile(request: Request, session: ActiveSession = Depends(require_active_session)) -> UserProfileResponse:
+    """Current user's minimal read-only account details; never an owner/admin route."""
+    await enforce_rate_limit(request, "profile", email=session.email)
+    service = getattr(request.app.state, "user_profile_service", None)
+    if service is None:
+        raise HTTPException(status_code=503)
+    try:
+        data = await service.read(session)
+    except SessionRevoked:
+        raise HTTPException(status_code=401, detail={"code": "SESSION_REVOKED"},
+                            headers={"WWW-Authenticate": "Bearer"}) from None
+    except InvalidAccessToken:
+        raise HTTPException(status_code=401, detail={"code": "INVALID_ACCESS_TOKEN"},
+                            headers={"WWW-Authenticate": "Bearer"}) from None
+    except ProfileUnavailable:
+        raise HTTPException(status_code=503) from None
+    return UserProfileResponse(**data)
 
 
 @router.post("/signup", response_model=SignupAccepted, status_code=status.HTTP_202_ACCEPTED)

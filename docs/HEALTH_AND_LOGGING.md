@@ -11,7 +11,7 @@ The endpoint reads `app_settings` and the latest **published** `app_releases` re
 - Uptime is seconds since successful API startup, measured with a monotonic clock. Each API process has its own uptime.
 - `maintenance` comes from the global settings record. When true, status is `maintenance` but HTTP status remains 200. The endpoint **does not enforce maintenance** or block other routes; an enforcement guard is future work.
 - The minimum version comes from the highest-version published release with valid metadata; unpublished drafts are ignored. If no published release exists, the minimum is `null`, not an assumed official release. Release metadata validation does not prove APK origin or signature.
-- Missing/invalid settings, invalid published release metadata, an unavailable database, or a read timeout returns HTTP 503 `HEALTH_UNAVAILABLE`. The explicit seed creates the settings and an unpublished draft. If MongoDB is unavailable at startup, the API itself cannot start.
+- Missing/invalid settings, invalid published release metadata, an unavailable database, or a read timeout returns HTTP 503 `HEALTH_UNAVAILABLE`. The two asynchronous reads are grouped: if either fails or the request is cancelled, the sibling task is cancelled and awaited. A cancelled driver task does not guarantee that an already-issued database operation stopped on the server. The explicit seed creates the settings and an unpublished draft. If MongoDB is unavailable at startup, the API itself cannot start.
 
 This is an operational status endpoint, not a payment, quota, SMTP, Gemini, or complete deployment readiness check. It is currently public and exposes maintenance and version information; evaluate network access and monitoring needs before deployment.
 
@@ -25,6 +25,10 @@ Errors return a generic JSON shape with a server-generated request ID (the incom
 
 The same ID is in `X-Request-ID`. Validation details, request bodies, exception messages, and arbitrary HTTP error details are not echoed. Known rate-limit/health codes are mapped to safe messages; an HTTP 429 preserves a valid `Retry-After`. Other headers are intentionally limited to a small safe allowlist. Future auth/billing phases must explicitly add their required safe error codes and tests rather than assuming arbitrary exception details are returned.
 
+The application middleware overrides `Cache-Control` with `no-store` and adds `Pragma: no-cache` to every HTTP response it sends, including validation, authorization and unexpected errors. This reduces ordinary intermediary/browser caching but cannot erase already stored copies, control a misconfigured reverse proxy, stop logging or prevent client screenshots. Audit all deployment infrastructure and client storage separately. The math endpoint's body timeout, oversized body and unsupported media type return generic 408, 413 and 415 codes respectively.
+
+Current auth and integrity JSON-model routes have bounded request intake before parsing; scope, limits and limitations are documented in [REQUEST_BOUNDS.md](REQUEST_BOUNDS.md). These are not edge/proxy protections.
+
 ## Logging and privacy
 
 The `firangi` application logger emits JSON with only timestamp, level, an allowlisted event/error code, status, and valid request ID. Unrecognized extras, nested metadata, raw message text, and exception details are omitted, so OTPs, passwords, SMTP/Gemini keys, tokens, UTRs, and request bodies are not deliberately recorded by this logger. This is data minimization, not a general-purpose redactor for arbitrary logs. Future code must use the safe logger and must not log secrets elsewhere.
@@ -32,3 +36,7 @@ The `firangi` application logger emits JSON with only timestamp, level, an allow
 The Docker command disables Uvicorn access logs; the documented local command also uses `--no-access-log`. This **does not control** startup logs, other Python loggers, reverse proxies, cloud platforms, SMTP/provider logs, observability agents, or crash reporters. Configure and audit those separately; do not place credentials in URLs. A response that fails after streaming has already begun cannot be replaced with JSON; the middleware raises a sanitized error so the server can terminate the stream.
 
 Unit tests simulate settings, release records, database failures, validation failures, HTTP errors and secret-bearing log records. A real MongoDB health test is opt-in via `MONGO_TEST_URI` using a randomly named temporary test database; it has not run in the current environment. Never use production credentials for this test.
+
+## Lifespan shutdown
+
+Shutdown attempts each initialized service's close in dependency order, even when an earlier close fails, then closes the Mongo client. A cleanup failure is reported without the original exception text; cancellation is propagated after remaining close attempts. A hung service, repeated cancellation, forced process termination and uncertain in-flight SMTP/database work are not made reliable by this mechanism. The mail queue is still volatile and not a durable outbox. Synthetic tests cover a partial startup failure, close failures, cancellation and Mongo cleanup; real shutdown and provider/database behavior remain unverified.

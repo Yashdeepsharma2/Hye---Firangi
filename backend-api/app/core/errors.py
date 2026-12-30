@@ -18,7 +18,10 @@ _STATUS_ERRORS = {
     403: ("FORBIDDEN", "Access is not allowed."),
     404: ("NOT_FOUND", "The requested resource was not found."),
     405: ("METHOD_NOT_ALLOWED", "This method is not allowed."),
+    408: ("REQUEST_TIMEOUT", "The request took too long."),
     409: ("CONFLICT", "The request conflicts with the current state."),
+    413: ("REQUEST_TOO_LARGE", "The request is too large."),
+    415: ("UNSUPPORTED_MEDIA_TYPE", "The request format is not supported."),
     422: ("INVALID_REQUEST", "The request contains invalid data."),
     429: ("RATE_LIMITED", "Too many requests. Please try again later."),
     503: ("SERVICE_UNAVAILABLE", "The service is temporarily unavailable."),
@@ -119,9 +122,13 @@ class SafeErrorMiddleware:
             nonlocal response_started
             if message["type"] == "http.response.start":
                 response_started = True
+                # This API handles credentials and sensitive account data. Do not
+                # permit endpoint/proxy-facing response headers to make any route
+                # cacheable, including handled and unhandled error responses.
                 headers = [(key, value) for key, value in message.get("headers", [])
-                           if key.lower() != b"x-request-id"]
-                headers.append((b"x-request-id", request_id.encode("ascii")))
+                           if key.lower() not in (b"x-request-id", b"cache-control", b"pragma")]
+                headers.extend([(b"x-request-id", request_id.encode("ascii")),
+                                (b"cache-control", b"no-store"), (b"pragma", b"no-cache")])
                 message = {**message, "headers": headers}
             await send(message)
 
