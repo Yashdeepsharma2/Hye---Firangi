@@ -40,7 +40,8 @@ class DocumentChecklistUiTest {
         }
         compose.onNodeWithText("Document type: not selected (tap to change)").performClick()
         compose.onNodeWithText("Intended ID version: not selected (tap to change)").performScrollTo().performClick()
-        compose.onNodeWithText("Intended ID version: masked (tap to change)").assertExists()
+        compose.onNodeWithText("Intended ID version: masked (tap to change)").assertExists().performScrollTo().performClick()
+        compose.onNodeWithText("Intended ID version: full (tap to change)").assertExists()
         compose.onNodeWithText("I have not marked the recipient reviewed (tap to change)").performScrollTo().performClick()
         compose.onNodeWithText("I marked the recipient reviewed (tap to undo)").assertExists()
         compose.onNodeWithText("Document type: identity document (tap to change)").performClick()

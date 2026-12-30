@@ -101,3 +101,44 @@ def test_live_user_and_owner_guards_enforce_role_isolation():
         with pytest.raises(InvalidAccessToken):
             await user_guard.validate(owner_token(owner))
     run_scenario(scenario)
+
+
+def test_live_session_expiry_rejects_past_and_accepts_future_server_time():
+    from app.core.active_session import SessionRevoked
+
+    async def scenario(db):
+        doc = user_doc(session_last_activity_at=datetime.now(timezone.utc))
+        await db.users.insert_one(doc)
+        guard = ActiveSessionGuard(db, secret=SecretStr(SECRET))
+        token = token_for(doc)
+        await db.users.update_one({"_id": doc["_id"]}, [{"$set": {
+            "session_expires_at": {"$dateAdd": {"startDate": "$$NOW", "unit": "second", "amount": 60}}
+        }}])
+        await guard.validate(token)
+        await db.users.update_one({"_id": doc["_id"]}, [{"$set": {
+            "session_expires_at": {"$dateSubtract": {"startDate": "$$NOW", "unit": "second", "amount": 1}}
+        }}])
+        with pytest.raises(SessionRevoked):
+            await guard.validate(token)
+    run_scenario(scenario)
+
+
+def test_live_idle_boundary_accepts_recent_and_rejects_stale_server_time():
+    from app.core.active_session import SessionRevoked
+
+    async def scenario(db):
+        doc = user_doc(session_last_activity_at=datetime.now(timezone.utc))
+        await db.users.insert_one(doc)
+        guard = ActiveSessionGuard(db, secret=SecretStr(SECRET))
+        token = token_for(doc)
+        # Leave a margin for CI scheduling while exercising both sides of 30 min.
+        await db.users.update_one({"_id": doc["_id"]}, [{"$set": {
+            "session_last_activity_at": {"$dateSubtract": {"startDate": "$$NOW", "unit": "second", "amount": 1790}}
+        }}])
+        await guard.validate(token)
+        await db.users.update_one({"_id": doc["_id"]}, [{"$set": {
+            "session_last_activity_at": {"$dateSubtract": {"startDate": "$$NOW", "unit": "second", "amount": 1801}}
+        }}])
+        with pytest.raises(SessionRevoked):
+            await guard.validate(token)
+    run_scenario(scenario)
