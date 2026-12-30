@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Firangi</string>
+    <string name="welcome_title">Firangi</string>
+    <string name="welcome_subtitle">Android foundation in progress</string>
+    <string name="welcome_notice">Sign-in and assistant features are not available yet.</string>
+    <string name="integrity_checking">Checking app configuration…</string>
+    <string name="integrity_debug_notice">Development build: integrity is not verified.</string>
+    <string name="integrity_blocked_title">App verification unavailable</string>
+    <string name="integrity_blocked_message">This app cannot continue. Use an official release or contact support.</string>
+    <string name="integrity_reason_unavailable">Required verification information is unavailable.</string>
+    <string name="integrity_reason_package">The app package does not match.</string>
+    <string name="integrity_reason_signature">The signing certificate does not match.</string>
+    <string name="integrity_reason_debugger">A debugging condition was detected.</string>
+    <string name="integrity_reason_instrumentation">An instrumentation indicator was detected.</string>
+    <string name="integrity_reason_dex">The app code digest does not match.</string>
+    <string name="integrity_download">Open official download</string>
+    <string name="integrity_download_unavailable">Official download link is not configured.</string>
+    <string name="integrity_exit">Exit</string>
+    <string name="integrity_reason_server">The server rejected the app integrity report.</string>
+    <string name="accessibility_label">Firangi accessibility setup</string>
+    <string name="accessibility_description">Setup-only service; does not read screen content or perform actions.</string>
+    <string name="notification_listener_label">Firangi notification access</string>
+</resources>

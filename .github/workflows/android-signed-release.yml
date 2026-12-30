@@ -1,0 +1,7 @@
+name: android-signed-release (scaffold only)
+on: workflow_dispatch
+jobs:
+  scaffold:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Scaffold only; no build, test, signing, or release is configured."

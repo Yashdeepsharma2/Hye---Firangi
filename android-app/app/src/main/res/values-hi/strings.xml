@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">फिरंगी</string>
+    <string name="welcome_title">फिरंगी</string>
+    <string name="welcome_subtitle">Android का आधार तैयार हो रहा है</string>
+    <string name="welcome_notice">साइन इन और असिस्टेंट सुविधाएँ अभी उपलब्ध नहीं हैं।</string>
+    <string name="integrity_checking">ऐप की जाँच हो रही है…</string>
+    <string name="integrity_debug_notice">डेवलपमेंट बिल्ड: ऐप की प्रामाणिकता सत्यापित नहीं है।</string>
+    <string name="integrity_blocked_title">ऐप का सत्यापन उपलब्ध नहीं है</string>
+    <string name="integrity_blocked_message">ऐप आगे नहीं चल सकता। आधिकारिक रिलीज़ लें या सहायता से संपर्क करें।</string>
+    <string name="integrity_reason_unavailable">सत्यापन की ज़रूरी जानकारी उपलब्ध नहीं है।</string>
+    <string name="integrity_reason_package">ऐप पैकेज मेल नहीं खाता।</string>
+    <string name="integrity_reason_signature">साइनिंग प्रमाणपत्र मेल नहीं खाता।</string>
+    <string name="integrity_reason_debugger">डिबगिंग की स्थिति पाई गई है।</string>
+    <string name="integrity_reason_instrumentation">इंस्ट्रूमेंटेशन का संकेत मिला है।</string>
+    <string name="integrity_reason_dex">ऐप कोड का डाइजेस्ट मेल नहीं खाता।</string>
+    <string name="integrity_download">आधिकारिक डाउनलोड खोलें</string>
+    <string name="integrity_download_unavailable">आधिकारिक डाउनलोड लिंक कॉन्फ़िगर नहीं है।</string>
+    <string name="integrity_exit">बाहर निकलें</string>
+    <string name="integrity_reason_server">सर्वर ने ऐप की इंटीग्रिटी रिपोर्ट अस्वीकार की।</string>
+    <string name="accessibility_label">फिरंगी एक्सेसिबिलिटी सेटअप</string>
+    <string name="accessibility_description">केवल सेटअप सेवा; स्क्रीन सामग्री नहीं पढ़ती और कोई कार्रवाई नहीं करती।</string>
+    <string name="notification_listener_label">फिरंगी सूचना एक्सेस</string>
+</resources>

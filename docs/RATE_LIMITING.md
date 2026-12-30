@@ -1,0 +1,33 @@
+# Firangi Phase 09 — rate limiting
+
+The API contains a MongoDB-backed sliding-window limiter and a FastAPI guard helper. `POST /auth/signup` uses the `otp_send` guard after request validation and before password hashing. `POST /auth/signup/resend` shares the `otp_send` guard, `POST /auth/signup/verify` uses `otp_verify` before its transaction, and `POST /auth/login` and both session-transfer endpoints use `login` before password verification. After correct transfer credentials, request also uses `otp_send` and confirmation uses `otp_verify`. Other auth, billing, and agent route integration, live MongoDB verification, invalid-body/IP throttling and broader abuse controls remain pending. See [SIGNUP.md](SIGNUP.md).
+
+## Initial policies
+
+These conservative defaults in `app/core/rate_limiter.py` need tuning after testing and must not be treated as Brevo or Gemini account-wide limits.
+
+| Action key | Per IP | Per email |
+|---|---:|---:|
+| `login` | 20 / 15 minutes | 5 / 15 minutes |
+| `otp_send` | 20 / hour | 3 / hour |
+| `otp_verify` | 50 / 15 minutes | 15 / 15 minutes |
+| `code_redeem` | 30 / 15 minutes | 5 / 15 minutes |
+| `agent` | 120 / minute | 60 / minute |
+
+Each action has separate buckets. A request consumes the IP bucket first, then its canonicalized email bucket. When the helper is called directly, invalid email still consumes an IP attempt; current HTTP routes validate input before invoking it. Since the two buckets are separate MongoDB documents, a denied or failed email check can conservatively consume an IP attempt; the pair is not an all-or-nothing transaction. Lowering a limit takes existing events into account; increasing a window cannot recover timestamps already pruned under the old window, so policy changes require a coordinated rollout. Guarding must happen before password hashing, OTP/email dispatch, code redemption, or Gemini calls. Signup verification additionally locks each OTP after five failed attempts. Signup resend has a separate 60-second MongoDB cooldown; its attempts share the 3/hour email bucket with signup, even for no-ops. Per-provider/global send budgets remain future work. Distributed users can still exhaust a shared SMTP or API quota: per-IP/email limits alone do not protect the total provider budget.
+
+## Future route integration
+
+Other routes should call `await enforce_rate_limit(request, action, email=...)` and stop on its error before sensitive work. For authenticated `/agent/*` requests, derive the email from an already verified active session, **not** from request body or headers. Unauthenticated/invalid-token traffic also needs an independently designed pre-auth IP guard. Treat stored email/IP metadata as sensitive even though this limiter stores only keyed bucket hashes.
+
+- With `APP_SIGNING_SECRET` configured, the application creates the limiter after MongoDB startup; it uses that server secret with HMAC domain separation. With the secret absent, the guard returns **503**, not an unlimited fallback. Use a strong, shared secret across instances; uncoordinated key rotation resets/splits buckets and needs an operational rollout plan. Never put this secret in Android or logs.
+- The helper reads only `request.client.host`; it does **not** trust user-controlled `X-Forwarded-For` or similar headers. Behind a proxy, configure a trusted-proxy mechanism that accepts forwarded addresses only from known proxy peers, and verify it in the actual deployment. Otherwise clients may share the proxy's bucket or receive incorrect limits. Never blindly trust arbitrary forwarded headers.
+- A blocked request gets HTTP **429** with a `Retry-After` header. Invalid inputs get 400; an unconfigured or unavailable limiter gets **503**. A timeout or uncertain write fails closed and may have consumed an attempt. Database errors, email, IP and bucket inputs are not included in the response or deliberately logged by the limiter.
+
+## Storage and limitations
+
+`rate_limit_windows` uses an `_id` keyed HMAC of action, scope and normalized subject, plus event timestamps and TTL metadata; it does not store raw email or IP in these records. These identifiers are pseudonymous, not anonymous. The atomic per-bucket MongoDB update uses server `$$NOW`, prunes timestamps outside the rolling window, conditionally adds an event, and refreshes expiry. TTL cleanup is asynchronous; the update's timestamp predicate enforces the actual window. MongoDB 4.2+ pipeline updates and a timezone-aware Motor client are required.
+
+No Redis or local fallback is used. MongoDB/index unavailability makes guarded requests fail closed; retries that might duplicate an uncertain write are avoided. TTL cleanup and bounded events per bucket do not bound the number of distinct buckets under a distributed attack. Capacity monitoring, provider-wide budgets, edge/network protection and user recovery flows remain necessary.
+
+Tests include a fake store for sliding behavior, concurrent requests, key privacy, HTTP guard responses and failure handling. The fake does not execute MongoDB aggregation. An optional live test requires `MONGO_TEST_URI` for an **isolated test deployment**; it creates and drops a randomly named `firangi_phase09_test_*` database. No live MongoDB test has been run in this environment.

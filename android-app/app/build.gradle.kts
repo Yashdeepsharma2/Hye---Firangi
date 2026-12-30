@@ -1,0 +1,157 @@
+import java.net.URI
+import java.util.Base64
+import groovy.json.JsonOutput
+
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+    id("org.jetbrains.kotlin.kapt")
+    id("org.jetbrains.kotlin.plugin.compose")
+    id("com.google.dagger.hilt.android")
+}
+
+// Public deployment configuration only. These values are embedded in the APK;
+// never pass a password, bearer token, private key or API credential here.
+val apiBase = providers.gradleProperty("firangiApiBaseUrl").orElse("")
+val pinPrimary = providers.gradleProperty("firangiApiPinPrimary").orElse("")
+val pinBackup = providers.gradleProperty("firangiApiPinBackup").orElse("")
+val signerDigest = providers.gradleProperty("firangiSignerSha256").orElse("")
+val dexDigest = providers.gradleProperty("firangiDexSha256").orElse("")
+val officialApk = providers.gradleProperty("firangiOfficialApkUrl").orElse("")
+val integrityAssets = layout.buildDirectory.dir("generated/integrityAssets")
+val generateIntegrityAsset = tasks.register("generateIntegrityAsset") {
+    inputs.property("signerDigest", signerDigest)
+    inputs.property("dexDigest", dexDigest)
+    inputs.property("officialApk", officialApk)
+    outputs.dir(integrityAssets)
+    doLast {
+        val dir = integrityAssets.get().asFile
+        dir.mkdirs()
+        dir.resolve("integrity_expectations.json").writeText(JsonOutput.toJson(mapOf(
+            "signer_sha256" to signerDigest.get(), "dex_sha256" to dexDigest.get(),
+            "official_url" to officialApk.get(),
+        )))
+    }
+}
+fun quoted(value: String): String = "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"")
+    .replace("\n", "\\n").replace("\r", "\\r") + "\""
+
+fun validPin(value: String): Boolean = try {
+    value.startsWith("sha256/") && value.length == 51 &&
+        Base64.getDecoder().decode(value.substring(7)).let { bytes ->
+            bytes.size == 32 && Base64.getEncoder().encodeToString(bytes) == value.substring(7)
+        }
+} catch (_: IllegalArgumentException) { false }
+
+fun validOrigin(value: String): Boolean = try {
+    val uri = URI(value)
+    val host = uri.host ?: ""
+    val labels = host.split('.')
+    uri.scheme == "https" && uri.rawUserInfo == null && uri.rawQuery == null && uri.rawFragment == null &&
+        (uri.port == -1 || uri.port == 443) && (uri.rawPath.isNullOrEmpty() || uri.rawPath == "/") &&
+        host == host.lowercase() && host.length <= 253 && labels.size >= 2 &&
+        !host.matches(Regex("[0-9.]+")) && labels.all {
+            it.length in 1..63 && it.matches(Regex("[a-z0-9](?:[a-z0-9-]*[a-z0-9])?"))
+        }
+} catch (_: Exception) { false }
+
+android {
+    namespace = "com.firangi.agent"
+    compileSdk = 35
+    defaultConfig {
+        applicationId = "com.firangi.agent"
+        minSdk = 26
+        targetSdk = 35
+        versionCode = 1
+        versionName = "0.1.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField("String", "API_BASE_URL", quoted(apiBase.get()))
+        buildConfigField("String", "API_PIN_PRIMARY", quoted(pinPrimary.get()))
+        buildConfigField("String", "API_PIN_BACKUP", quoted(pinBackup.get()))
+        externalNativeBuild { cmake { cppFlags += listOf("-std=c++17", "-Wall", "-Wextra") } }
+    }
+    flavorDimensions += "environment"
+    productFlavors {
+        create("dev") {
+            dimension = "environment"
+            applicationIdSuffix = ".dev"
+            versionNameSuffix = "-dev"
+        }
+        create("prod") { dimension = "environment" }
+    }
+    buildTypes {
+        debug { isMinifyEnabled = false }
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            // Signing is deliberately not configured in source. Release APK is unsigned until supplied externally.
+        }
+    }
+    sourceSets.getByName("main").assets.srcDir(integrityAssets)
+    buildFeatures { compose = true; buildConfig = true }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    kotlinOptions { jvmTarget = "17" }
+    externalNativeBuild { cmake { path = file("src/main/cpp/CMakeLists.txt"); version = "3.22.1" } }
+    packaging { resources.excludes += setOf("/META-INF/{AL2.0,LGPL2.1}") }
+}
+
+// Applies to both devRelease and prodRelease and their test/package dependencies.
+// Debug may start without configuration, but the network factory still fails closed.
+val validateReleaseNetworkConfig = tasks.register("validateReleaseNetworkConfig") {
+    inputs.property("apiBase", apiBase)
+    inputs.property("pinPrimary", pinPrimary)
+    inputs.property("pinBackup", pinBackup)
+    doLast {
+        check(validOrigin(apiBase.get()) && validPin(pinPrimary.get()) && validPin(pinBackup.get()) &&
+            pinPrimary.get() != pinBackup.get()) {
+            "Release requires a valid HTTPS origin and two distinct SHA-256 SPKI pins. See docs/ANDROID_NETWORK_SECURITY.md."
+        }
+    }
+}
+val validateReleaseIntegrity = tasks.register("validateReleaseIntegrity") {
+    inputs.property("signerDigest", signerDigest)
+    inputs.property("dexDigest", dexDigest)
+    inputs.property("officialApk", officialApk)
+    doLast {
+        val url = try { URI(officialApk.get()) } catch (_: Exception) { null }
+        check(signerDigest.get().matches(Regex("[0-9a-f]{64}")) &&
+            dexDigest.get().matches(Regex("[0-9a-f]{64}")) && url != null && url.scheme == "https" &&
+            url.host == "github.com" && (url.port == -1 || url.port == 443) && url.userInfo == null &&
+            url.query == null && url.fragment == null && url.path.contains("/releases/download/") &&
+            url.path.endsWith(".apk")) { "Release requires verified signer, DEX digest and official GitHub APK URL." }
+    }
+}
+tasks.configureEach {
+    if (name.matches(Regex("pre.+ReleaseBuild"))) dependsOn(validateReleaseNetworkConfig, validateReleaseIntegrity)
+    if (name.matches(Regex("merge.+Assets"))) dependsOn(generateIntegrityAsset)
+}
+
+kapt { correctErrorTypes = true }
+
+dependencies {
+    implementation(platform("androidx.compose:compose-bom:2024.12.01"))
+    implementation("androidx.core:core-ktx:1.15.0")
+    implementation("androidx.activity:activity-compose:1.9.3")
+    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
+    implementation("androidx.lifecycle:lifecycle-viewmodel:2.8.7")
+    implementation("androidx.savedstate:savedstate:1.2.1")
+    implementation("androidx.compose.ui:ui")
+    implementation("androidx.compose.foundation:foundation")
+    implementation("androidx.compose.ui:ui-tooling-preview")
+    implementation("androidx.compose.material3:material3")
+    implementation("com.google.dagger:hilt-android:2.52")
+    kapt("com.google.dagger:hilt-compiler:2.52")
+    implementation("androidx.security:security-crypto:1.1.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
+    implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    debugImplementation("androidx.compose.ui:ui-tooling")
+    testImplementation("junit:junit:4.13.2")
+    androidTestImplementation("androidx.test:core-ktx:1.6.1")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
+    androidTestImplementation("androidx.test:runner:1.6.2")
+    androidTestImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0")
+}

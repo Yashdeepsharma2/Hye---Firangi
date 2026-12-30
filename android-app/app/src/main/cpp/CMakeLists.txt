@@ -1,0 +1,5 @@
+cmake_minimum_required(VERSION 3.22.1)
+project(firangi_guard LANGUAGES CXX)
+add_library(firangi_guard SHARED firangi_guard.cpp)
+target_compile_features(firangi_guard PRIVATE cxx_std_17)
+target_compile_options(firangi_guard PRIVATE -Wall -Wextra -Wpedantic)
