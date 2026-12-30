@@ -92,6 +92,8 @@ def arithmetic(expression: str, *, language: Language = "en") -> StudyResult:
         if sum(1 for _ in ast.walk(tree)) > 80:
             raise MathUnavailable("Unsupported calculation")
         with localcontext(_context()) as ctx:
+            # Keep the explanation bounded independently of the AST size.
+            intermediate_steps: list[str] = []
             def visit(node: ast.AST, depth: int = 0) -> Decimal:
                 if depth > 20:
                     raise MathUnavailable("Unsupported calculation")
@@ -102,18 +104,29 @@ def arithmetic(expression: str, *, language: Language = "en") -> StudyResult:
                     return _checked(value if isinstance(node.op, ast.UAdd) else -value)
                 if isinstance(node, ast.BinOp) and type(node.op) in (ast.Add, ast.Sub, ast.Mult, ast.Div):
                     left, right = visit(node.left, depth + 1), visit(node.right, depth + 1)
-                    if isinstance(node.op, ast.Add): value = left + right
-                    elif isinstance(node.op, ast.Sub): value = left - right
-                    elif isinstance(node.op, ast.Mult): value = left * right
-                    else: value = left / right
-                    return _checked(value)
+                    if isinstance(node.op, ast.Add):
+                        value, operator = left + right, "+"
+                    elif isinstance(node.op, ast.Sub):
+                        value, operator = left - right, "−"
+                    elif isinstance(node.op, ast.Mult):
+                        value, operator = left * right, "×"
+                    else:
+                        value, operator = left / right, "÷"
+                    value = _checked(value)
+                    if len(intermediate_steps) < 8:
+                        label = "चरण" if language == "hi" else "Step"
+                        relation = "≈" if ctx.flags[Inexact] else "="
+                        intermediate_steps.append(
+                            f"{label}: {_format(left)} {operator} {_format(right)} {relation} {_format(value)}")
+                    return value
                 raise MathUnavailable("Unsupported calculation")
             answer = _format(visit(tree.body))
             approximate = ctx.flags[Inexact]
     except (SyntaxError, DecimalException, RecursionError, ValueError, OverflowError):
         raise MathUnavailable("Unsupported calculation") from None
     symbol = "≈" if approximate else "="
-    return _result(answer, (f"{expression} {symbol} {answer}",), language, approximate=approximate)
+    return _result(answer, (f"{expression} {symbol} {answer}", *intermediate_steps),
+                   language, approximate=approximate)
 
 
 def linear_equation(a: str, b: str, c: str, *, language: Language = "en") -> StudyResult:
@@ -128,13 +141,19 @@ def linear_equation(a: str, b: str, c: str, *, language: Language = "en") -> Stu
                     answer = "सभी वास्तविक संख्याएँ" if language == "hi" else "All real numbers"
                 else:
                     answer = "कोई हल नहीं" if language == "hi" else "No solution"
-                return _result(answer, (equation, answer), language)
+                explanation = ("x का गुणांक शून्य है; दोनों स्थिर मानों की तुलना करें।" if language == "hi"
+                               else "The coefficient of x is zero; compare the two constants.")
+                return _result(answer, (equation, explanation, answer), language)
             difference = _checked(cv - bv)
             answer = _format(_checked(difference / av))
             approximate = ctx.flags[Inexact]
             symbol = "≈" if approximate else "="
-            return _result(answer, (equation, f"({a})x = {_format(difference)}", f"x {symbol} {answer}"),
-                           language, approximate=approximate)
+            subtract = ("दोनों पक्षों से स्थिर पद घटाएँ।" if language == "hi"
+                        else "Subtract the constant term from both sides.")
+            divide = ("दोनों पक्षों को x के गुणांक से भाग दें।" if language == "hi"
+                      else "Divide both sides by the coefficient of x.")
+            return _result(answer, (equation, subtract, f"({a})x = {_format(difference)}", divide,
+                                    f"x {symbol} {answer}"), language, approximate=approximate)
     except (DecimalException, ValueError, OverflowError):
         raise MathUnavailable("Unsupported calculation") from None
 
@@ -150,7 +169,9 @@ def percentage(part: str, whole: str, *, language: Language = "en") -> StudyResu
             answer = _format(value) + "%"
             approximate = ctx.flags[Inexact]
             symbol = "≈" if approximate else "="
-            return _result(answer, (f"({part} / {whole}) × 100 {symbol} {answer}",), language,
+            description = ("भाग को कुल से भाग दें, फिर 100 से गुणा करें।" if language == "hi"
+                           else "Divide the part by the whole, then multiply by 100.")
+            return _result(answer, (f"({part} / {whole}) × 100 {symbol} {answer}", description), language,
                            approximate=approximate)
     except (DecimalException, ValueError, OverflowError):
         raise MathUnavailable("Unsupported calculation") from None
@@ -176,7 +197,13 @@ def gst(amount: str, rate_percent: str, *, inclusive: bool, language: Language =
             label = "कुल" if language == "hi" else "Total"
             tax_label = "कर" if language == "hi" else "Tax"
             net_label = "मूल राशि" if language == "hi" else "Net amount"
-            return _result(format(total, "f"), (f"{net_label}: {net:.2f}", f"{tax_label}: {tax:.2f}", f"{label}: {total:.2f}"),
+            method = (("दी गई राशि में जीएसटी शामिल है।" if inclusive else "जीएसटी मूल राशि पर जोड़ा गया है।")
+                      if language == "hi" else
+                      ("The given amount includes GST." if inclusive else "GST is added to the net amount."))
+            rounding = ("राशियाँ निकटतम पैसे तक राउंड की गई हैं।" if language == "hi"
+                        else "Amounts are rounded to the nearest paise.")
+            return _result(format(total, "f"), (f"{net_label}: {net:.2f}", f"{tax_label}: {tax:.2f}",
+                                              f"{label}: {total:.2f}", method, rounding),
                            language, approximate=ctx.flags[Inexact])
     except (DecimalException, ValueError, OverflowError):
         raise MathUnavailable("Unsupported calculation") from None
@@ -202,8 +229,10 @@ def emi(principal: str, annual_rate_percent: str, months: int, *, language: Lang
         whole_paise, remainder = divmod(payment.numerator * 100, payment.denominator)
         rounded_paise = whole_paise + int(remainder * 2 >= payment.denominator)
         answer = f"{rounded_paise // 100}.{rounded_paise % 100:02d}"
-        steps = ((f"मासिक ब्याज दर: {annual_rate_percent}% / 12", f"मासिक भुगतान: {answer}") if language == "hi"
-                 else (f"Monthly interest rate: {annual_rate_percent}% / 12", f"Monthly payment: {answer}"))
+        steps = ((f"मासिक ब्याज दर: {annual_rate_percent}% / 12", f"मासिक भुगतान: {answer}",
+                  f"अवधि: {months} महीने", "स्थिर ब्याज दर मानी गई है; शुल्क शामिल नहीं हैं।") if language == "hi"
+                 else (f"Monthly interest rate: {annual_rate_percent}% / 12", f"Monthly payment: {answer}",
+                       f"Term: {months} months", "Assumes a fixed interest rate; fees are not included."))
         return _result(answer, steps, language, approximate=remainder != 0)
     except (DecimalException, ValueError, OverflowError, ZeroDivisionError):
         raise MathUnavailable("Unsupported calculation") from None

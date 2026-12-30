@@ -2,12 +2,14 @@ package com.firangi.agent.voice
 
 import java.util.Locale
 
-/** Deliberately small typed-command grammar. Speech never feeds this parser. */
+/** Deliberately small exact-command grammar; parsing never executes an action. */
 enum class LocalCommand(val label: String) {
     BATTERY("Show battery level"), WIFI_SETTINGS("Open Wi-Fi settings"),
     BLUETOOTH_SETTINGS("Open Bluetooth settings"), SOUND_SETTINGS("Open sound settings"),
-    DISPLAY_SETTINGS("Open display settings"), SHOW_ALARMS("Open alarms"),
-    TIMER("Request a timer in the clock app")
+    DISPLAY_SETTINGS("Open display settings"), ACCESSIBILITY_SETTINGS("Open accessibility settings"),
+    NOTIFICATION_SETTINGS("Open notification settings"), LOCATION_SETTINGS("Open location settings"),
+    AIRPLANE_MODE_SETTINGS("Open airplane mode settings"), DEVICE_SETTINGS("Open device settings"),
+    SHOW_ALARMS("Open alarms"), TIMER("Request a timer in the clock app")
 }
 
 /** Immutable proposal binds the reviewed duration to the eventual intent. */
@@ -34,17 +36,39 @@ object LocalCommands {
         "आवाज़ सेटिंग" to LocalCommand.SOUND_SETTINGS, "volume kholo" to LocalCommand.SOUND_SETTINGS,
         "display settings" to LocalCommand.DISPLAY_SETTINGS, "brightness settings" to LocalCommand.DISPLAY_SETTINGS,
         "ब्राइटनेस सेटिंग" to LocalCommand.DISPLAY_SETTINGS, "brightness kholo" to LocalCommand.DISPLAY_SETTINGS,
+        "accessibility settings" to LocalCommand.ACCESSIBILITY_SETTINGS,
+        "एक्सेसिबिलिटी सेटिंग" to LocalCommand.ACCESSIBILITY_SETTINGS,
+        "notification settings" to LocalCommand.NOTIFICATION_SETTINGS,
+        "नोटिफिकेशन सेटिंग" to LocalCommand.NOTIFICATION_SETTINGS,
+        "location settings" to LocalCommand.LOCATION_SETTINGS,
+        "लोकेशन सेटिंग" to LocalCommand.LOCATION_SETTINGS,
+        "airplane mode settings" to LocalCommand.AIRPLANE_MODE_SETTINGS,
+        "एयरप्लेन मोड सेटिंग" to LocalCommand.AIRPLANE_MODE_SETTINGS,
+        "device settings" to LocalCommand.DEVICE_SETTINGS, "settings kholo" to LocalCommand.DEVICE_SETTINGS,
+        "डिवाइस सेटिंग" to LocalCommand.DEVICE_SETTINGS,
         "alarms" to LocalCommand.SHOW_ALARMS, "open alarms" to LocalCommand.SHOW_ALARMS,
         "अलार्म खोलो" to LocalCommand.SHOW_ALARMS
     )
     private val timerFirst = Regex("timer ([1-9]|[1-5][0-9]|60) (minute|minutes)")
     private val durationFirst = Regex("([1-9]|[1-5][0-9]|60) (minute|minutes) timer")
+    private val hindiTimerFirst = Regex("टाइमर ([1-9]|[1-5][0-9]|60) मिनट")
+    private val hindiDurationFirst = Regex("([1-9]|[1-5][0-9]|60) मिनट टाइमर")
 
     fun parse(input: String): LocalProposal? {
         if (input.length > 80 || input.any { Character.isISOControl(it) }) return null
         val text = input.trim().lowercase(Locale.ROOT)
         commands[text]?.let { return LocalProposal.simple(it) }
         if (text == "एक मिनट टाइमर" || text == "ek minute timer") return LocalProposal.timer(1)
+        // Normalize only Hindi numerals for the exact Hindi phrases. Reject mixed
+        // scripts to avoid silently interpreting an ambiguous duration.
+        val hasHindiDigits = text.any { it in '०'..'९' }
+        val hasAsciiDigits = text.any { it in '0'..'9' }
+        if (hasHindiDigits && hasAsciiDigits) return null
+        val hindiText = if (hasHindiDigits) text.map { ch ->
+            if (ch in '०'..'९') ('0'.code + (ch.code - '०'.code)).toChar() else ch
+        }.joinToString("") else text
+        val hindiMatch = hindiTimerFirst.matchEntire(hindiText) ?: hindiDurationFirst.matchEntire(hindiText)
+        if (hindiMatch != null) return LocalProposal.timer(hindiMatch.groupValues[1].toInt())
         val match = timerFirst.matchEntire(text) ?: durationFirst.matchEntire(text) ?: return null
         val minutes = match.groupValues[1].toIntOrNull() ?: return null
         val unit = match.groupValues[2]

@@ -212,6 +212,26 @@ class AndroidFoundationTests(unittest.TestCase):
         self.assertIn("class LocalProposal private constructor", commands)
         self.assertIn('input = ""; status = ""; pending = null', screen)
 
+    def test_manual_recognition_review_and_math_speech_source_contract(self):
+        # Source wiring only: not a Compose, provider, race or device test.
+        src = APP / "src/main/java/com/firangi/agent"
+        recognition = (src / "voice/OnDeviceSpeechPreview.kt").read_text()
+        voice = (src / "voice/VoiceToolsScreen.kt").read_text()
+        math = (src / "ui/math/MathToolsScreen.kt").read_text()
+        speech = (src / "ui/math/MathSpeech.kt").read_text()
+        for part in ("safeRecognitionText(raw)", "raw.length > 300", "Character.isISOControl"):
+            self.assertIn(part, recognition)
+        for part in ("Review transcript as a command", "LocalCommands.parse(transcript)",
+                     "StopRegistry.global.snapshot() != recognitionEpoch", "pendingEpoch = recognitionEpoch",
+                     "Confirm action", "StopRegistry.global.snapshot() != pendingEpoch"):
+            self.assertIn(part, voice)
+        for part in ("Read answer aloud", "Read answer aloud?", "speechUiEpoch == epoch",
+                     "spokenResult === confirmation", "speech.play(confirmation.answer", "liveRegion"):
+            self.assertIn(part, math)
+        for part in ("MathSpeechText.build", "register(expectedEpoch)", "isNetworkConnectionRequired",
+                     "engine?.stop()", "engine?.shutdown()", "20_000"):
+            self.assertIn(part, speech)
+
     def test_owner_logout_and_math_screen_source_wiring(self):
         src = APP / "src/main/java/com/firangi/agent"
         transport = (src / "core/session/SessionClient.kt").read_text()

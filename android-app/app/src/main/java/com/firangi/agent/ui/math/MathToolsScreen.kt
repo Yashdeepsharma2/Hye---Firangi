@@ -6,11 +6,17 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.firangi.agent.core.session.SessionClient
+import com.firangi.agent.core.safety.StopRegistry
+import com.firangi.agent.voice.ForegroundPresence
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 
@@ -18,6 +24,7 @@ import org.json.JSONObject
 @Composable
 fun MathToolsScreen(client: SessionClient, onBack: () -> Unit, onSessionChanged: () -> Unit) {
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current
     var operation by remember { mutableStateOf(MathOperation.ARITHMETIC) }
     var language by remember { mutableStateOf("en") }
@@ -29,10 +36,21 @@ fun MathToolsScreen(client: SessionClient, onBack: () -> Unit, onSessionChanged:
     var output by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var epoch by remember { mutableLongStateOf(0L) }
+    var spokenResult by remember { mutableStateOf<MathResultDetails?>(null) }
+    var speechStatus by remember { mutableStateOf<MathSpeechStatus?>(null) }
+    var confirmSpeech by remember { mutableStateOf(false) }
+    var speechEpoch by remember { mutableLongStateOf(-1L) }
+    var speechUiEpoch by remember { mutableLongStateOf(-1L) }
+    var speechLanguage by remember { mutableStateOf("en") }
+    val speech = remember(context) { MathSpeech(context) { speechStatus = it } }
 
-    fun clear() { first = ""; second = ""; third = ""; status = ""; output = ""; epoch++ }
+    fun clearResult() {
+        output = ""; spokenResult = null; confirmSpeech = false; speechStatus = null; epoch++
+        speech.stop()
+    }
+    fun clear() { first = ""; second = ""; third = ""; status = ""; clearResult() }
     fun t(en: String, hi: String): String = if (language == "hi") hi else en
-    DisposableEffect(lifecycle) {
+    DisposableEffect(lifecycle, speech) {
         val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_PAUSE) clear() }
         lifecycle.lifecycle.addObserver(observer)
         onDispose { lifecycle.lifecycle.removeObserver(observer); clear() }
@@ -56,18 +74,18 @@ fun MathToolsScreen(client: SessionClient, onBack: () -> Unit, onSessionChanged:
             TextButton(enabled = !busy, onClick = {
                 clear(); operation = MathOperation.entries[(operation.ordinal + 1) % MathOperation.entries.size]
             }) { Text(t("Change calculation", "गणना बदलें")) }
-            TextButton(enabled = !busy, onClick = { language = if (language == "en") "hi" else "en"; output = ""; status = "" }) {
+            TextButton(enabled = !busy, onClick = { clearResult(); language = if (language == "en") "hi" else "en"; status = "" }) {
                 Text(t("Language: English", "भाषा: हिंदी"))
             }
         }
-        OutlinedTextField(value = first, onValueChange = { if (it.length <= limit) { first = it; output = "" } },
+        OutlinedTextField(value = first, onValueChange = { if (it.length <= limit) { first = it; status = ""; clearResult() } },
             label = { Text(labels[0]) }, enabled = !busy, singleLine = true, modifier = Modifier.fillMaxWidth())
-        if (labels.size > 1) OutlinedTextField(value = second, onValueChange = { if (it.length <= 20) { second = it; output = "" } },
+        if (labels.size > 1) OutlinedTextField(value = second, onValueChange = { if (it.length <= 20) { second = it; status = ""; clearResult() } },
             label = { Text(labels[1]) }, enabled = !busy, singleLine = true, modifier = Modifier.fillMaxWidth())
-        if (labels.size > 2) OutlinedTextField(value = third, onValueChange = { if (it.length <= 20) { third = it; output = "" } },
+        if (labels.size > 2) OutlinedTextField(value = third, onValueChange = { if (it.length <= 20) { third = it; status = ""; clearResult() } },
             label = { Text(labels[2]) }, enabled = !busy, singleLine = true, modifier = Modifier.fillMaxWidth())
         if (operation == MathOperation.GST) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Switch(checked = inclusive, onCheckedChange = { inclusive = it; output = "" }, enabled = !busy)
+            Switch(checked = inclusive, onCheckedChange = { inclusive = it; status = ""; clearResult() }, enabled = !busy)
             Text(t("Amount already includes GST", "राशि में जीएसटी पहले से शामिल है"))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -75,8 +93,9 @@ fun MathToolsScreen(client: SessionClient, onBack: () -> Unit, onSessionChanged:
                 val fields = MathForm.build(operation, language, first, second, third, inclusive)
                 if (fields == null) status = t("Check the values and supported format.", "मान और समर्थित प्रारूप जाँचें।")
                 else {
+                    clearResult()
                     val submittedAt = epoch
-                    busy = true; status = t("Calculating…", "गणना हो रही है…"); output = ""
+                    busy = true; status = t("Calculating…", "गणना हो रही है…")
                     scope.launch {
                         try {
                             val body = JSONObject().apply { fields.forEach { (key, value) -> put(key, value) } }
@@ -95,6 +114,7 @@ fun MathToolsScreen(client: SessionClient, onBack: () -> Unit, onSessionChanged:
                                     } else {
                                         val answerLabel = if (parsed.approximate) t("Approximate answer", "लगभग उत्तर") else t("Answer", "उत्तर")
                                         output = (listOf("$answerLabel: ${parsed.answer}") + parsed.steps).joinToString("\n")
+                                        spokenResult = parsed
                                         status = ""
                                     }
                                 } else status = when (result.status) {
@@ -109,8 +129,51 @@ fun MathToolsScreen(client: SessionClient, onBack: () -> Unit, onSessionChanged:
             }) { Text(t("Calculate", "गणना करें")) }
             OutlinedButton(enabled = !busy, onClick = { clear() }) { Text(t("Clear", "साफ़ करें")) }
         }
-        if (status.isNotEmpty()) Text(status)
-        if (output.isNotEmpty()) Text(output)
+        if (status.isNotEmpty()) Text(status, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        if (output.isNotEmpty()) Text(output, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        val availableSpeech = spokenResult
+        if (availableSpeech != null && MathSpeechText.build(availableSpeech.answer, availableSpeech.approximate, language) != null) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(enabled = !busy, onClick = {
+                    speechEpoch = StopRegistry.global.snapshot()
+                    speechUiEpoch = epoch
+                    speechLanguage = language
+                    confirmSpeech = true
+                }) { Text(t("Read answer aloud", "उत्तर सुनें")) }
+                OutlinedButton(onClick = { speech.stop(MathSpeechStatus.STOPPED) }) { Text(t("Stop speech", "बोलना रोकें")) }
+            }
+        }
+        speechStatus?.let { current ->
+            val message = when (current) {
+                MathSpeechStatus.UNAVAILABLE -> t("Speech unavailable; review the answer.", "आवाज़ उपलब्ध नहीं है; उत्तर जाँचें।")
+                MathSpeechStatus.STOPPED -> t("Answer speech stopped.", "उत्तर सुनाना रोक दिया गया।")
+                MathSpeechStatus.STARTING -> t("Starting the system speech engine…", "सिस्टम वॉइस सेवा शुरू हो रही है…")
+                MathSpeechStatus.ENGINE_UNAVAILABLE -> t("Speech engine unavailable.", "वॉइस सेवा उपलब्ध नहीं है।")
+                MathSpeechStatus.NO_VOICE -> t("No suitable locally marked voice is available.", "उपयुक्त स्थानीय चिह्नित वॉइस उपलब्ध नहीं है।")
+                MathSpeechStatus.FINISHED -> t("Answer speech finished.", "उत्तर सुनाना पूरा हुआ।")
+                MathSpeechStatus.FAILED -> t("Answer speech failed.", "उत्तर सुनाना असफल हुआ।")
+                MathSpeechStatus.READING -> t("Reading the answer using system speech.", "सिस्टम वॉइस से उत्तर सुनाया जा रहा है।")
+                MathSpeechStatus.TIMED_OUT -> t("Answer speech timed out.", "उत्तर सुनाने का समय समाप्त हुआ।")
+            }
+            Text(message, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        }
         OutlinedButton(enabled = !busy, onClick = onBack) { Text(t("Back", "वापस")) }
     }
+    val confirmation = spokenResult
+    if (confirmSpeech && confirmation != null) AlertDialog(
+        onDismissRequest = { confirmSpeech = false },
+        title = { Text(t("Read answer aloud?", "उत्तर सुनाएँ?")) },
+        text = { Text(t(
+            "The selected system speech engine receives this answer and people nearby may hear it. Firangi requests a locally marked voice but cannot verify the provider's privacy or network behavior. Continue?",
+            "सिस्टम की वॉइस सेवा को यह उत्तर मिलेगा और आसपास के लोग इसे सुन सकते हैं। Firangi स्थानीय वॉइस का अनुरोध करता है, लेकिन सेवा की गोपनीयता या नेटवर्क उपयोग की गारंटी नहीं दे सकता। आगे बढ़ें?"
+        )) },
+        dismissButton = { TextButton(onClick = { confirmSpeech = false }) { Text(t("Cancel", "रद्द करें")) } },
+        confirmButton = { TextButton(onClick = {
+            confirmSpeech = false
+            if (speechUiEpoch == epoch && speechLanguage == language && spokenResult === confirmation &&
+                ForegroundPresence.activityResumed && lifecycle.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
+                speech.play(confirmation.answer, confirmation.approximate, speechLanguage, speechEpoch)
+            else status = t("Answer changed; review it again.", "उत्तर बदल गया; फिर से जाँचें।")
+        }) { Text(t("Read answer", "उत्तर सुनाएँ")) } }
+    )
 }

@@ -13,7 +13,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.firangi.agent.core.safety.StopRegistry
 
-/** Manual tools only. Neither text nor preview speech is connected to a recognizer or wake listener. */
+/** Manual tools only. One-shot transcripts can be explicitly reviewed; there is no wake listener. */
 @Composable
 fun VoiceToolsScreen(onBack: () -> Unit) {
     val context = LocalContext.current
@@ -49,15 +49,40 @@ fun VoiceToolsScreen(onBack: () -> Unit) {
         Text("Experimental voice & local tools", style = MaterialTheme.typography.headlineSmall)
         Text("Manual tools only. No wake listener, backend audio fallback, or automatic voice action is connected.")
         Text("One-shot recognition preview", style = MaterialTheme.typography.titleMedium)
-        Text("Android 12+ and microphone permission required. The system on-device recognizer receives audio; its privacy behavior cannot be independently enforced. No result is sent to commands or Firangi's backend. Language packs and Hinglish support vary.")
+        Text("Android 12+ and microphone permission required. The system on-device recognizer receives audio; its privacy behavior cannot be independently enforced. You may choose to review the transcript as an exact local command; no action runs without a separate confirmation. The transcript is not sent to Firangi's backend. Language packs and Hinglish support vary.")
         TextButton(onClick = { recognitionLanguage = if (recognitionLanguage == SpeechSample.ENGLISH) SpeechSample.HINDI else SpeechSample.ENGLISH }) {
             Text("Recognition language: ${if (recognitionLanguage == SpeechSample.ENGLISH) "English (India)" else "Hindi (India)"}")
         }
         Text("Recognition: $recognitionStatus")
-        if (transcript.isNotEmpty()) Text(transcript)
+        if (transcript.isNotEmpty()) {
+            Text(transcript)
+            OutlinedButton(onClick = {
+                // Recognition is not authorization; only an explicit tap can
+                // propose an exact local command, followed by separate confirmation.
+                pending = null
+                if (!ForegroundPresence.activityResumed || StopRegistry.global.snapshot() != recognitionEpoch) {
+                    input = ""; transcript = ""
+                    status = "Recognition is no longer current. Start again."
+                } else if (transcript.length > 80) {
+                    input = ""
+                    status = "Transcript is too long to review as a command. No action was performed."
+                } else {
+                    input = transcript
+                    pending = LocalCommands.parse(transcript)
+                    pendingEpoch = recognitionEpoch
+                    status = if (pending == null) "Recognized phrase is not supported. No action was performed."
+                             else "Review the recognized action below; recognition can be wrong."
+                }
+            }) { Text("Review transcript as a command") }
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = { recognitionEpoch = StopRegistry.global.snapshot(); confirmRecognition = true }) { Text("Start one-shot recognition") }
-            OutlinedButton(onClick = { recognition.cancel("Recognition stopped."); transcript = "" }) { Text("Stop / clear") }
+            Button(onClick = {
+                pending = null; input = ""; status = ""; transcript = ""
+                recognitionEpoch = StopRegistry.global.snapshot(); confirmRecognition = true
+            }) { Text("Start one-shot recognition") }
+            OutlinedButton(onClick = {
+                recognition.cancel("Recognition stopped."); transcript = ""; pending = null; input = ""; status = ""
+            }) { Text("Stop / clear") }
         }
         Text("Speech preview", style = MaterialTheme.typography.titleMedium)
         Text("Fixed public sample only. A system speech engine receives the sample; its privacy and network use are outside Firangi's control. Do not use this as a privacy guarantee.")
@@ -73,8 +98,8 @@ fun VoiceToolsScreen(onBack: () -> Unit) {
             Button(onClick = { speechEpoch = StopRegistry.global.snapshot(); confirmSpeech = true }) { Text("Play sample") }
             OutlinedButton(onClick = { speech.stop("Speech preview stopped.") }) { Text("Stop speech") }
         }
-        Text("Typed local commands", style = MaterialTheme.typography.titleMedium)
-        Text("Exact phrases only: battery, wifi settings, bluetooth settings, sound settings, display settings, alarms, timer 1 minute, timer 2 minutes (1–60). Some Hindi/Hinglish aliases are supported. Review each action before running it.")
+        Text("Reviewed local commands", style = MaterialTheme.typography.titleMedium)
+        Text("Exact phrases only: battery, wifi settings, bluetooth settings, sound settings, display settings, accessibility settings, notification settings, location settings, airplane mode settings, device settings, alarms, timer 1 minute, timer 2 minutes (1–60), टाइमर २ मिनट. Some Hindi/Hinglish aliases are supported. Settings are opened only; no setting is changed automatically. Review each action before running it.")
         Text("Text stays in this screen's memory; your keyboard provider may process it. Do not enter secrets.")
         OutlinedTextField(value = input, onValueChange = {
             if (it.length <= 80) { input = it; pending = null }
