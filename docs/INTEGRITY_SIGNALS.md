@@ -1,6 +1,6 @@
 # Experimental Android integrity signals and lockout (Phases 26–27, 30)
 
-**These checks are not attestation or proof of an official app.** A modified client can alter checks, assets, reported values or UI. No production Android build, NDK packaging, ABI, R8, signing, Play Integrity, device or false-positive testing has run. Do not use these checks as the sole gate for accounts, payments, secrets or owner actions.
+**These checks are not attestation or proof of an official app.** A modified client can alter checks, assets, reported values or UI. A debug native library was built and tested on an API 35 x86_64 emulator (run 52812995194). No production build, full ABI matrix, R8, release signing, Play Integrity, physical-device or false-positive review has run. Do not use these checks as the sole gate for accounts, payments, secrets or owner actions.
 
 ## What the source does
 

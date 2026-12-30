@@ -29,4 +29,4 @@ After successful initial setup, remove `OWNER_INITIAL_PASSWORD` from the environ
 
 ## Verification
 
-`PYTHONPATH=backend-api .venv/bin/pytest -q backend-api/tests/test_seed.py` runs unit tests. The optional live integration test requires `MONGO_TEST_URI` for an isolated test deployment and creates/drops a randomly named `firangi_phase06_test_*` database. Never use production credentials for that test. No live MongoDB seed has been verified in the current environment.
+`PYTHONPATH=backend-api .venv/bin/pytest -q backend-api/tests/test_seed.py` runs unit tests. The optional live integration test requires `MONGO_TEST_URI` for an isolated test deployment and creates/drops a randomly named `firangi_phase06_test_*` database. Never use production credentials for that test. Disposable single-node replica seed, idempotency, synthetic partial-failure recovery and conflict tests passed in hosted run 52812995194. This is not production bootstrap approval or failover verification.

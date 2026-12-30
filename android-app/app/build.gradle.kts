@@ -150,7 +150,7 @@ dependencies {
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     debugImplementation("androidx.compose.ui:ui-tooling")
     testImplementation("junit:junit:4.13.2")
-    // Device-only UI tests; no emulator or instrumentation is run by the manual debug workflow.
+    // Instrumentation tests run on an API 35 emulator in the manual debug workflow; physical-device testing is separate.
     androidTestImplementation(platform("androidx.compose:compose-bom:2024.12.01"))
     androidTestImplementation("androidx.compose.ui:ui-test-junit4")
     debugImplementation("androidx.compose.ui:ui-test-manifest")

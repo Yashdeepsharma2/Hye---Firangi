@@ -1,5 +1,11 @@
 # Tests and release status (phases 96 and 98)
 
+## Current verified status
+
+GitHub Actions [run 52812995194](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52812995194) on `43ef4ff2d85ade9f3c3cbe8e1271ff1ad83028cf` passed the offline Python/source checks, disposable single-node MongoDB replica suite (no skips), disposable Docker Compose/backend image smoke (including non-root process and health failure on database outage), and Android debug app/test APK assembly, JVM tests and API 35 x86_64 emulator instrumentation. The emulator reporter rejects an empty or skipped test suite. These results do not cover physical devices/OEMs, release builds/signing, production deployment, multi-node failover, live email/providers or independent reviews. Debug APKs are not release artifacts. GitHub warned about Node 20 actions; logs are inaccessible from this sandbox aside from step statuses and annotations.
+
+**Historical notes below describe the state at the time they were written, not the current run.** Earlier sections saying that no hosted build, live database, or instrumentation test ran are superseded by the result above.
+
 ## Android test coverage (96)
 
 Selected JUnit source tests cover synthetic wake-configuration values/debounce and synthetic tree bounds, ambiguous grounding, label suppression and disabled execution. A lightweight host shim runs those test methods without Android or the real JUnit runner (`android-app/tools/run_preview_unit_shim_checks.sh`). Existing host scripts test other pure Kotlin components: `run_voice_host_checks.sh` uses numeric scores/audio samples (not speech or an actual wake model), `run_otp_host_checks.sh` uses a fake clock/flow (not a notification listener), `run_automation_preview_host_checks.sh` uses synthetic nodes/actions (not accessibility), and `run_update_digest_host_checks.sh` reads synthetic files (not signed APKs). The OTP gate script now includes the extracted parser source.
