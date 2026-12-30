@@ -1,4 +1,5 @@
 import com.firangi.agent.ui.math.MathResultPresentation
+import com.firangi.agent.ui.math.MathSpeechText
 
 fun main() {
     val result = MathResultPresentation.parse("0.3333", listOf("1 / 3 ≈ 0.3333"), true)!!
@@ -11,6 +12,9 @@ fun main() {
     check(MathResultPresentation.parse(" ", listOf("step"), false) == null)
     check(MathResultPresentation.parse("a".repeat(201), listOf("step"), false) == null)
     check(MathResultPresentation.parse("\uD800", listOf("step"), false) == null)
+    check(MathResultPresentation.parse("25\u202e%", listOf("step"), false) == null)
+    check(MathResultPresentation.parse("25", listOf("step\u0085other"), false) == null)
+    check(MathResultPresentation.parse("25", listOf("step\u2067other"), false) == null)
     check(MathResultPresentation.parse("ok", null, false) == null)
     check(MathResultPresentation.parse("ok", emptyList<Any>(), false) == null)
     check(MathResultPresentation.parse("ok", List(11) { "step" }, false) == null)
@@ -21,5 +25,13 @@ fun main() {
     check(MathResultPresentation.parse("ok", listOf("step"), null) == null)
     check(MathResultPresentation.parse("ok", listOf("step"), "false") == null)
     check(MathResultPresentation.parse("x".repeat(200), List(10) { "s".repeat(512) }, false) != null)
+    check(MathSpeechText.build("0.3333", true, "en") == "Approximate result 0.3333")
+    check(MathSpeechText.build("25%", false, "hi") == "परिणाम 25%")
+    check(MathSpeechText.build("No solution", false, "en") == "Result No solution")
+    check(MathSpeechText.build("सभी वास्तविक संख्याएँ", false, "hi") != null)
+    check(MathSpeechText.build("1e999", false, "en") == null)
+    check(MathSpeechText.build("read this private text", false, "en") == null)
+    check(MathSpeechText.build("25\nsecret", false, "en") == null)
+    check(MathSpeechText.build("25", false, "other") == null)
     println("Calculator result presentation checks passed (no Android UI, HTTP or financial validation).")
 }

@@ -34,6 +34,20 @@ fun main() {
     check(LocalCommands.parse("timer 61 minutes") == null && context.started == null)
     LocalCommandExecutor.execute(context, LocalCommands.parse("wifi settings")!!)
     check(context.started?.action == Settings.ACTION_WIFI_SETTINGS)
+    val settings = listOf(
+        "accessibility settings" to Settings.ACTION_ACCESSIBILITY_SETTINGS,
+        "notification settings" to Settings.ACTION_NOTIFICATION_SETTINGS,
+        "location settings" to Settings.ACTION_LOCATION_SOURCE_SETTINGS,
+        "airplane mode settings" to Settings.ACTION_AIRPLANE_MODE_SETTINGS,
+        "device settings" to Settings.ACTION_SETTINGS
+    )
+    settings.forEach { (phrase, action) ->
+        context.started = null
+        val result = LocalCommandExecutor.execute(context, LocalCommands.parse(phrase)!!)
+        check(context.started?.action == action)
+        check(context.started?.extras?.isEmpty() == true)
+        check(result.contains("system app controls"))
+    }
     context.error = ActivityNotFoundException()
     check(LocalCommandExecutor.execute(context, LocalCommands.parse("timer 1 minute")!!) == "No compatible system app is available.")
     context.error = SecurityException()

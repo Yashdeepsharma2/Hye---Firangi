@@ -13,7 +13,25 @@ import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import com.firangi.agent.core.safety.StopRegistry
 
-/** Explicit activity-only one-shot preview; results never feed LocalCommands or a backend. Main thread only. */
+/** Reject rather than truncate or silently alter text before a user reviews it. */
+internal fun safeRecognitionText(raw: String?): String? {
+    if (raw == null || raw.length > 300) return null
+    var index = 0
+    while (index < raw.length) {
+        val c = raw[index]
+        if (Character.isHighSurrogate(c)) {
+            if (index + 1 >= raw.length || !Character.isLowSurrogate(raw[index + 1])) return null
+            index += 2
+            continue
+        }
+        if (Character.isLowSurrogate(c) || Character.isISOControl(c) || c == '\u061c' ||
+            c == '\u200e' || c == '\u200f' || c in '\u202a'..'\u202e' || c in '\u2066'..'\u2069') return null
+        index++
+    }
+    return raw.trim().takeIf { it.isNotEmpty() }
+}
+
+/** Explicit activity-only one-shot preview; never invokes commands or a backend itself. Main thread only. */
 class OnDeviceSpeechPreview(context: Context, private val report: (String, String?) -> Unit) {
     private val app = context.applicationContext
     private val handler = Handler(Looper.getMainLooper())
@@ -59,10 +77,10 @@ class OnDeviceSpeechPreview(context: Context, private val report: (String, Strin
                     if (StopRegistry.global.snapshot() != expectedEpoch || !ForegroundPresence.activityResumed) {
                         cancel("Recognition stopped."); return
                     }
-                    val text = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
-                        ?.take(300)?.filterNot { Character.isISOControl(it) }?.trim()
+                    val raw = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
+                    val text = safeRecognitionText(raw)
                     cancel()
-                    report(if (text.isNullOrEmpty()) "No speech recognized." else "Result (not a command):", text)
+                    report(if (text == null) "Recognition result unavailable or unsupported." else "Result (review before using):", text)
                 }
                 override fun onPartialResults(partialResults: Bundle?) { }
                 override fun onEvent(eventType: Int, params: Bundle?) { }

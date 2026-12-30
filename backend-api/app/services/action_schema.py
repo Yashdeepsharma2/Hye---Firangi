@@ -1,11 +1,18 @@
 """Untrusted model proposals only. Validation does not authorize or execute actions."""
 from typing import Annotated, Literal, Union
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, TypeAdapter
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, TypeAdapter, field_validator
+
+from app.core.safe_text import ensure_safe_unicode
 
 
 class StrictObject(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True, hide_input_in_errors=True, frozen=True)
+
+    @field_validator("*", mode="before")
+    @classmethod
+    def check_text_boundaries(cls, value: object) -> object:
+        return ensure_safe_unicode(value) if isinstance(value, str) else value
 
 
 ShortText = Annotated[str, StringConstraints(strict=True, min_length=1, max_length=500, strip_whitespace=True)]

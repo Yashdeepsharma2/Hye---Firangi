@@ -297,3 +297,82 @@ def test_concurrent_key_leases_do_not_double_issue_a_slot():
     assert len({lease.slot for lease in leases}) == 3
     for lease in leases:
         pool.release(lease, "ok")
+
+
+@pytest.mark.parametrize("status,available", [(400, True), (401, False), (403, False), (429, False), (500, True), (503, True)])
+def test_gateway_provider_statuses_fail_safely_without_retry(status, available):
+    async def scenario():
+        pool = KeyPool(SecretStr("private-key"))
+        transport = FakeTransport()
+        transport.status = status
+        gateway = GeminiGateway(pool, routing(), transport)
+        with pytest.raises(GatewayUnavailable) as error:
+            await gateway.chat(chat("private-prompt"))
+        assert "private" not in str(error.value)
+        assert len(transport.calls) == 1
+        if available:
+            lease = pool.acquire()
+            pool.release(lease, "ok")
+        else:
+            with pytest.raises(GatewayUnavailable):
+                pool.acquire()
+    run(scenario())
+
+
+def test_gateway_timeout_cancels_transport_releases_lease_and_never_retries():
+    class BlockingTransport:
+        def __init__(self):
+            self.calls = 0
+            self.cancelled = False
+        async def generate(self, **kwargs):
+            self.calls += 1
+            try:
+                await asyncio.Event().wait()
+            finally:
+                self.cancelled = True
+    async def scenario():
+        pool = KeyPool(SecretStr("private-key"))
+        transport = BlockingTransport()
+        gateway = GeminiGateway(pool, routing(), transport)
+        with pytest.raises(GatewayUnavailable) as error:
+            await gateway.chat(chat("private-prompt"))
+        assert "private" not in str(error.value)
+        assert transport.calls == 1 and transport.cancelled
+        lease = pool.acquire()
+        pool.release(lease, "ok")
+    run(scenario())
+
+
+def test_gateway_invalid_response_is_redacted_and_never_retried():
+    async def scenario():
+        pool = KeyPool(SecretStr("private-key"))
+        transport = FakeTransport()
+        transport.result = '{"reply":"private-answer","extra":"private"}'
+        gateway = GeminiGateway(pool, routing(), transport)
+        with pytest.raises(GatewayUnavailable) as error:
+            await gateway.chat(chat("private-prompt"))
+        assert "private" not in str(error.value) and len(transport.calls) == 1
+        lease = pool.acquire()
+        pool.release(lease, "ok")
+    run(scenario())
+
+
+def test_sdk_closes_both_clients_after_provider_error_even_when_async_close_fails(monkeypatch):
+    events = []
+    class Models:
+        async def generate_content(self, **kwargs):
+            raise errors.APIError(503, {"error": {"message": "private provider details"}})
+    class Client:
+        def __init__(self, **kwargs):
+            self.aio = SimpleNamespace(models=Models(), aclose=self.aclose)
+        async def aclose(self):
+            events.append("async-close")
+            raise RuntimeError("private close failure")
+        def close(self):
+            events.append("sync-close")
+    monkeypatch.setattr("app.services.gemini_gateway.genai.Client", Client)
+    with pytest.raises(ProviderRejected) as error:
+        run(GoogleTransport().generate(key=SecretStr("private-key"), model="chat-model",
+                                       prompt=build_chat(chat("private-prompt")), routing=routing()))
+    assert error.value.status == 503 and "private" not in str(error.value)
+    assert events == ["async-close", "sync-close"]

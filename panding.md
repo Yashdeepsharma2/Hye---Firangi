@@ -2,7 +2,1181 @@
 
 Pura 100-phase roadmap: [phase.md](phase.md).
 
-## Saara baaki kaam — ek consolidated checklist
+## Numbered pending tasks — main checklist
+
+**Total: 820 individual tasks**: 7 completed aur 813 pending, 100 phases aur 5 shared categories mein. Partial code, mocks, drafts ya plans ko completion mat samjho. Ek task tabhi check/remove karo jab uska implementation aur zaroori verification poora ho; task numbers stable rakho.
+
+**Dependencies:** Real accounts, sensitive data, secrets aur payments tab tak use na karo jab tak relevant security, consent, infrastructure aur release blockers close na hon. Agent endpoints fail-closed hain; billing/activation previews working paid flows nahi hain. Mock, scripted-wire aur host checks live replica, provider ya Android device tests nahi hain.
+
+**Latest known verification:** Pehle ke code par local backend suite **774 passed, 17 skipped, 9 warnings** aur source checks **31 passed** the; neeche ke naye code changes par ye results apply nahi maane jayenge. PR #2 ke dono GitHub Actions jobs start nahi hue: GitHub annotation ke mutabik account ki recent payments fail hui hain **ya** spending limit badhane ki zaroorat hai. Exact billing condition account owner ko verify karni hogi. Actual job logs accessible nahi the aur successful hosted rerun pending hai.
+
+### Phase 01 — Repository
+
+- [ ] **Task 1:** Docker Compose configuration verify karo.
+- [ ] **Task 2:** Local MongoDB startup verify karo.
+- [ ] **Task 3:** Repository scaffold ko deployment environment se compare karo.
+- [ ] **Task 4:** Ignore rules ko release/deployment environment se check karo.
+
+### Phase 02 — Backend foundation
+
+- [ ] **Task 5:** Backend Docker image build karo.
+- [ ] **Task 6:** Backend Docker image run karo.
+- [ ] **Task 7:** Production configuration verify karo.
+- [ ] **Task 8:** Deployment dependency compatibility verify karo.
+- [ ] **Task 9:** Non-root startup verify karo.
+- [ ] **Task 10:** Deployment service health verify karo.
+
+### Phase 03 — MongoDB
+
+- [x] **Task 11:** Hosted disposable replica CI run inspect karo. *GitHub Actions run #52745125633 aur job annotations inspect kiye; job billing/spending-limit condition se start nahi hua.*
+- [ ] **Task 12:** Live collections create karke verify karo.
+- [ ] **Task 13:** Live indexes create karke verify karo.
+- [ ] **Task 14:** Unique indexes test karo.
+- [ ] **Task 15:** MongoDB TTL behavior test karo.
+- [ ] **Task 16:** Startup retry test karo.
+- [ ] **Task 17:** Existing-index conflicts test karo.
+- [ ] **Task 18:** Transaction flows ko replica set par run karo.
+
+### Phase 04 — Security foundations
+
+- [ ] **Task 19:** Live nonce expiry test karo.
+- [ ] **Task 20:** Live nonce single-use concurrency test karo.
+- [ ] **Task 21:** Nonce race aur failover test karo.
+- [ ] **Task 22:** Security configuration verify karo.
+- [ ] **Task 23:** Secret rotation procedure verify karo.
+- [ ] **Task 24:** Sensitive endpoints ki independent security review karao.
+
+### Phase 05 — Brevo mail
+
+- [ ] **Task 25:** Brevo sender aur domain configure karo.
+- [ ] **Task 26:** SPF configure karo.
+- [ ] **Task 27:** DKIM configure karo.
+- [ ] **Task 28:** Real inbox delivery test karo.
+- [ ] **Task 29:** Bounce aur rejection behavior test karo.
+- [ ] **Task 30:** Mail retry aur uncertain delivery behavior verify karo.
+- [ ] **Task 31:** Durable mail outbox implement karo.
+- [ ] **Task 32:** Mail recovery procedure implement/test karo.
+
+### Phase 06 — Initial seed
+
+- [ ] **Task 33:** Isolated database mein owner seed test karo.
+- [ ] **Task 34:** Isolated database mein settings seed test karo.
+- [ ] **Task 35:** Isolated database mein release seed test karo.
+- [ ] **Task 36:** Seed rerun aur idempotency test karo.
+- [ ] **Task 37:** Partial seed failure recovery test karo.
+- [ ] **Task 38:** Seed conflict recovery test karo.
+- [ ] **Task 39:** Safe owner bootstrap procedure banao.
+- [ ] **Task 40:** Owner credential rotation procedure banao.
+
+### Phase 07 — Plan seed
+
+- [ ] **Task 41:** Live database mein inactive plan records verify karo.
+- [ ] **Task 42:** Plan reseed par existing values preserve hona verify karo.
+- [ ] **Task 43:** Real plan prices decide karo.
+- [ ] **Task 44:** Plan limits decide karo.
+- [ ] **Task 45:** Plan activation policy decide aur implement karo.
+- [ ] **Task 46:** Owner access policy decide aur implement karo.
+
+### Phase 08 — Storage models
+
+- [ ] **Task 47:** Storage models ka live BSON roundtrip test karo.
+- [ ] **Task 48:** Model indexes live verify karo.
+- [ ] **Task 49:** Sensitive-field handling test karo.
+- [ ] **Task 50:** Future repositories aur routes ke saath model validation test karo.
+
+### Phase 09 — Rate limiting
+
+- [ ] **Task 51:** Live concurrent MongoDB rate-limit pipeline test karo.
+- [ ] **Task 52:** Rate limiter failover test karo.
+- [ ] **Task 53:** Trusted proxy aur client IP behavior test karo.
+- [ ] **Task 54:** Har future endpoint ke liye rate-limit coverage decide karo.
+- [ ] **Task 55:** Provider-wide send budget implement karo.
+- [ ] **Task 56:** Edge abuse controls implement karo.
+- [ ] **Task 57:** Relevant endpoint cooldowns cover karo.
+
+### Phase 10 — Errors/health
+
+- [ ] **Task 58:** Live health reads aur read failures test karo.
+- [ ] **Task 59:** Maintenance policy enforcement verify karo.
+- [ ] **Task 60:** Proxy logs ki privacy review karo.
+- [ ] **Task 61:** Hosting logs aur redaction review karo.
+- [ ] **Task 62:** Monitoring implement aur verify karo.
+- [ ] **Task 63:** Alerting implement aur verify karo.
+- [ ] **Task 64:** Production error handling verify karo.
+- [ ] **Task 65:** Proxy par no-store behavior verify karo.
+
+### Phase 11 — Signup
+
+- [ ] **Task 66:** Isolated database par signup test karo.
+- [ ] **Task 67:** Brevo ke saath signup flow test karo.
+- [ ] **Task 68:** Duplicate signup behavior test karo.
+- [ ] **Task 69:** Account enumeration aur timing test karo.
+- [ ] **Task 70:** Signup abuse controls test karo.
+- [ ] **Task 71:** Unverified-account cleanup test karo.
+- [ ] **Task 72:** Lost email recovery test karo.
+- [ ] **Task 73:** Delayed email recovery test karo.
+- [ ] **Task 74:** Reliable signup mail delivery implement karo.
+
+### Phase 12 — Signup verification
+
+- [ ] **Task 75:** Replica set par OTP consume transaction verify karo.
+- [ ] **Task 76:** Replica set par email verification transaction verify karo.
+- [ ] **Task 77:** Replica set par first-session creation verify karo.
+- [ ] **Task 78:** OTP TTL race test karo.
+- [ ] **Task 79:** Verification failover test karo.
+- [ ] **Task 80:** Duplicate confirmation test karo.
+- [ ] **Task 81:** Lost verification response recovery test karo.
+
+### Phase 13 — OTP resend
+
+- [ ] **Task 82:** Live BSON aur legacy signup records ki compatibility verify karo.
+- [ ] **Task 83:** Concurrent resend aur verification test karo.
+- [ ] **Task 84:** Resend cooldown live test karo.
+- [ ] **Task 85:** Shared resend limits live test karo.
+- [ ] **Task 86:** OTP generation invalidation test karo.
+- [ ] **Task 87:** Provider-wide resend abuse controls test karo.
+- [ ] **Task 88:** Real inbox OTP delivery test karo.
+- [ ] **Task 89:** Resend delivery recovery test karo.
+
+### Phase 14 — Login lock
+
+- [ ] **Task 90:** Live atomic one-session issuance test karo.
+- [ ] **Task 91:** Simultaneous login races test karo.
+- [ ] **Task 92:** Session expiry boundary test karo.
+- [ ] **Task 93:** Session idle boundary test karo.
+- [ ] **Task 94:** Login conflict UX complete aur test karo.
+- [ ] **Task 95:** Login failover test karo.
+- [ ] **Task 96:** Login recovery test karo.
+
+### Phase 15 — Session transfer
+
+- [ ] **Task 97:** Replica set par password aur email OTP transfer flow test karo.
+- [ ] **Task 98:** Transfer ke baad stale token rejection test karo.
+- [ ] **Task 99:** Transfer ke baad old token rejection test karo.
+- [ ] **Task 100:** Transfer aur logout race test karo.
+- [ ] **Task 101:** Transfer aur password reset race test karo.
+- [ ] **Task 102:** Transfer OTP ki real delivery test karo.
+- [ ] **Task 103:** Lost transfer response recovery test karo.
+
+### Phase 16 — Active-session guard
+
+- [ ] **Task 104:** Real replica par user session guard verify karo.
+- [ ] **Task 105:** Real replica par owner session guard verify karo.
+- [ ] **Task 106:** Har future protected route par appropriate guard lagao.
+- [ ] **Task 107:** Sensitive writes mein current session atomically check karo.
+- [ ] **Task 108:** Sensitive writes mein session version atomically check karo.
+- [ ] **Task 109:** Sensitive writes mein account state atomically check karo.
+- [ ] **Task 110:** In-flight work ke session rechecks design karo.
+- [ ] **Task 111:** Streams ke session rechecks design karo.
+- [ ] **Task 112:** Pre-auth edge limits design karo.
+
+### Phase 17 — Logout
+
+- [ ] **Task 113:** Live logout aur transfer races test karo.
+- [ ] **Task 114:** Live logout aur cleanup races test karo.
+- [ ] **Task 115:** Logout ke baad stale token rejection test karo.
+- [ ] **Task 116:** Offline local sign-out UX complete karo.
+- [ ] **Task 117:** Uncertain server revocation recovery UX complete karo.
+- [ ] **Task 118:** Owner logout replica race aur failover test karo.
+- [ ] **Task 119:** Role-specific Android logout device par test karo.
+
+### Phase 18 — Password reset
+
+- [ ] **Task 120:** Replica set par password reset aur login concurrency test karo.
+- [ ] **Task 121:** Password reset aur transfer concurrency test karo.
+- [ ] **Task 122:** Reset replay prevention test karo.
+- [ ] **Task 123:** Reset ke baad session revocation test karo.
+- [ ] **Task 124:** Reset OTP TTL behavior test karo.
+- [ ] **Task 125:** Reset failover test karo.
+- [ ] **Task 126:** Reset rate limiting verify karo.
+- [ ] **Task 127:** Reset mail delivery test karo.
+- [ ] **Task 128:** Password reset ki security review karao.
+
+### Phase 19 — Owner login
+
+- [ ] **Task 129:** Fresh owner authentication live test karo.
+- [ ] **Task 130:** Optional owner email 2FA live test karo.
+- [ ] **Task 131:** Owner mail delivery verify karo.
+- [ ] **Task 132:** Owner lockout aur recovery test karo.
+- [ ] **Task 133:** Owner credential change procedure banao.
+- [ ] **Task 134:** Owner 2FA change procedure banao.
+- [ ] **Task 135:** Experimental owner logout live verify karo.
+
+### Phase 20 — Cleanup/owner guard
+
+- [ ] **Task 136:** Idle session expiry live test karo.
+- [ ] **Task 137:** Cleanup aur touch race test karo.
+- [ ] **Task 138:** Cleanup aur login race test karo.
+- [ ] **Task 139:** Multiple cleanup workers test karo.
+- [ ] **Task 140:** Cleanup indexes aur sharding assumptions verify karo.
+- [ ] **Task 141:** Owner/user role isolation test karo.
+- [ ] **Task 142:** Cleanup load aur failover test karo.
+- [ ] **Task 143:** Owner business routes implement karo.
+- [ ] **Task 144:** Owner mutations mein atomic authorization implement karo.
+
+### Phase 21 — Android build
+
+- [ ] **Task 145:** Official JDK 17 environment configure karo.
+- [ ] **Task 146:** Official Android SDK configure karo.
+- [ ] **Task 147:** Official Android NDK configure karo.
+- [ ] **Task 148:** CMake aur Gradle dependencies configure karo.
+- [ ] **Task 149:** Android development build chalao.
+- [ ] **Task 150:** Android production build chalao.
+- [ ] **Task 151:** Official Android unit tests chalao.
+- [ ] **Task 152:** Emulator/device instrumentation tests chalao.
+
+### Phase 22 — Release configuration
+
+- [ ] **Task 153:** Merged Android manifest verify karo.
+- [ ] **Task 154:** Release branding verify karo.
+- [ ] **Task 155:** Release translations verify karo.
+- [ ] **Task 156:** Android backup aur restore verify karo.
+- [ ] **Task 157:** R8 shrinking verify karo.
+- [ ] **Task 158:** Resource shrinking verify karo.
+- [ ] **Task 159:** Release signing verify karo.
+- [ ] **Task 160:** Final APK ka device behavior verify karo.
+
+### Phase 23 — Secure storage
+
+- [ ] **Task 161:** Android Keystore ko real device par test karo.
+- [ ] **Task 162:** Encrypted preferences ko device par test karo.
+- [ ] **Task 163:** Key invalidation recovery test karo.
+- [ ] **Task 164:** Process death ke baad storage behavior test karo.
+- [ ] **Task 165:** Secure storage backup aur restore test karo.
+- [ ] **Task 166:** Storage upgrade aur migration test karo.
+- [ ] **Task 167:** Storage failure recovery test karo.
+
+### Phase 24 — TLS/pinning
+
+- [ ] **Task 168:** Real HTTPS origin independently verify karo.
+- [ ] **Task 169:** Primary SPKI pin independently verify karo.
+- [ ] **Task 170:** Backup SPKI pin independently verify karo.
+- [ ] **Task 171:** Wrong host aur wrong pin device par test karo.
+- [ ] **Task 172:** Proxy aur redirect behavior test karo.
+- [ ] **Task 173:** TLS outage recovery test karo.
+- [ ] **Task 174:** Pin rotation test karo.
+- [ ] **Task 175:** Emergency pin recovery test karo.
+
+### Phase 25 — Native scaffold
+
+- [ ] **Task 176:** NDK aur CMake build verify karo.
+- [ ] **Task 177:** Supported ABIs verify karo.
+- [ ] **Task 178:** JNI loading test karo.
+- [ ] **Task 179:** Native code ki R8 packaging test karo.
+- [ ] **Task 180:** Native behavior emulator par test karo.
+- [ ] **Task 181:** Native behavior real device par test karo.
+
+### Phase 26 — Native integrity signals
+
+- [ ] **Task 182:** Native integrity signals ki real-device availability verify karo.
+- [ ] **Task 183:** Native integrity false positives review karo.
+- [ ] **Task 184:** Native integrity false negatives review karo.
+- [ ] **Task 185:** Client heuristics aur trusted attestation ke beech boundary document karo.
+
+### Phase 27 — Local integrity guard
+
+- [ ] **Task 186:** Controlled release signer metadata verify karo.
+- [ ] **Task 187:** Controlled DEX metadata verify karo.
+- [ ] **Task 188:** Split APK policy decide aur test karo.
+- [ ] **Task 189:** Release build integrity guard verify karo.
+- [ ] **Task 190:** Device par lockout behavior test karo.
+- [ ] **Task 191:** Independent trustworthy attestation design karo.
+- [ ] **Task 192:** Server-side authorization policy design karo.
+
+### Phase 28 — Backend integrity metadata
+
+- [ ] **Task 193:** Android integrity reporting integration complete karo.
+- [ ] **Task 194:** Actual signed release metadata verify karo.
+- [ ] **Task 195:** Integrity nonce races live test karo.
+- [ ] **Task 196:** Integrity failover live test karo.
+- [ ] **Task 197:** Independent attestation policy verify karo.
+- [ ] **Task 198:** Ensure self-reported metadata alone se access grant na ho.
+
+### Phase 29 — Tamper response
+
+- [ ] **Task 199:** Tamper-event TTL aur indexes live verify karo.
+- [ ] **Task 200:** Spoofed-report abuse controls review karo.
+- [ ] **Task 201:** Tamper-event privacy aur retention review karo.
+- [ ] **Task 202:** Tamper-report throttling live test karo.
+- [ ] **Task 203:** Brevo owner alert live verify karo.
+
+### Phase 30 — Invalid-app screen
+
+- [ ] **Task 204:** Official app URL verify karo.
+- [ ] **Task 205:** Signed release se invalid-app recovery test karo.
+- [ ] **Task 206:** Invalid-app screen accessibility test karo.
+- [ ] **Task 207:** Process restart ke baad recovery test karo.
+- [ ] **Task 208:** OEM aur device UX verify karo.
+
+### Phase 31 — App shell/auth UI
+
+- [ ] **Task 209:** Profile editing ke liye durable monotonic revision design karo.
+- [ ] **Task 210:** Profile update CAS aur ABA protection implement karo.
+- [ ] **Task 211:** Ambiguous completion aur retry policy design karo.
+- [ ] **Task 212:** Profile update strict collation review karo.
+- [ ] **Task 213:** Supported driver timeout semantics verify karo.
+- [ ] **Task 214:** Profile editing migration aur design review karao.
+- [ ] **Task 215:** Profile edit concurrency aur failover replica par test karo.
+- [ ] **Task 216:** Live authentication aur database integration verify karo.
+- [ ] **Task 217:** Android profile lifecycle aur privacy test karo.
+- [ ] **Task 218:** Android role isolation aur accessibility test karo.
+- [ ] **Task 219:** Full navigation aur back-stack complete/test karo.
+- [ ] **Task 220:** App localization complete/test karo.
+- [ ] **Task 221:** TLS/auth/mail end-to-end test karo.
+- [ ] **Task 222:** Session recovery UX complete/test karo.
+- [ ] **Task 223:** Process death aur rotation behavior test karo.
+
+### Phase 32 — Session interceptor
+
+- [ ] **Task 224:** Session interceptor real network par test karo.
+- [ ] **Task 225:** Session revocation response handling test karo.
+- [ ] **Task 226:** Malformed response handling test karo.
+- [ ] **Task 227:** Concurrent interceptor calls test karo.
+- [ ] **Task 228:** Invalid-app reporting integration test karo.
+- [ ] **Task 229:** Interceptor lifecycle behavior test karo.
+- [ ] **Task 230:** Server-side authorization integration verify karo.
+
+### Phase 33 — Permission dashboard
+
+- [ ] **Task 231:** Permission status refresh OS versions par test karo.
+- [ ] **Task 232:** Permission status refresh OEM devices par test karo.
+- [ ] **Task 233:** Individual notification channels verify karo.
+- [ ] **Task 234:** Permission explanations verify karo.
+- [ ] **Task 235:** Permission dashboard accessibility verify karo.
+- [ ] **Task 236:** Settings se return behavior test karo.
+
+### Phase 34 — Microphone/notifications
+
+- [ ] **Task 237:** Microphone ke liye explicit consent test karo.
+- [ ] **Task 238:** Permission denial aur permanent denial test karo.
+- [ ] **Task 239:** Android version-specific permission behavior test karo.
+- [ ] **Task 240:** Notification permission behavior test karo.
+- [ ] **Task 241:** Foreground service microphone requirements device par verify karo.
+
+### Phase 35 — Overlay permission
+
+- [ ] **Task 242:** Overlay permission grant test karo.
+- [ ] **Task 243:** Overlay permission denial test karo.
+- [ ] **Task 244:** Overlay permission revoke test karo.
+- [ ] **Task 245:** Overlay Settings fallback test karo.
+- [ ] **Task 246:** Activity resume par overlay state refresh test karo.
+- [ ] **Task 247:** Overlay OEM behavior verify karo.
+- [ ] **Task 248:** Overlay security aur accessibility effects review karo.
+
+### Phase 36 — Accessibility
+
+- [ ] **Task 249:** Accessibility service binding test karo.
+- [ ] **Task 250:** Accessibility disclosure test karo.
+- [ ] **Task 251:** Real window retrieval ke liye scoped consent design karo.
+- [ ] **Task 252:** Accessibility privacy aur platform policy review karao.
+- [ ] **Task 253:** Independent accessibility security review karao.
+- [ ] **Task 254:** Independent accessibility device review karao.
+- [ ] **Task 255:** Reviews ke baad hi window retrieval implement/enable karo.
+- [ ] **Task 256:** Reviews ke baad hi accessibility actions implement/enable karo.
+
+### Phase 37 — Notification listener
+
+- [ ] **Task 257:** One-time OTP listener real device par test karo.
+- [ ] **Task 258:** Notification listener lifecycle test karo.
+- [ ] **Task 259:** Notification listener revocation test karo.
+- [ ] **Task 260:** Package aur sender identity ambiguity review karo.
+- [ ] **Task 261:** OTP sensitive-memory privacy review karo.
+- [ ] **Task 262:** Automatic agent OTP access aur submit ke liye safety design karo.
+
+### Phase 38 — Screen projection
+
+- [ ] **Task 263:** Android 14 projection consent test karo.
+- [ ] **Task 264:** Android 15 projection consent test karo.
+- [ ] **Task 265:** Projection foreground lifecycle test karo.
+- [ ] **Task 266:** Projection resize behavior test karo.
+- [ ] **Task 267:** Projection pause aur stop test karo.
+- [ ] **Task 268:** Projection teardown test karo.
+- [ ] **Task 269:** Projection aur overlay interaction device par test karo.
+- [ ] **Task 270:** Future frame capture ke liye privacy design karo.
+- [ ] **Task 271:** Future capture ke liye secure-window design karo.
+
+### Phase 39 — Foreground/OEM
+
+- [ ] **Task 272:** Foreground-service restrictions verify karo.
+- [ ] **Task 273:** Foreground notification channels verify karo.
+- [ ] **Task 274:** Background aur process-kill behavior test karo.
+- [ ] **Task 275:** Optional battery settings behavior test karo.
+- [ ] **Task 276:** Vendor-specific foreground behavior test karo.
+
+### Phase 40 — Optional permissions
+
+- [ ] **Task 277:** Future optional permissions ke contextual requests design karo.
+- [ ] **Task 278:** Contacts aur calls ke least-privilege permissions review karo.
+- [ ] **Task 279:** Camera aur media permissions review karo.
+- [ ] **Task 280:** Calendar aur SMS fallback permissions review karo.
+- [ ] **Task 281:** Permission denial fallback implement karo.
+- [ ] **Task 282:** Optional permission revocation handling implement karo.
+- [ ] **Task 283:** Optional features ki platform-policy review karao.
+
+### Phase 41 — Overlay service
+
+- [ ] **Task 284:** Overlay WindowManager lifecycle device par test karo.
+- [ ] **Task 285:** Overlay Compose lifecycle device par test karo.
+- [ ] **Task 286:** Overlay close aur timeout test karo.
+- [ ] **Task 287:** Overlay rotation test karo.
+- [ ] **Task 288:** Overlay permission revoke test karo.
+- [ ] **Task 289:** Task removal ke baad overlay behavior test karo.
+- [ ] **Task 290:** Overlay background reliability test karo.
+
+### Phase 42 — Edge handle
+
+- [ ] **Task 291:** Edge handle touch target test karo.
+- [ ] **Task 292:** Edge handle accessibility target test karo.
+- [ ] **Task 293:** Edge handle drag aur snap test karo.
+- [ ] **Task 294:** Edge handle gestures aur OEM behavior test karo.
+- [ ] **Task 295:** Edge handle ko real wake/task state se connect karo.
+
+### Phase 43 — Edge tuck
+
+- [ ] **Task 296:** Edge tuck insets verify karo.
+- [ ] **Task 297:** Edge tuck foldables par verify karo.
+- [ ] **Task 298:** Gesture conflicts test karo.
+- [ ] **Task 299:** Portrait aur landscape position persistence test karo.
+- [ ] **Task 300:** Rotation aur device accessibility test karo.
+
+### Phase 44 — Glow border
+
+- [ ] **Task 301:** Glow border ko real voice state se integrate karo.
+- [ ] **Task 302:** Glow touch-through aur obscuring behavior test karo.
+- [ ] **Task 303:** Glow compositor aur capture safety verify karo.
+- [ ] **Task 304:** Glow border OEM devices par test karo.
+
+### Phase 45 — Avatar states
+
+- [ ] **Task 305:** Avatar ko real voice states se connect karo.
+- [ ] **Task 306:** Avatar ko task states se connect karo.
+- [ ] **Task 307:** Avatar ko OTP state se connect karo.
+- [ ] **Task 308:** Avatar ko confirmation state se connect karo.
+- [ ] **Task 309:** Avatar accessibility aur localization test karo.
+- [ ] **Task 310:** Avatar real-device rendering test karo.
+
+### Phase 46 — Status pill
+
+- [ ] **Task 311:** Status pill ko real status feed se connect karo.
+- [ ] **Task 312:** Hindi status translations verify karo.
+- [ ] **Task 313:** English status translations verify karo.
+- [ ] **Task 314:** Hinglish status translations verify karo.
+- [ ] **Task 315:** TalkBack aur live-region behavior test karo.
+- [ ] **Task 316:** Status pill device UX verify karo.
+
+### Phase 47 — Quick chat
+
+- [ ] **Task 317:** Quick chat transcript transport implement karo.
+- [ ] **Task 318:** Quick chat reply transport implement karo.
+- [ ] **Task 319:** Quick chat recognition state integrate karo.
+- [ ] **Task 320:** Quick chat assistant state integrate karo.
+- [ ] **Task 321:** Quick chat privacy aur stop behavior verify karo.
+- [ ] **Task 322:** Quick chat UI real device par test karo.
+
+### Phase 48 — Capture/action safety
+
+- [ ] **Task 323:** Protected actions ko overlay safety se integrate karo.
+- [ ] **Task 324:** Screenshot flow ko overlay safety se integrate karo.
+- [ ] **Task 325:** Overlay hide barrier real device par verify karo.
+- [ ] **Task 326:** Secure-window aur occlusion behavior review karo.
+- [ ] **Task 327:** Compositor aur touch behavior independent device review se verify karo.
+
+### Phase 49 — Sounds/haptics
+
+- [ ] **Task 328:** Task events ko feedback se connect karo.
+- [ ] **Task 329:** Wake events ko feedback se connect karo.
+- [ ] **Task 330:** Sound aur haptic opt-in settings implement karo.
+- [ ] **Task 331:** DND aur ringer behavior test karo.
+- [ ] **Task 332:** Volume behavior test karo.
+- [ ] **Task 333:** Feedback accessibility real device par test karo.
+
+### Phase 50 — Emergency stop
+
+- [ ] **Task 334:** Wake jobs ko cancellation registry se integrate karo.
+- [ ] **Task 335:** Voice jobs ko cancellation registry se integrate karo. *Code progress: Calculator-answer speech aur one-shot recognition ke liye cooperative stop hooks source mein hain; general voice jobs aur real-device reliability pending hai.*
+- [ ] **Task 336:** Automation jobs ko cancellation registry se integrate karo.
+- [ ] **Task 337:** Network jobs ko cancellation registry se integrate karo.
+- [ ] **Task 338:** Emergency-stop races test karo. *Code progress: Calculator speech aur recognition ke fake race/stop test sources add hue; ye run nahi hue aur Android races pending hain.*
+- [ ] **Task 339:** In-flight actions ke stop behavior verify karo.
+- [ ] **Task 340:** User-visible stop reliability verify karo.
+- [ ] **Task 341:** Shake shortcut ke OS restrictions review karo.
+- [ ] **Task 342:** Global shortcut ke OS restrictions review karo.
+- [ ] **Task 343:** Supported shortcut behavior implement aur test karo.
+
+### Phase 51 — Wake service
+
+- [ ] **Task 344:** Continuous opt-in wake service design karo.
+- [ ] **Task 345:** Continuous wake service implement karo.
+- [ ] **Task 346:** Microphone foreground lifecycle validate karo.
+- [ ] **Task 347:** Wake microphone permission aur privacy validate karo.
+- [ ] **Task 348:** Wake interruptions validate karo.
+- [ ] **Task 349:** Wake battery use aur device behavior test karo.
+
+### Phase 52 — Wake model
+
+- [ ] **Task 350:** Hey/Hye/Hi/Hai/Aye Firangi coverage ke liye offline keyword model choose ya train karo.
+- [ ] **Task 351:** Keyword model ko app mein integrate karo.
+- [ ] **Task 352:** Wake library license review karo.
+- [ ] **Task 353:** Wake model aur training-data licenses review karo.
+- [ ] **Task 354:** Wake accuracy test karo.
+- [ ] **Task 355:** False-wake rate test karo.
+- [ ] **Task 356:** Wake resource use device par test karo.
+
+### Phase 53 — Wake settings
+
+- [ ] **Task 357:** Sensitivity ko real detector se connect karo.
+- [ ] **Task 358:** Wake variants ko real detector se connect karo.
+- [ ] **Task 359:** Debounce ko real detector se connect karo.
+- [ ] **Task 360:** Cooldown ko real detector se connect karo.
+- [ ] **Task 361:** Wake preference migration verify karo.
+- [ ] **Task 362:** Wake user controls aur device settings behavior test karo.
+
+### Phase 54 — Audio interruption
+
+- [ ] **Task 363:** Phone calls ke dauran microphone interruption handle karo.
+- [ ] **Task 364:** Other recordings ke dauran interruption handle karo.
+- [ ] **Task 365:** Microphone mute behavior handle karo.
+- [ ] **Task 366:** Audio focus policy implement karo.
+- [ ] **Task 367:** Background restriction behavior implement karo.
+- [ ] **Task 368:** Pause/resume policy implement karo.
+- [ ] **Task 369:** Audio interruption policy OEM devices par test karo.
+
+### Phase 55 — VAD
+
+- [ ] **Task 370:** Real VAD choose karo.
+- [ ] **Task 371:** Speech endpointing choose karo.
+- [ ] **Task 372:** VAD integrate karo.
+- [ ] **Task 373:** VAD calibrate karo.
+- [ ] **Task 374:** Noisy real-audio tests chalao.
+- [ ] **Task 375:** Quiet real-audio tests chalao.
+
+### Phase 56 — Recognition
+
+- [ ] **Task 376:** Hindi speech recognition models verify karo.
+- [ ] **Task 377:** English speech recognition models verify karo.
+- [ ] **Task 378:** Hinglish speech recognition models verify karo.
+- [ ] **Task 379:** On-device recognition availability verify karo.
+- [ ] **Task 380:** Recognition provider data aur network privacy review karo.
+- [ ] **Task 381:** Recognition accuracy evaluate karo.
+- [ ] **Task 382:** Recognition timeout aur cancellation test karo. *Code progress: Recognition fake checks mein invalid aur late results ke cases source mein update hue; tests run nahi hue aur real provider behavior pending hai.*
+- [ ] **Task 383:** Transcript-to-command safety validate karo. *Code progress: Recognition transcript ke liye manual review bridge aur invalid/control text rejection ka source add hua; recognizer accuracy, device behavior aur independent safety validation pending hai.*
+- [ ] **Task 384:** Optional backend recognition fallback decide aur safely implement karo.
+
+### Phase 57 — TTS
+
+- [ ] **Task 385:** General response TTS playback complete karo. *Code progress: Calculator answer ke liye opt-in TTS source add hua; general assistant responses aur device tests abhi pending hain.*
+- [ ] **Task 386:** Hindi voice selection implement/test karo. *Code progress: Calculator speech source Hindi voice request karta hai; actual voice availability aur tests pending hain.*
+- [ ] **Task 387:** English voice selection implement/test karo. *Code progress: Calculator speech source English voice request karta hai; actual voice availability aur tests pending hain.*
+- [ ] **Task 388:** Indian number formatting verify karo.
+- [ ] **Task 389:** Rupee formatting verify karo.
+- [ ] **Task 390:** Math speech formatting verify karo. *Code progress: Calculator-shaped answer ke liye bounded speech-text source add hua; pronunciation aur math formatting verification pending hai.*
+- [ ] **Task 391:** TTS provider privacy aur offline behavior verify karo.
+- [ ] **Task 392:** TTS real device par test karo.
+
+### Phase 58 — Barge-in
+
+- [ ] **Task 393:** Spoken Stop interruption implement karo.
+- [ ] **Task 394:** Spoken Ruko interruption implement karo.
+- [ ] **Task 395:** Wake-word barge-in implement karo.
+- [ ] **Task 396:** Barge-in audio-focus handoff implement karo.
+- [ ] **Task 397:** Reliable playback stop test karo.
+- [ ] **Task 398:** Safe microphone reopen test karo.
+
+### Phase 59 — Wake bridge
+
+- [ ] **Task 399:** Real wake event ko avatar state se connect karo.
+- [ ] **Task 400:** Real wake event ko optional chime se connect karo.
+- [ ] **Task 401:** Real wake event ko recognition se connect karo.
+- [ ] **Task 402:** Real wake event ko task lifecycle se connect karo.
+- [ ] **Task 403:** False wake triggers test karo.
+- [ ] **Task 404:** Wake consent aur screen-state behavior test karo.
+- [ ] **Task 405:** Wake bridge emergency stop test karo.
+
+### Phase 60 — Offline commands
+
+- [ ] **Task 406:** Voice-driven safe commands implement karo. *Code progress: One-shot transcript ko user tap se exact command review mein bhejne ka source add hua; action ke liye alag confirmation hai. Wake/continuous voice aur device testing pending hai.*
+- [ ] **Task 407:** Supported flashlight command implement/test karo.
+- [ ] **Task 408:** Supported app command implement/test karo.
+- [ ] **Task 409:** Supported timer command implement/test karo. *Code progress: Hindi numeral timer parsing ka source add kiya; host/fake aur real clock-app verification baaki hai.*
+- [ ] **Task 410:** Supported settings command implement/test karo. *Code progress: Accessibility, notification, location, airplane-mode aur device settings ke exact intent aliases hain; manual recognition-review bridge source add hua hai, par full voice integration aur device verification baaki hain.*
+- [ ] **Task 411:** Command-specific explicit confirmation verify karo. *Code progress: Recognized phrase par separate visible confirmation aur stop-epoch source checks hain; Android/device confirmation verification pending hai.*
+- [ ] **Task 412:** Command permission fallback implement/test karo.
+- [ ] **Task 413:** Command localization complete karo. *Code progress: Kuch Hindi typed settings aur 1–60 minute timer aliases add kiye; complete localization aur independent review baaki hai.*
+- [ ] **Task 414:** Timer OS aur clock-app behavior real device par verify karo.
+
+### Phase 61 — Gemini gateway
+
+- [ ] **Task 415:** Gemini model availability verify karo.
+- [ ] **Task 416:** Gemini API behavior verify karo.
+- [ ] **Task 417:** Server credentials securely configure karo.
+- [ ] **Task 418:** Provider privacy terms verify karo.
+- [ ] **Task 419:** Restricted live staging calls test karo.
+- [ ] **Task 420:** Provider timeouts aur errors test karo.
+- [ ] **Task 421:** Provider budget verify karo.
+
+### Phase 62 — API key pool
+
+- [ ] **Task 422:** API key pool cross-worker coordination design karo.
+- [ ] **Task 423:** API key pool distributed coordination test karo.
+- [ ] **Task 424:** Durable provider cooldown implement/test karo.
+- [ ] **Task 425:** Provider-project quotas handle karo.
+- [ ] **Task 426:** Key rotation aur recovery design/test karo.
+- [ ] **Task 427:** Key pool concurrency aur failover test karo.
+
+### Phase 63 — Prompts
+
+- [ ] **Task 428:** Prompt language aur identity evaluate karo.
+- [ ] **Task 429:** Untrusted input separation evaluate karo. *Code progress: Disconnected agent request/response models mein Unicode/control boundary add hui; untrusted-data separation ki full security review pending hai.*
+- [ ] **Task 430:** Prompt task context evaluate karo.
+- [ ] **Task 431:** Prompt-injection controls evaluate karo. *Code progress: Bidi/control rejection source add hua; ye prompt-injection prevention ya independent evaluation nahi hai.*
+- [ ] **Task 432:** Prompt sensitive-data controls evaluate karo. *Code progress: Text boundary source add hui; sensitive-data redaction/provider privacy review abhi pending hai.*
+- [ ] **Task 433:** Prompt output ko authorization se independent rakho.
+
+### Phase 64 — Action schema
+
+- [ ] **Task 434:** Action proposal server validation integrate karo.
+- [ ] **Task 435:** Action proposal client validation integrate karo.
+- [ ] **Task 436:** Action allowlists integrate karo.
+- [ ] **Task 437:** Action grounding integrate karo.
+- [ ] **Task 438:** Action authorization integrate karo.
+- [ ] **Task 439:** Action freshness checks integrate karo.
+- [ ] **Task 440:** Action-specific explicit confirmations integrate karo.
+
+### Phase 65 — Agent endpoints
+
+- [ ] **Task 441:** Agent endpoint ke liye trusted session enforcement complete/test karo.
+- [ ] **Task 442:** Agent processing consent design aur verify karo.
+- [ ] **Task 443:** Independent agent security policy implement/test karo.
+- [ ] **Task 444:** Atomic agent quota reservation implement/test karo.
+- [ ] **Task 445:** Agent cost reservation aur reconciliation implement/test karo.
+- [ ] **Task 446:** Agent input validation implement/test karo. *Code progress: Disconnected input model mein control/bidi/invalid Unicode checks add hue; active endpoint integration aur complete validation tests pending hain.*
+- [ ] **Task 447:** Safe agent execution implement/test karo.
+- [ ] **Task 448:** Sab prerequisites verify hone tak agent endpoints fail-closed rakho.
+
+### Phase 66 — Context
+
+- [ ] **Task 449:** Context ko real consent lifecycle se integrate karo.
+- [ ] **Task 450:** Context ko verified session lifecycle se integrate karo.
+- [ ] **Task 451:** Logout par context cleanup integrate karo.
+- [ ] **Task 452:** Session revocation par context cleanup integrate karo.
+- [ ] **Task 453:** Emergency stop par context cleanup integrate karo.
+- [ ] **Task 454:** Cross-worker context boundaries design/test karo.
+- [ ] **Task 455:** Context retention aur privacy review karo.
+- [ ] **Task 456:** Context ko prompts se safely integrate karo.
+- [ ] **Task 457:** Durable history policy decide aur implement/test karo.
+
+### Phase 67 — Images
+
+- [ ] **Task 458:** User-consented screen capture implement/test karo.
+- [ ] **Task 459:** Image upload safely integrate karo.
+- [ ] **Task 460:** Image plan limits server par enforce karo.
+- [ ] **Task 461:** Secure crop implement/test karo.
+- [ ] **Task 462:** Sensitive image redaction implement/test karo.
+- [ ] **Task 463:** Android bitmap aur JPEG codec test karo.
+- [ ] **Task 464:** Native image memory behavior test karo.
+- [ ] **Task 465:** Image pipeline real devices par test karo.
+
+### Phase 68 — Math/study
+
+- [ ] **Task 466:** Calculator Android build verify karo.
+- [ ] **Task 467:** Calculator real device par test karo.
+- [ ] **Task 468:** Calculator session aur privacy behavior verify karo. *Code progress: Calculator source mein bounded speech-result aur polite status announcement add hue; session, privacy aur device verification pending hai.*
+- [ ] **Task 469:** Calculator ko agent se safely integrate karo.
+- [ ] **Task 470:** Calculator ko TTS se safely integrate karo. *Code progress: Manual calculator answer ke liye explicit confirmation ke saath system TTS source add hua; build, device, consent aur provider verification pending hai.*
+- [ ] **Task 471:** Supported calculator operations independently validate karo.
+- [ ] **Task 472:** Hindi explanations independently validate karo. *Code progress: Arithmetic, linear, percentage, GST aur EMI explanation strings ke Hindi source changes likhe; independent validation baaki hai.*
+- [ ] **Task 473:** English explanations independently validate karo. *Code progress: Arithmetic, linear, percentage, GST aur EMI explanation strings ke English source changes likhe; independent validation baaki hai.*
+- [ ] **Task 474:** Unsupported aur general-question handling test karo.
+- [ ] **Task 475:** GST accuracy aur disclaimer independently review karo. *Code progress: GST method aur rounding explanations add ki hain; financial/tax accuracy aur disclaimer review baaki hai.*
+- [ ] **Task 476:** EMI accuracy aur disclaimer independently review karo. *Code progress: EMI term aur assumptions explanations add ki hain; financial accuracy aur disclaimer review baaki hai.*
+
+### Phase 69 — Recovery
+
+- [ ] **Task 477:** Recovery se pehle fresh screen observation integrate karo.
+- [ ] **Task 478:** Safe user handoff implement/test karo.
+- [ ] **Task 479:** Bounded retries design aur test karo.
+- [ ] **Task 480:** Recovery ko real task state se integrate karo.
+- [ ] **Task 481:** Recovery ko emergency stop se integrate karo.
+
+### Phase 70 — Usage/cost
+
+- [ ] **Task 482:** Actual provider usage capture karo.
+- [ ] **Task 483:** Unknown provider usage handling implement/test karo.
+- [ ] **Task 484:** Pricing version aur currency policy verify karo.
+- [ ] **Task 485:** Usage writes live MongoDB par test karo.
+- [ ] **Task 486:** Usage TTL live test karo.
+- [ ] **Task 487:** Usage failover live test karo.
+- [ ] **Task 488:** Usage event idempotency test karo.
+- [ ] **Task 489:** Provider cost reconciliation implement/test karo.
+
+### Phase 71 — UI tree
+
+- [ ] **Task 490:** Accessibility tree ki bounded collection implement karo.
+- [ ] **Task 491:** Sensitive labels suppress karne ka mechanism implement/test karo.
+- [ ] **Task 492:** App aur window scope enforce karo.
+- [ ] **Task 493:** Tree collection privacy aur consent integrate karo.
+- [ ] **Task 494:** Stale nodes handle karo.
+- [ ] **Task 495:** Accessibility traversal real Android device par test karo.
+
+### Phase 72 — Grounding
+
+- [ ] **Task 496:** Accessibility aur vision coordinates reconcile karo.
+- [ ] **Task 497:** Window insets handle karo.
+- [ ] **Task 498:** Rotation coordinate transforms test karo.
+- [ ] **Task 499:** Occlusion aur ambiguous targets handle karo.
+- [ ] **Task 500:** User intent independently verify karo.
+- [ ] **Task 501:** Target authorization independently verify karo.
+
+### Phase 73 — Action execution
+
+- [ ] **Task 502:** Safe gesture execution implement/test karo.
+- [ ] **Task 503:** Safe scroll execution implement/test karo.
+- [ ] **Task 504:** Safe navigation execution implement/test karo.
+- [ ] **Task 505:** Action settle delays implement/test karo.
+- [ ] **Task 506:** Post-action verification implement/test karo.
+- [ ] **Task 507:** Action-time freshness enforce/test karo.
+- [ ] **Task 508:** Allowed packages enforce/test karo.
+- [ ] **Task 509:** Action race handling test karo.
+- [ ] **Task 510:** Stop aur cancellation safety prove karo.
+- [ ] **Task 511:** Safety proof se pehle executor disabled rakho.
+
+### Phase 74 — Text/apps
+
+- [ ] **Task 512:** Unicode text input safely implement/test karo.
+- [ ] **Task 513:** Policy-safe text fallback implement karo.
+- [ ] **Task 514:** Explicit user-selected app matching implement karo.
+- [ ] **Task 515:** PackageManager visibility verify karo.
+- [ ] **Task 516:** Selected app package verify karo.
+- [ ] **Task 517:** Text/app paths mein no-secret logging test karo.
+
+### Phase 75 — Human verification
+
+- [ ] **Task 518:** CAPTCHA ke liye original app/site par manual user handoff implement/test karo.
+- [ ] **Task 519:** Accessible alternative ka user handoff support karo.
+- [ ] **Task 520:** Human-verification flow mein explicit consent verify karo.
+- [ ] **Task 521:** Human-verification flow mein service rules review karo.
+
+### Phase 76 — OTP task
+
+- [ ] **Task 522:** OTP listener package identity limitations real device par validate karo.
+- [ ] **Task 523:** OTP sender identity limitations real device par validate karo.
+- [ ] **Task 524:** Notification permission scope validate karo.
+- [ ] **Task 525:** OTP code retention aur privacy review karo.
+- [ ] **Task 526:** OTP lifecycle aur expiry device par test karo.
+- [ ] **Task 527:** OTP listener revocation device par test karo.
+- [ ] **Task 528:** OTP task mein user verification validate karo.
+- [ ] **Task 529:** Timed OTP clear aur stale-timer guard device par test karo.
+- [ ] **Task 530:** Agent OTP autofill ke liye separate safety design karo.
+
+### Phase 77 — Recovery/sharing
+
+- [ ] **Task 531:** Browser error handling implement/test karo.
+- [ ] **Task 532:** Form error handling implement/test karo.
+- [ ] **Task 533:** User-controlled download flow implement/test karo.
+- [ ] **Task 534:** User-controlled share flow implement/test karo.
+- [ ] **Task 535:** Shared URI scope test karo.
+- [ ] **Task 536:** Recipient confirmation test karo.
+- [ ] **Task 537:** Shared file privacy aur permissions test karo.
+- [ ] **Task 538:** No-blind-retry behavior test karo.
+
+### Phase 78 — Task state
+
+- [ ] **Task 539:** Observe stage ko real task/session se integrate karo.
+- [ ] **Task 540:** Think stage ko real task/session se integrate karo.
+- [ ] **Task 541:** Act stage ko real task/session se integrate karo.
+- [ ] **Task 542:** Verify stage ko real task/session se integrate karo.
+- [ ] **Task 543:** Task step caps enforce/test karo.
+- [ ] **Task 544:** General loop detection implement/test karo.
+- [ ] **Task 545:** Task status aur error/abort handling implement karo.
+- [ ] **Task 546:** Task lifecycle aur emergency stop integrate/test karo.
+
+### Phase 79 — Risk guard
+
+- [ ] **Task 547:** Payment actions ke liye exact-action user confirmation enforce karo.
+- [ ] **Task 548:** Call actions ke liye recipient-bound confirmation enforce karo.
+- [ ] **Task 549:** Delete actions ke liye exact-action confirmation enforce karo.
+- [ ] **Task 550:** ID aur ambiguous-recipient actions ke liye confirmation enforce karo.
+- [ ] **Task 551:** Confirmation expiry test karo.
+- [ ] **Task 552:** Confirmation replay aur race handling test karo.
+- [ ] **Task 553:** Masked/full ID choice UX test karo.
+- [ ] **Task 554:** PDF password reminder UX test karo.
+
+### Phase 80 — Documents/privacy
+
+- [ ] **Task 555:** Camera math implement/test karo.
+- [ ] **Task 556:** PDF reader implement/test karo.
+- [ ] **Task 557:** PDF translator implement/test karo.
+- [ ] **Task 558:** User-controlled history implement/test karo.
+- [ ] **Task 559:** History retention aur deletion implement/test karo.
+- [ ] **Task 560:** Sensitive-data redaction implement/test karo.
+- [ ] **Task 561:** Document privacy controls implement/test karo.
+
+### Phase 81 — Quotas
+
+- [ ] **Task 562:** Monthly task quota server par enforce karo.
+- [ ] **Task 563:** Model-token quota server par enforce karo.
+- [ ] **Task 564:** Step quota server par enforce karo.
+- [ ] **Task 565:** Trusted owner quota policy implement karo.
+- [ ] **Task 566:** Atomic quota reservations implement/test karo.
+- [ ] **Task 567:** Concurrent quota requests test karo.
+- [ ] **Task 568:** Unknown provider usage handle karo.
+- [ ] **Task 569:** Overrun aur quota reconciliation implement karo.
+- [ ] **Task 570:** Exhausted-plan response implement/test karo.
+
+### Phase 82 — Activation codes
+
+- [ ] **Task 571:** High-entropy activation-code issuance implement karo.
+- [ ] **Task 572:** Activation code ko verified email se bind karo.
+- [ ] **Task 573:** Activation code ko approved order se bind karo.
+- [ ] **Task 574:** Activation code expiry enforce karo.
+- [ ] **Task 575:** Activation code hashed storage implement karo.
+- [ ] **Task 576:** Activation-code key rotation design/test karo.
+- [ ] **Task 577:** Activation-code rate limits implement/test karo.
+- [ ] **Task 578:** Atomic single-use code consumption implement/test karo.
+
+### Phase 83 — UPI orders
+
+- [ ] **Task 579:** Authenticated server-backed plan listing implement karo.
+- [ ] **Task 580:** Order price snapshot implement karo.
+- [ ] **Task 581:** UPI QR submission flow implement/test karo.
+- [ ] **Task 582:** UTR submission flow implement/test karo.
+- [ ] **Task 583:** Duplicate order/UTR controls implement karo.
+- [ ] **Task 584:** Payment fraud controls implement karo.
+- [ ] **Task 585:** Independent payment reconciliation implement karo.
+- [ ] **Task 586:** Owner payment alert implement/test karo.
+
+### Phase 84 — Approval
+
+- [ ] **Task 587:** Approval ke liye fresh owner authentication enforce karo.
+- [ ] **Task 588:** Approval ke liye owner authorization enforce karo.
+- [ ] **Task 589:** Idempotent transactional approval implement karo.
+- [ ] **Task 590:** Idempotent transactional rejection implement karo.
+- [ ] **Task 591:** Approved order ke liye code generation implement karo.
+- [ ] **Task 592:** Approval durable outbox implement karo.
+- [ ] **Task 593:** Invoice delivery implement/test karo.
+- [ ] **Task 594:** Activation code delivery implement/test karo.
+- [ ] **Task 595:** Approval failure aur recovery test karo.
+
+### Phase 85 — Redemption
+
+- [ ] **Task 596:** Redemption mein verified eligible buyer enforce karo.
+- [ ] **Task 597:** Redemption mein exact approved order check karo.
+- [ ] **Task 598:** Unused aur unexpired code check karo.
+- [ ] **Task 599:** Atomic one-time code consumption implement karo.
+- [ ] **Task 600:** Account activation implement karo.
+- [ ] **Task 601:** Account extension implement karo.
+- [ ] **Task 602:** Redemption par order update implement karo.
+- [ ] **Task 603:** Concurrent redemption aur failover test karo.
+- [ ] **Task 604:** Redemption confirmation implement/test karo.
+
+### Phase 86 — Plans UI
+
+- [ ] **Task 605:** Plans UI ko real server catalog se connect karo.
+- [ ] **Task 606:** Account quota UI implement karo.
+- [ ] **Task 607:** Account expiry UI implement karo.
+- [ ] **Task 608:** UPI aur UTR UI implement karo.
+- [ ] **Task 609:** Redemption UI implement karo.
+- [ ] **Task 610:** Purchase history UI implement karo.
+- [ ] **Task 611:** Plans loading aur error states implement karo.
+- [ ] **Task 612:** Plans UI accessibility test karo.
+
+### Phase 87 — Expiry
+
+- [ ] **Task 613:** Synchronous entitlement expiry enforce karo.
+- [ ] **Task 614:** Renewal policy define aur implement karo.
+- [ ] **Task 615:** Rollover policy define aur implement karo.
+- [ ] **Task 616:** Expiry scheduler implement/test karo.
+- [ ] **Task 617:** Deduplicated expiry reminders implement karo.
+- [ ] **Task 618:** Durable expiry email implement karo.
+- [ ] **Task 619:** Expiry concurrency test karo.
+- [ ] **Task 620:** Expiry boundary test karo.
+
+### Phase 88 — Owner UI
+
+- [ ] **Task 621:** Owner sign-in ko real Android par validate karo.
+- [ ] **Task 622:** Owner sign-in ko live backend par validate karo.
+- [ ] **Task 623:** Owner email ko real Brevo par validate karo.
+- [ ] **Task 624:** Secure owner session complete/test karo.
+- [ ] **Task 625:** Owner logout complete/test karo.
+- [ ] **Task 626:** Owner recovery UX complete karo.
+- [ ] **Task 627:** Admin navigation complete/test karo.
+
+### Phase 89 — Purchase ledger
+
+- [ ] **Task 628:** Authorized buyer/order ledger implement karo.
+- [ ] **Task 629:** Ledger pagination implement karo.
+- [ ] **Task 630:** Ledger filters implement karo.
+- [ ] **Task 631:** UTR/status/date/code ledger fields implement karo.
+- [ ] **Task 632:** Owner approval queue implement karo.
+- [ ] **Task 633:** Revenue reconciliation implement karo.
+- [ ] **Task 634:** Refund reconciliation implement karo.
+- [ ] **Task 635:** Tax aur fee reconciliation implement karo.
+- [ ] **Task 636:** Actual AI cost accounting integrate karo.
+- [ ] **Task 637:** Net metrics ko clearly define aur test karo.
+
+### Phase 90 — Owner controls
+
+- [ ] **Task 638:** Authorized session management implement karo.
+- [ ] **Task 639:** Authorized user bans implement karo.
+- [ ] **Task 640:** Plan gifts implement karo.
+- [ ] **Task 641:** Plan extensions implement karo.
+- [ ] **Task 642:** Plan pricing controls implement karo.
+- [ ] **Task 643:** Plan quota controls implement karo.
+- [ ] **Task 644:** Model management implement karo.
+- [ ] **Task 645:** Key management aur secret custody design karo.
+- [ ] **Task 646:** Tamper log controls implement karo.
+- [ ] **Task 647:** Announcements implement karo.
+- [ ] **Task 648:** Maintenance controls implement karo.
+- [ ] **Task 649:** Authorized CSV export implement karo.
+- [ ] **Task 650:** Optional owner web panel decide aur implement karo.
+- [ ] **Task 651:** Sensitive owner actions ke liye step-up review add karo.
+- [ ] **Task 652:** Owner audit logs add karo.
+- [ ] **Task 653:** Owner mutations ko race-safe banao.
+
+### Phase 91 — OTA
+
+- [ ] **Task 654:** Trusted release metadata establish karo.
+- [ ] **Task 655:** Trusted release repository establish karo.
+- [ ] **Task 656:** Bounded secure APK download implement karo.
+- [ ] **Task 657:** Final APK signer verify karo.
+- [ ] **Task 658:** Final APK package verify karo.
+- [ ] **Task 659:** Final APK version verify karo.
+- [ ] **Task 660:** Final APK hash verify karo.
+- [ ] **Task 661:** Downloaded file replacement se protection implement karo.
+- [ ] **Task 662:** Anti-rollback protection implement/test karo.
+- [ ] **Task 663:** Explicit installation consent implement/test karo.
+
+### Phase 92 — Performance
+
+- [ ] **Task 664:** Real devices par idle memory profile karo.
+- [ ] **Task 665:** Foreground memory profile karo.
+- [ ] **Task 666:** CPU usage profile karo.
+- [ ] **Task 667:** Battery use profile karo.
+- [ ] **Task 668:** Thermal behavior profile karo.
+- [ ] **Task 669:** Bitmap aur codec resources profile karo.
+- [ ] **Task 670:** Projection lifecycle profile karo.
+- [ ] **Task 671:** Future wake implementation cleanup separately test karo.
+- [ ] **Task 672:** Future ImageReader cleanup separately test karo.
+- [ ] **Task 673:** Device resource budgets define aur test karo.
+
+### Phase 93 — OEM
+
+- [ ] **Task 674:** Samsung representative devices par OEM matrix chalao.
+- [ ] **Task 675:** Xiaomi/Redmi/POCO/HyperOS devices par OEM matrix chalao.
+- [ ] **Task 676:** Oppo aur Realme devices par OEM matrix chalao.
+- [ ] **Task 677:** Vivo devices par OEM matrix chalao.
+- [ ] **Task 678:** OEM permissions aur notification listener behavior verify karo.
+- [ ] **Task 679:** OEM overlay aur projection behavior verify karo.
+- [ ] **Task 680:** OEM screen-off aur process-death behavior verify karo.
+- [ ] **Task 681:** OEM stop aur battery restrictions verify karo.
+
+### Phase 94 — Security audit
+
+- [x] **Task 682:** Repository content secret scan complete karo. *354 tracked/unignored candidate paths par local detect-secrets scan ki; versioned Gradle wrapper JAR ki printable strings alag scan ki.*
+- [x] **Task 683:** Git history secret scan complete karo. *Dono remote branch heads se reachable 6 commits ki 4 unique trees scan ki; Git tags nahi the.*
+- [ ] **Task 684:** Build artifacts secret scan complete karo.
+- [ ] **Task 685:** Dependency security review karao.
+- [ ] **Task 686:** Release signing review karao.
+- [ ] **Task 687:** Pin rotation aur official URL review karo.
+- [ ] **Task 688:** Session races review karo.
+- [ ] **Task 689:** Privacy review karao.
+- [ ] **Task 690:** Abuse aur fraud review karao.
+- [ ] **Task 691:** Independent security audit karao.
+
+### Phase 95 — Backend tests
+
+- [x] **Task 692:** Hosted disposable replica CI result inspect karo. *Hosted replica job ka run aur annotation inspect kiya; job start nahi hua, isliye live replica test pass nahi hua.*
+- [ ] **Task 693:** Real replica-set backend integration coverage implement/run karo.
+- [ ] **Task 694:** Real Brevo integration coverage implement/run karo.
+- [ ] **Task 695:** Provider integration coverage implement/run karo.
+- [ ] **Task 696:** Authentication races test karo.
+- [ ] **Task 697:** Session transfer races test karo.
+- [ ] **Task 698:** Integrity races test karo.
+- [ ] **Task 699:** Approval aur redemption coverage implement/run karo.
+- [ ] **Task 700:** Quota coverage implement/run karo.
+- [ ] **Task 701:** Owner bypass policy tests implement/run karo.
+- [ ] **Task 702:** Billing failover tests implement/run karo.
+- [x] **Task 703:** Gemini failure tests implement/run karo. *Disconnected gateway ke mocked provider failures, timeout, no-retry aur cleanup tests implement karke run kiye; live provider verification alag pending hai.*
+
+### Phase 96 — Android tests
+
+- [ ] **Task 704:** Official Gradle Android tests chalao.
+- [ ] **Task 705:** Official JUnit Android tests chalao.
+- [ ] **Task 706:** Android instrumentation tests chalao.
+- [ ] **Task 707:** Wake variants aur debounce real device par test karo.
+- [ ] **Task 708:** Signer aur integrity real device par test karo.
+- [ ] **Task 709:** Session aur TLS real device par test karo.
+- [ ] **Task 710:** OTP real device par test karo.
+- [ ] **Task 711:** Accessibility tree bounds real device par test karo.
+- [ ] **Task 712:** Action confirmation aur task loops device par test karo.
+- [ ] **Task 713:** Stop, privacy aur lifecycle device par test karo.
+
+### Phase 97 — Legal
+
+- [ ] **Task 714:** Operator aur support contact finalize karo.
+- [ ] **Task 715:** Applicable jurisdictions aur age rules review karo.
+- [ ] **Task 716:** Accessibility disclosure legal review karao.
+- [ ] **Task 717:** Privacy notice counsel se approve karao.
+- [ ] **Task 718:** Terms counsel se approve karao.
+- [ ] **Task 719:** Actual vendors aur data flows document/review karo.
+- [ ] **Task 720:** Consent aur user rights legal review karao.
+- [ ] **Task 721:** Retention aur deletion policy legal review karao.
+- [ ] **Task 722:** Support aur refund policy legal review karao.
+- [ ] **Task 723:** Incident process legal review karao.
+
+### Phase 98 — CI/release
+
+- [x] **Task 724:** Failed hosted backend CI checks ka root cause investigate karo. *GitHub annotation: recent account payments fail hui hain ya spending limit increase chahiye; job start nahi hua.*
+- [x] **Task 725:** Failed hosted MongoDB integration CI check ka root cause investigate karo. *GitHub annotation: recent account payments fail hui hain ya spending limit increase chahiye; job start nahi hua.*
+- [ ] **Task 726:** GitHub Actions logs access aur inspect karo.
+- [ ] **Task 727:** Backend CI ko fix karke rerun karo.
+- [ ] **Task 728:** MongoDB integration CI ko fix karke rerun karo.
+- [ ] **Task 729:** MongoDB image digest verify aur pin karo.
+- [ ] **Task 730:** Android test pipeline implement karo.
+- [ ] **Task 731:** Android build pipeline implement karo.
+- [ ] **Task 732:** Android signing aur publish pipeline implement karo.
+- [ ] **Task 733:** Signing custody aur approvals restrict karo.
+- [ ] **Task 734:** Toolchain aur dependencies pin karo.
+- [ ] **Task 735:** Release provenance establish karo.
+- [ ] **Task 736:** Final APK hash record karo.
+- [ ] **Task 737:** Final certificate aur DEX hashes record karo.
+- [ ] **Task 738:** Release rollback establish/test karo.
+
+### Phase 99 — Deployment
+
+- [ ] **Task 739:** Hosting aur MongoDB deployment choose/configure karo.
+- [ ] **Task 740:** Replica-set network permissions configure karo.
+- [ ] **Task 741:** Brevo sender verify karo.
+- [ ] **Task 742:** Provider terms verify karo.
+- [ ] **Task 743:** Actual provider quotas aur cost verify karo.
+- [ ] **Task 744:** Deployment monitoring aur alerts configure karo.
+- [ ] **Task 745:** Deployment secrets securely manage karo.
+- [ ] **Task 746:** Encrypted backups configure karo.
+- [ ] **Task 747:** Isolated backup restore drill chalao.
+- [ ] **Task 748:** Failover drill chalao.
+
+### Phase 100 — Launch rehearsal
+
+- [ ] **Task 749:** Launch prerequisites aur staging environment verify karo.
+- [ ] **Task 750:** Synthetic accounts aur payment sandbox prepare karo.
+- [ ] **Task 751:** Staging installation rehearse karo.
+- [ ] **Task 752:** Staging signup aur OTP rehearse karo.
+- [ ] **Task 753:** Staging session lock aur transfer rehearse karo.
+- [ ] **Task 754:** Staging wake aur assistant flow rehearse karo.
+- [ ] **Task 755:** Sandbox UPI order rehearse karo.
+- [ ] **Task 756:** Owner approval rehearsal karo.
+- [ ] **Task 757:** Code delivery aur redemption rehearsal karo.
+- [ ] **Task 758:** Ledger aur support rehearsal karo.
+- [ ] **Task 759:** Rehearsal failures aur evidence record karo.
+- [ ] **Task 760:** Failures fix karke retest record karo.
+- [ ] **Task 761:** Legal sign-off record karo.
+- [ ] **Task 762:** Security sign-off record karo.
+- [ ] **Task 763:** Engineering sign-off record karo.
+
+### Shared blockers aur operational decisions
+
+#### Consent aur privacy
+
+- [ ] **Task 764:** Har sensitive capability ke liye clear in-app disclosure banao.
+- [ ] **Task 765:** Har sensitive capability ke liye scoped opt-in implement karo.
+- [ ] **Task 766:** User ko permission revoke aur stop control do.
+- [ ] **Task 767:** Data collection ko minimum rakho.
+- [ ] **Task 768:** Secure-window behavior review aur test karo.
+- [ ] **Task 769:** Data retention policy establish karo.
+- [ ] **Task 770:** Data deletion policy implement/test karo.
+- [ ] **Task 771:** Independent privacy review karao.
+- [ ] **Task 772:** Independent accessibility review karao.
+
+#### Trust boundaries
+
+- [ ] **Task 773:** Account roles ka final decision trusted server par rakho.
+- [ ] **Task 774:** User actions ka final authorization trusted server par rakho.
+- [ ] **Task 775:** Payment verification ka final decision trusted server par rakho.
+- [ ] **Task 776:** Quota decisions trusted server par rakho.
+- [ ] **Task 777:** Client flags ko authorization proof na maano.
+- [ ] **Task 778:** Synthetic reviews ko payment proof na maano.
+- [ ] **Task 779:** Reported hashes ko attestation proof na maano.
+- [ ] **Task 780:** Example calculations ko actual payment ya quota proof na maano.
+
+#### Operational decisions
+
+- [ ] **Task 781:** Operator contact choose karo.
+- [ ] **Task 782:** Support contact choose karo.
+- [ ] **Task 783:** Legal contact choose karo.
+- [ ] **Task 784:** Supported countries decide karo.
+- [ ] **Task 785:** Supported languages decide karo.
+- [ ] **Task 786:** Supported devices decide karo.
+- [ ] **Task 787:** Hosting location decide karo.
+- [ ] **Task 788:** Data regions decide karo.
+- [ ] **Task 789:** Real AI budgets decide karo.
+- [ ] **Task 790:** Email sender aur domain choose karo.
+- [ ] **Task 791:** Payment reconciliation owner choose karo.
+- [ ] **Task 792:** Backup owner choose karo.
+- [ ] **Task 793:** Incident aur restore owners choose karo.
+- [ ] **Task 794:** MongoDB free-tier limits verify karo.
+- [ ] **Task 795:** Gemini input aur output quota caps verify karo.
+- [ ] **Task 796:** Gemini current pricing aur privacy terms verify karo.
+- [ ] **Task 797:** Hosting costs verify karo.
+- [ ] **Task 798:** Domain costs verify karo.
+- [ ] **Task 799:** Mailbox costs verify karo.
+- [ ] **Task 800:** Provider quota costs verify karo.
+
+#### Release aur security
+
+- [ ] **Task 801:** Signing-key custody establish karo.
+- [ ] **Task 802:** Signing-key rotation establish karo.
+- [ ] **Task 803:** Official distribution URL establish karo.
+- [ ] **Task 804:** Certificate pins independently verify karo.
+- [ ] **Task 805:** SPKI pin rotation plan establish karo.
+- [ ] **Task 806:** Artifact provenance establish karo.
+- [ ] **Task 807:** Secret-scanning policy establish karo.
+- [ ] **Task 808:** Dependency aur SBOM policy establish karo.
+- [ ] **Task 809:** Production monitoring establish karo.
+- [ ] **Task 810:** Security incident response establish karo.
+- [ ] **Task 811:** Security rollback procedure establish karo.
+- [ ] **Task 812:** Abuse response establish karo.
+
+#### Acceptance
+
+- [ ] **Task 813:** Har implementation ke liye real test evidence record karo.
+- [ ] **Task 814:** Har implementation ke liye responsible reviewer record karo.
+- [ ] **Task 815:** Live-skipped checks ko pending rakho.
+- [ ] **Task 816:** Full Android build evidence record karo.
+- [ ] **Task 817:** Live database aur provider evidence record karo.
+- [ ] **Task 818:** Paid-flow sandbox evidence record karo.
+- [ ] **Task 819:** Signed release evidence record karo.
+- [ ] **Task 820:** Launch rehearsal evidence record karo.
+
+### Current code-only batch — verification deferred
+
+- **Tasks 385–387, 390, 468, 470 (partial):** Manual calculator ke source mein result ke liye explicit-confirmation speech path add hua. Sirf bounded calculator-shaped answer system TTS ko diya jata hai; status/output ke liye polite accessibility live-region source add hai. Stop, pause, input change, emergency-stop epoch aur timeout ke best-effort hooks hain. Provider ko answer milta hai aur nearby log sun sakte hain; offline-marked voice network/privacy guarantee nahi hai. Yeh general assistant TTS ya verified device feature nahi hai.
+- **Tasks 383, 406, 411 (partial):** User ab source mein one-shot recognition transcript ko explicitly exact command review mein bhej sakta hai; uske baad alag action confirmation zaroori hai. Recognition result khud koi action nahi chalata. Oversized, malformed, control/bidi text reject hota hai; voice recognition galat sun sakta hai. Wake bridge, OS/provider behavior, stop races aur real-device safety verification pending hain.
+- **Tasks 429, 431, 432 (partial):** Disconnected agent request/response models mein unsafe Unicode/control aur bidi markers reject karne ka source add hai. Ye redaction, prompt-injection protection, consent ya authorization nahi hai; agent routes fail-closed hain.
+- Calculator speech ke fake-controller source aur recognition/source-contract cases samet new Python aur Kotlin test **source** likha gaya; user ke kehne par is batch mein tests, CI, Android build ya verification nahi chalaye. Naya code unverified hai; is batch mein koi task complete/check nahi kiya aur requested 50 tasks complete nahi hue. Previous test numbers sirf pehle ke code ke liye hain.
+
+### Latest code-only batch — verification deferred
+
+- **Tasks 409, 410, 413 (partial):** Typed local-command source mein accessibility, notification, location, airplane mode aur general device settings ke exact phrases aur explicit-confirmation intents add hue. Hindi numeric timer phrases bhi source mein add hain; mixed numeral scripts reject hote hain. Ye settings kholne ki requests hain, settings toggle nahi karte. Real voice recognition/command bridge, complete localization, Android OS behavior, clock-app behavior aur device verification abhi pending hain.
+- **Tasks 472, 473, 475, 476 (partial):** Calculator source mein bounded intermediate arithmetic steps aur Hindi/English linear, percentage, GST/EMI explanatory lines add kiye. GST/EMI estimates hain, financial/tax advice nahi. Independent accuracy, localization aur disclaimer review pending hai.
+- Kotlin host/fake aur Python test **source** bhi add/update kiya gaya, lekin user ke instruction ke mutabik is batch mein test, build, CI, lint ya validation **run nahi kiye**. New code unverified hai; previous test results nayi changes ke proof nahi hain. Is batch mein koi task complete/check nahi hua; requested 50 tasks complete nahi hue.
+
+### Latest completed-task evidence aur remaining limitations
+
+- **Tasks 11, 692, 724, 725:** PR #2 run [52745125633](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52745125633) ke `tests` aur `mongo-integration` job annotations kehte hain ki recent account payments fail hui hain **ya** spending limit increase chahiye. Steps shuru nahi hue. Exact condition confirm karne ke liye account owner GitHub **Billing & plans** dekhe; credentials chat/repository mein share na karein. Actual logs inaccessible the (Task 726); fixes aur hosted reruns abhi pending hain (Tasks 727–728).
+- **Tasks 682–683:** `detect-secrets` 1.5.0 ko `--no-verify` ke saath current 354 tracked/unignored paths aur Git ke dono remote branch heads se reachable 6 commits ki 4 unique trees par chalaya. No remote tags dikhe. Current scan mein 22 findings 14 test files mein the; ye test fixture/synthetic-data contexts mein dikhte hain, lekin credential owner ko kisi bhi ambiguous value ki separately verification karni chahiye. Versioned Gradle wrapper JAR ke 33 entries ki extracted printable strings bhi scan ki gayi; koi finding nahi. Tool ka result **secret absence ka proof nahi**: detector filters, non-printable/binary contents, ignored local files, inaccessible refs, build artifacts aur false negatives alag limitations hain. Build-artifact scan aur independent audit pending hain (Tasks 684, 691); possible exposed real credentials ko revoke/rotate karna hoga.
+- **Task 703:** Mocked provider status 400/401/403/429/500/503, timeout/cancellation, invalid response, no-retry aur SDK cleanup tests pass hue. Ye live Gemini availability ya provider behavior ki verification nahi hai; live provider tests pending hain.
+- **50-task request:** Is batch mein 7 tasks complete hue; baaki requested 43 ko complete mark nahi kiya. Live replica/device/provider access, billing aur independent reviews wali requirements abhi pending hain.
+
+---
+
+## Original consolidated phase summary — historical baseline
+
+Neeche purana phase-wise consolidated summary aur uske baad historical progress record preserve kiye gaye hain. Sirf upar numbered checklist current task tracker hai; neeche ke purane checkbox/status/test results ko aaj ki completion ya current CI status na samjho.
+
+<details>
+<summary>Original consolidated phase summary (reference)</summary>
+
+### Original consolidated checklist (archived)
 
 **Latest partial progress:** Bounded auth/integrity JSON aur calculator intake ab `1e999` jaise valid JSON numbers ko reject karte hain agar Python float infinity ban jaaye; finite-float aur nested/HTTP regression tests add hain. Disconnected context-memory prototype mein task retention original token/session deadline se cap hai, refreshed principal us task ko extend nahi karta, aur wall/monotonic clock cases test hue; cleanup abhi lazy hai aur revocation/integration nahi hui. Signup verification/resend ke eligible-user queries mein scalar BSON-type guards add hue, taaki malformed array/incorrect-type fields normal account flags jaise match na hon; verification ke final user update par bhi wahi guards hain. Valid missing-generation legacy aur initial cooldown cases ke fake tests pass hain. Actual Motor + scripted-wire tests signup transaction commands aur health/integrity grouped reads cover karte hain; Motor Future ko `TaskGroup` coroutine wrapper se await karne ki compatibility fix hui. Scripted replies real MongoDB query/transaction/failover execute nahi karte; live legacy/BSON/replica verification abhi pending hai. Signed-in users ke liye experimental read-only account profile endpoint aur explicitly loaded Android screen source add hue: current-session recheck, alag rate limit, minimal fields aur pause par UI clearing. Editing/deletion/admin features add nahi hue. Fake DB/HTTP aur Kotlin presentation checks pass hain; live replica-set aur Android build/device/privacy verification pending hain. Calculator ke signed equations aur EMI rounding fix, aur auth/integrity request bounds pehle add hue. Disposable replica CI job configured hai, lekin Docker unavailable hone se hosted/container run abhi nahi hua. Latest local verification: backend 765 passed / 17 skipped (including live MongoDB tests), source checks 31 passed; selected Kotlin host/fake checks and non-Compose compile-only checks passed, `pip check`, Python compile aur `git diff --check` passed; 9 backend warnings hain. Mock/host/local tests ko real replica-set, Android/device, provider, localization ya financial approval na samjho. Details: [user profile](docs/USER_PROFILE.md), [math contract](docs/MATH_TOOL.md), [request bounds](docs/REQUEST_BOUNDS.md), [CI status](docs/TEST_AND_RELEASE_STATUS.md). Incomplete phases neeche pending hi hain.
 
@@ -12,140 +1186,142 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 
 ### 01–10: Foundation, database aur email
 
-- [ ] **Phase 01 — Repository:** Docker Compose configuration aur local MongoDB startup verify karo; scaffold aur ignore rules ko actual release/deployment environment ke saath check karo.
-- [ ] **Phase 02 — Backend foundation:** Shutdown ab initialized services ko earlier close failure ke baad bhi close karne ki koshish karta hai; fake lifecycle tests add hain. Backend Docker image build/run karo; production configuration, dependency compatibility, non-root startup aur service health ko deployment environment mein verify karo.
-- [ ] **Phase 03 — MongoDB:** Unexecuted CI job disposable single-node replica set ke liye configured hai; hosted run inspect karo. Isolated live server par collection/index creation, uniqueness, TTL behavior, startup retry aur existing-index conflicts test karo; transaction-backed flows ke liye replica set use karo.
-- [ ] **Phase 04 — Security foundations:** Live database par nonce expiry, single-use concurrency, race/failover aur configuration/secret rotation verify karo; sensitive endpoints ke liye independent security review karao.
-- [ ] **Phase 05 — Brevo mail:** Unexpected SMTP/queue failures ab unknown outcome maane jaate hain aur auto-retry nahi hote; fake tests add hain. Sender/domain aur SPF/DKIM configure karke real test inbox delivery, bounce/reject, retry aur uncertain delivery behavior verify karo; durable outbox/recovery abhi pending hai.
-- [ ] **Phase 06 — Initial seed:** Isolated MongoDB par owner/settings/release seed, rerun/idempotency, partial failure aur conflict recovery test karo; safe owner bootstrap aur credential rotation procedure banao.
-- [ ] **Phase 07 — Plan seed:** Inactive plan records aur preserve-on-reseed behavior live DB par verify karo; real prices, limits, activation aur owner access policy decide/implement karo. Sample plans quota enforce nahi karte.
-- [ ] **Phase 08 — Storage models:** Live MongoDB/BSON roundtrip, indexes, sensitive-field handling aur validation ko future repositories/routes ke saath test karo; models khud authorization ya payment enforcement nahi hain.
-- [ ] **Phase 09 — Rate limiting:** Current auth/integrity JSON-model routes par 16 KiB/5 second bounded intake + duplicate-key, nonfinite JSON (float-overflow notation samet) aur ambiguous framing guards add hain; ye edge limits ya global provider budget nahi hain. Live concurrent MongoDB pipeline/failover aur trusted proxy/IP behavior test karo; har future endpoint, provider-wide send budget, edge abuse controls aur relevant cooldowns cover karo. Existing guards multiple routes par hain, sab future routes par automatic nahi.
-- [ ] **Phase 10 — Errors/health:** API responses/errors par forced no-store, selected auth/integrity request bounds aur timeout/size/media errors ke generic codes add/test hain; proxy behavior unverified hai. Concurrent health reads Motor Futures ke saath coroutine-wrapped hain; scripted driver reads aur failure/cancellation ke fake tests add hain; live health/read failure, maintenance policy enforcement, proxy/hosting logs aur redaction review karo; monitoring/alerting aur production error handling verify karo.
+- **Phase 01 — Repository:** Docker Compose configuration aur local MongoDB startup verify karo; scaffold aur ignore rules ko actual release/deployment environment ke saath check karo.
+- **Phase 02 — Backend foundation:** Shutdown ab initialized services ko earlier close failure ke baad bhi close karne ki koshish karta hai; fake lifecycle tests add hain. Backend Docker image build/run karo; production configuration, dependency compatibility, non-root startup aur service health ko deployment environment mein verify karo.
+- **Phase 03 — MongoDB:** Unexecuted CI job disposable single-node replica set ke liye configured hai; hosted run inspect karo. Isolated live server par collection/index creation, uniqueness, TTL behavior, startup retry aur existing-index conflicts test karo; transaction-backed flows ke liye replica set use karo.
+- **Phase 04 — Security foundations:** Live database par nonce expiry, single-use concurrency, race/failover aur configuration/secret rotation verify karo; sensitive endpoints ke liye independent security review karao.
+- **Phase 05 — Brevo mail:** Unexpected SMTP/queue failures ab unknown outcome maane jaate hain aur auto-retry nahi hote; fake tests add hain. Sender/domain aur SPF/DKIM configure karke real test inbox delivery, bounce/reject, retry aur uncertain delivery behavior verify karo; durable outbox/recovery abhi pending hai.
+- **Phase 06 — Initial seed:** Isolated MongoDB par owner/settings/release seed, rerun/idempotency, partial failure aur conflict recovery test karo; safe owner bootstrap aur credential rotation procedure banao.
+- **Phase 07 — Plan seed:** Inactive plan records aur preserve-on-reseed behavior live DB par verify karo; real prices, limits, activation aur owner access policy decide/implement karo. Sample plans quota enforce nahi karte.
+- **Phase 08 — Storage models:** Live MongoDB/BSON roundtrip, indexes, sensitive-field handling aur validation ko future repositories/routes ke saath test karo; models khud authorization ya payment enforcement nahi hain.
+- **Phase 09 — Rate limiting:** Current auth/integrity JSON-model routes par 16 KiB/5 second bounded intake + duplicate-key, nonfinite JSON (float-overflow notation samet) aur ambiguous framing guards add hain; ye edge limits ya global provider budget nahi hain. Live concurrent MongoDB pipeline/failover aur trusted proxy/IP behavior test karo; har future endpoint, provider-wide send budget, edge abuse controls aur relevant cooldowns cover karo. Existing guards multiple routes par hain, sab future routes par automatic nahi.
+- **Phase 10 — Errors/health:** API responses/errors par forced no-store, selected auth/integrity request bounds aur timeout/size/media errors ke generic codes add/test hain; proxy behavior unverified hai. Concurrent health reads Motor Futures ke saath coroutine-wrapped hain; scripted driver reads aur failure/cancellation ke fake tests add hain; live health/read failure, maintenance policy enforcement, proxy/hosting logs aur redaction review karo; monitoring/alerting aur production error handling verify karo.
 
 ### 11–20: Signup, sessions aur owner access
 
-- [ ] **Phase 11 — Signup:** Isolated DB + Brevo par signup, duplicate/enumeration/timing, abuse, cleanup aur lost/delayed email recovery test karo; reliable delivery implement karo.
-- [ ] **Phase 12 — Signup verification:** Eligible-account type guards aur actual Motor scripted-wire transaction tests add hain, live DB behavior unverified hai. Replica-set par OTP consume + email verify + first-session transaction, TTL race, failover, duplicate confirmation aur lost-response recovery verify karo.
-- [ ] **Phase 13 — OTP resend:** Eligible-account/cooldown field type guards aur fake malformed-record tests add hain; live BSON/legacy compatibility verify karo. Concurrent resend/verify, cooldown, shared limits, generation invalidation, provider-wide abuse aur real inbox delivery/recovery test karo.
-- [ ] **Phase 14 — Login lock:** Live atomic one-session issuance, simultaneous logins, expiry/idle boundary, conflict UX, failover aur recovery test karo.
-- [ ] **Phase 15 — Session transfer:** Password + email OTP flow, stale/old-token rejection, transfer/logout/reset races, OTP delivery aur lost-response recovery live replica set par test karo.
-- [ ] **Phase 16 — Active-session guard:** User/owner guards ke actual Motor driver ke saath simulated wire read/touch/error tests add hain; real replica semantics verified nahi. Har future protected route par guard lagao; sensitive writes mein current session/version/account state ko atomic check karo. In-flight work/streams ke rechecks aur pre-auth edge limits design karo.
-- [ ] **Phase 17 — Logout:** Real logout/transfer/cleanup races aur stale-token rejection test karo; offline/local sign-out aur uncertain server revocation ka recovery UX complete karo. Experimental owner logout mein Motor `update_one` ka unsupported `maxTimeMS` keyword remove kiya; user/owner logout ke actual driver + simulated wire tests add hain. Role-specific Android wiring hai; real replica race/failover aur device tests pending hain.
-- [ ] **Phase 18 — Password reset:** Replica-set par reset/login/transfer concurrency, replay, session revocation, TTL, failover, rate limiting aur real mail delivery/security review complete karo.
-- [ ] **Phase 19 — Owner login:** Fresh owner authentication/optional 2FA, actual mail delivery, lockout/recovery, credential/2FA change procedure aur experimental owner logout ko live verify karo.
-- [ ] **Phase 20 — Cleanup/owner guard:** Idle expiry aur cleanup/touch/login races, multiple workers, indexes/sharding, role isolation aur load/failover live test karo; owner business routes aur atomic authorization pending hain.
+- **Phase 11 — Signup:** Isolated DB + Brevo par signup, duplicate/enumeration/timing, abuse, cleanup aur lost/delayed email recovery test karo; reliable delivery implement karo.
+- **Phase 12 — Signup verification:** Eligible-account type guards aur actual Motor scripted-wire transaction tests add hain, live DB behavior unverified hai. Replica-set par OTP consume + email verify + first-session transaction, TTL race, failover, duplicate confirmation aur lost-response recovery verify karo.
+- **Phase 13 — OTP resend:** Eligible-account/cooldown field type guards aur fake malformed-record tests add hain; live BSON/legacy compatibility verify karo. Concurrent resend/verify, cooldown, shared limits, generation invalidation, provider-wide abuse aur real inbox delivery/recovery test karo.
+- **Phase 14 — Login lock:** Live atomic one-session issuance, simultaneous logins, expiry/idle boundary, conflict UX, failover aur recovery test karo.
+- **Phase 15 — Session transfer:** Password + email OTP flow, stale/old-token rejection, transfer/logout/reset races, OTP delivery aur lost-response recovery live replica set par test karo.
+- **Phase 16 — Active-session guard:** User/owner guards ke actual Motor driver ke saath simulated wire read/touch/error tests add hain; real replica semantics verified nahi. Har future protected route par guard lagao; sensitive writes mein current session/version/account state ko atomic check karo. In-flight work/streams ke rechecks aur pre-auth edge limits design karo.
+- **Phase 17 — Logout:** Real logout/transfer/cleanup races aur stale-token rejection test karo; offline/local sign-out aur uncertain server revocation ka recovery UX complete karo. Experimental owner logout mein Motor `update_one` ka unsupported `maxTimeMS` keyword remove kiya; user/owner logout ke actual driver + simulated wire tests add hain. Role-specific Android wiring hai; real replica race/failover aur device tests pending hain.
+- **Phase 18 — Password reset:** Replica-set par reset/login/transfer concurrency, replay, session revocation, TTL, failover, rate limiting aur real mail delivery/security review complete karo.
+- **Phase 19 — Owner login:** Fresh owner authentication/optional 2FA, actual mail delivery, lockout/recovery, credential/2FA change procedure aur experimental owner logout ko live verify karo.
+- **Phase 20 — Cleanup/owner guard:** Idle expiry aur cleanup/touch/login races, multiple workers, indexes/sharding, role isolation aur load/failover live test karo; owner business routes aur atomic authorization pending hain.
 
 ### 21–32: Android app, network aur integrity
 
-- [ ] **Phase 21 — Android build:** Official JDK 17, Android SDK/NDK, CMake, Gradle dependencies aur emulator/device se dev/prod builds aur unit/instrumentation tests chalao; host Kotlin checks full build nahi hain.
-- [ ] **Phase 22 — Release configuration:** Merged manifest, branding/translations, backup/restore, R8/resource shrinking, signing aur final APK/device behavior verify karo.
-- [ ] **Phase 23 — Secure storage:** Android Keystore/encrypted preferences ka device test, key invalidation, process death, backup/restore, upgrade/migration aur storage failure recovery complete karo.
-- [ ] **Phase 24 — TLS/pinning:** Real HTTPS origin aur independently controlled primary/backup SPKI pins verify karo; wrong host/pin, proxy, redirects, outage, rotation aur emergency recovery device par test karo.
-- [ ] **Phase 25 — Native scaffold:** NDK/CMake, supported ABIs, JNI loading, R8 packaging aur emulator/real-device behavior test karo; native strings ko secret ya security proof na maano.
-- [ ] **Phase 26 — Native integrity signals:** Real-device availability aur false positives/negatives review karo; ye mutable client heuristics hain, attestation nahi.
-- [ ] **Phase 27 — Local integrity guard:** Controlled signer/DEX metadata, split APK policy, release build aur lockout behavior device par verify karo; independent trustworthy attestation/authorization design abhi pending hai.
-- [ ] **Phase 28 — Backend integrity metadata:** Concurrent release reads ki sibling cancellation ka fake test add hai; Android reporting integration, actual signed release metadata, nonce races/failover aur independent attestation policy verify karo. Self-reported metadata se access grant nahi hona chahiye.
-- [ ] **Phase 29 — Tamper response:** MongoDB TTL/index, spoofed-report abuse, privacy/retention, throttling aur Brevo owner alert ki live verification aur review karo.
-- [ ] **Phase 30 — Invalid-app screen:** Real official URL, signed release, accessibility, recovery, process restart aur OEM/device UX test karo; local lockout tamper-proof nahi hai.
-- [ ] **Phase 31 — App shell/auth UI:** Read-only user account details endpoint aur explicit Android profile screen source add hain; malformed Unicode backend/host presentation checks mein reject hota hai; profile editing abhi disabled hai. Safe editing ke liye durable monotonic revision/CAS (ABA aur ambiguous completion/retry samet), strict collation, supported driver timeout semantics aur migration/design review ke baad real replica concurrency/failover tests karo. Live auth/DB, Android lifecycle/privacy/accessibility aur role checks device par verify karo. Full navigation/back-stack, localization/accessibility, real TLS/auth/mail end-to-end, session recovery aur process/rotation behavior test aur complete karo.
-- [ ] **Phase 32 — Session interceptor:** Real network/session revocation, malformed responses, concurrent calls, invalid-app reporting, lifecycle aur server-side authorization integration test karo.
+- **Phase 21 — Android build:** Official JDK 17, Android SDK/NDK, CMake, Gradle dependencies aur emulator/device se dev/prod builds aur unit/instrumentation tests chalao; host Kotlin checks full build nahi hain.
+- **Phase 22 — Release configuration:** Merged manifest, branding/translations, backup/restore, R8/resource shrinking, signing aur final APK/device behavior verify karo.
+- **Phase 23 — Secure storage:** Android Keystore/encrypted preferences ka device test, key invalidation, process death, backup/restore, upgrade/migration aur storage failure recovery complete karo.
+- **Phase 24 — TLS/pinning:** Real HTTPS origin aur independently controlled primary/backup SPKI pins verify karo; wrong host/pin, proxy, redirects, outage, rotation aur emergency recovery device par test karo.
+- **Phase 25 — Native scaffold:** NDK/CMake, supported ABIs, JNI loading, R8 packaging aur emulator/real-device behavior test karo; native strings ko secret ya security proof na maano.
+- **Phase 26 — Native integrity signals:** Real-device availability aur false positives/negatives review karo; ye mutable client heuristics hain, attestation nahi.
+- **Phase 27 — Local integrity guard:** Controlled signer/DEX metadata, split APK policy, release build aur lockout behavior device par verify karo; independent trustworthy attestation/authorization design abhi pending hai.
+- **Phase 28 — Backend integrity metadata:** Concurrent release reads ki sibling cancellation ka fake test add hai; Android reporting integration, actual signed release metadata, nonce races/failover aur independent attestation policy verify karo. Self-reported metadata se access grant nahi hona chahiye.
+- **Phase 29 — Tamper response:** MongoDB TTL/index, spoofed-report abuse, privacy/retention, throttling aur Brevo owner alert ki live verification aur review karo.
+- **Phase 30 — Invalid-app screen:** Real official URL, signed release, accessibility, recovery, process restart aur OEM/device UX test karo; local lockout tamper-proof nahi hai.
+- **Phase 31 — App shell/auth UI:** Read-only user account details endpoint aur explicit Android profile screen source add hain; malformed Unicode backend/host presentation checks mein reject hota hai; profile editing abhi disabled hai. Safe editing ke liye durable monotonic revision/CAS (ABA aur ambiguous completion/retry samet), strict collation, supported driver timeout semantics aur migration/design review ke baad real replica concurrency/failover tests karo. Live auth/DB, Android lifecycle/privacy/accessibility aur role checks device par verify karo. Full navigation/back-stack, localization/accessibility, real TLS/auth/mail end-to-end, session recovery aur process/rotation behavior test aur complete karo.
+- **Phase 32 — Session interceptor:** Real network/session revocation, malformed responses, concurrent calls, invalid-app reporting, lifecycle aur server-side authorization integration test karo.
 
 ### 33–50: Permissions, overlay aur stop controls
 
-- [ ] **Phase 33 — Permission dashboard:** OS version/OEM par status refresh, individual notification channels, explanations, accessibility aur Settings return behavior verify karo.
-- [ ] **Phase 34 — Microphone/notifications:** Explicit consent, denial/permanent denial, Android version differences, notification permissions aur foreground service requirements real device par test karo.
-- [ ] **Phase 35 — Overlay permission:** Grant/deny/revoke, Settings fallback, activity resume, OEM behavior aur security/accessibility effects verify karo.
-- [ ] **Phase 36 — Accessibility:** Setup-only service ki binding/disclosure test karo; real window retrieval/actions tabhi implement/enable karo jab scoped consent, privacy, platform policy aur independent security/device review complete ho.
-- [ ] **Phase 37 — Notification listener:** One-time package-scoped OTP task ka real listener/lifecycle/revoke test, package/sender ambiguity aur sensitive-memory/privacy review karo; automatic agent access/submit abhi nahi hai.
-- [ ] **Phase 38 — Screen projection:** Android 14/15 consent, foreground lifecycle, resize, pause/stop, teardown aur overlay interaction test karo. Current projection no-frame hai; future capture ke liye explicit privacy/secure-window design chahiye.
-- [ ] **Phase 39 — Foreground/OEM:** Foreground-service restrictions, channels, app background/process kill, optional battery settings aur vendor-specific behavior validate karo; automatic exemption assume na karo.
-- [ ] **Phase 40 — Optional permissions:** Contacts/calls/camera/media/calendar/SMS fallback jaise future features ke liye contextual request, least privilege, denial fallback, revocation aur policy review implement karo; abhi features present nahi hain.
-- [ ] **Phase 41 — Overlay service:** Real WindowManager/Compose lifecycle, close/timeout, rotation, permission revoke, task removal aur background reliability test karo.
-- [ ] **Phase 42 — Edge handle:** Touch/accessibility target, drag/snap, gestures aur OEM behavior test karo; actual wake/task connection pending hai.
-- [ ] **Phase 43 — Edge tuck:** Insets, foldables, gesture conflicts, portrait/landscape persistence, rotation aur device accessibility verify karo.
-- [ ] **Phase 44 — Glow border:** Real voice-state integration, touch-through/obscuring behavior, compositor/capture safety aur OEM tests pending hain; preview passthrough guarantee nahi hai.
-- [ ] **Phase 45 — Avatar states:** Actual voice/task/OTP/confirmation state wiring, accessibility/localization aur real device rendering complete/test karo.
-- [ ] **Phase 46 — Status pill:** Real status feed, Hindi/English/Hinglish translations, TalkBack/live-region behavior aur device UX verify karo.
-- [ ] **Phase 47 — Quick chat:** Actual transcript/reply transport, recognition/assistant state, privacy, stop behavior aur device UI implement/test karo; existing UI preview hai.
-- [ ] **Phase 48 — Capture/action safety:** Real protected actions/screenshot integration, overlay hide barrier, secure-window/occlusion aur compositor/touch behavior independent device review se verify karo.
-- [ ] **Phase 49 — Sounds/haptics:** Actual task/wake events se feedback connect karo; opt-in settings, DND, ringer, volume aur accessibility behavior real devices par test karo.
-- [ ] **Phase 50 — Emergency stop:** Real wake/voice/automation/network jobs ko cancellation registry se integrate karo; races, in-flight actions aur reliable user-visible stop verify karo. Shake/global shortcut abhi implemented nahi; OS restrictions review karo.
+- **Phase 33 — Permission dashboard:** OS version/OEM par status refresh, individual notification channels, explanations, accessibility aur Settings return behavior verify karo.
+- **Phase 34 — Microphone/notifications:** Explicit consent, denial/permanent denial, Android version differences, notification permissions aur foreground service requirements real device par test karo.
+- **Phase 35 — Overlay permission:** Grant/deny/revoke, Settings fallback, activity resume, OEM behavior aur security/accessibility effects verify karo.
+- **Phase 36 — Accessibility:** Setup-only service ki binding/disclosure test karo; real window retrieval/actions tabhi implement/enable karo jab scoped consent, privacy, platform policy aur independent security/device review complete ho.
+- **Phase 37 — Notification listener:** One-time package-scoped OTP task ka real listener/lifecycle/revoke test, package/sender ambiguity aur sensitive-memory/privacy review karo; automatic agent access/submit abhi nahi hai.
+- **Phase 38 — Screen projection:** Android 14/15 consent, foreground lifecycle, resize, pause/stop, teardown aur overlay interaction test karo. Current projection no-frame hai; future capture ke liye explicit privacy/secure-window design chahiye.
+- **Phase 39 — Foreground/OEM:** Foreground-service restrictions, channels, app background/process kill, optional battery settings aur vendor-specific behavior validate karo; automatic exemption assume na karo.
+- **Phase 40 — Optional permissions:** Contacts/calls/camera/media/calendar/SMS fallback jaise future features ke liye contextual request, least privilege, denial fallback, revocation aur policy review implement karo; abhi features present nahi hain.
+- **Phase 41 — Overlay service:** Real WindowManager/Compose lifecycle, close/timeout, rotation, permission revoke, task removal aur background reliability test karo.
+- **Phase 42 — Edge handle:** Touch/accessibility target, drag/snap, gestures aur OEM behavior test karo; actual wake/task connection pending hai.
+- **Phase 43 — Edge tuck:** Insets, foldables, gesture conflicts, portrait/landscape persistence, rotation aur device accessibility verify karo.
+- **Phase 44 — Glow border:** Real voice-state integration, touch-through/obscuring behavior, compositor/capture safety aur OEM tests pending hain; preview passthrough guarantee nahi hai.
+- **Phase 45 — Avatar states:** Actual voice/task/OTP/confirmation state wiring, accessibility/localization aur real device rendering complete/test karo.
+- **Phase 46 — Status pill:** Real status feed, Hindi/English/Hinglish translations, TalkBack/live-region behavior aur device UX verify karo.
+- **Phase 47 — Quick chat:** Actual transcript/reply transport, recognition/assistant state, privacy, stop behavior aur device UI implement/test karo; existing UI preview hai.
+- **Phase 48 — Capture/action safety:** Real protected actions/screenshot integration, overlay hide barrier, secure-window/occlusion aur compositor/touch behavior independent device review se verify karo.
+- **Phase 49 — Sounds/haptics:** Actual task/wake events se feedback connect karo; opt-in settings, DND, ringer, volume aur accessibility behavior real devices par test karo.
+- **Phase 50 — Emergency stop:** Real wake/voice/automation/network jobs ko cancellation registry se integrate karo; races, in-flight actions aur reliable user-visible stop verify karo. Shake/global shortcut abhi implemented nahi; OS restrictions review karo.
 
 ### 51–60: Wake word, audio aur local commands
 
-- [ ] **Phase 51 — Wake service:** Continuous opt-in wake service design/implement karo; microphone foreground lifecycle, permission/privacy, interruption, battery aur device behavior validate karo. Current service sirf explicit short self-test hai.
-- [ ] **Phase 52 — Wake model:** Hey/Hye/Hi/Hai/Aye Firangi coverage wala suitable offline keyword model choose/train/integrate karo; library + model/data licensing, accuracy, false wakes aur resource use verify karo.
-- [ ] **Phase 53 — Wake settings:** Sensitivity/variant/debounce/cooldown ko real detector se connect karo; secure preference migration, user controls aur device settings behavior test karo.
-- [ ] **Phase 54 — Audio interruption:** Calls, other recordings, mic mute, audio focus, background restrictions aur pause/resume policy implement aur OEM/devices par verify karo.
-- [ ] **Phase 55 — VAD:** Current sound-energy heuristic ko speech detection na samjho; real VAD/endpointing choose, integrate, calibrate aur noisy/quiet real-audio tests karo.
-- [ ] **Phase 56 — Recognition:** Supported Hindi/English/Hinglish models, on-device availability, provider data/network privacy, accuracy, timeout/cancellation aur transcript-to-command safety validate karo; optional backend fallback abhi nahi hai.
-- [ ] **Phase 57 — TTS:** General response playback, Hindi/English voice selection, Indian number/₹/math formatting, provider privacy/offline behavior aur device tests complete karo.
-- [ ] **Phase 58 — Barge-in:** Spoken Stop/Ruko/wake interruption, audio focus handoff, reliable stop aur safe microphone reopen implement/test karo; abhi manual cancellation hi hai.
-- [ ] **Phase 59 — Wake bridge:** Real wake event ko avatar, optional chime, recognition aur task lifecycle se connect karo; false triggers, consent, screen state aur emergency stop test karo.
-- [ ] **Phase 60 — Offline commands:** Voice-driven safe commands, supported flashlight/app/timer/settings actions, explicit confirmation, permission fallback, localization aur actual OS behavior complete/test karo. Existing grammar limited typed preview hai; explicit confirmation aur stop-epoch ke saath 1–60 minute timer intents ka source + fake/host checks add hain, lekin OS/clock app/device behavior unverified hai.
+- **Phase 51 — Wake service:** Continuous opt-in wake service design/implement karo; microphone foreground lifecycle, permission/privacy, interruption, battery aur device behavior validate karo. Current service sirf explicit short self-test hai.
+- **Phase 52 — Wake model:** Hey/Hye/Hi/Hai/Aye Firangi coverage wala suitable offline keyword model choose/train/integrate karo; library + model/data licensing, accuracy, false wakes aur resource use verify karo.
+- **Phase 53 — Wake settings:** Sensitivity/variant/debounce/cooldown ko real detector se connect karo; secure preference migration, user controls aur device settings behavior test karo.
+- **Phase 54 — Audio interruption:** Calls, other recordings, mic mute, audio focus, background restrictions aur pause/resume policy implement aur OEM/devices par verify karo.
+- **Phase 55 — VAD:** Current sound-energy heuristic ko speech detection na samjho; real VAD/endpointing choose, integrate, calibrate aur noisy/quiet real-audio tests karo.
+- **Phase 56 — Recognition:** Supported Hindi/English/Hinglish models, on-device availability, provider data/network privacy, accuracy, timeout/cancellation aur transcript-to-command safety validate karo; optional backend fallback abhi nahi hai.
+- **Phase 57 — TTS:** General response playback, Hindi/English voice selection, Indian number/₹/math formatting, provider privacy/offline behavior aur device tests complete karo.
+- **Phase 58 — Barge-in:** Spoken Stop/Ruko/wake interruption, audio focus handoff, reliable stop aur safe microphone reopen implement/test karo; abhi manual cancellation hi hai.
+- **Phase 59 — Wake bridge:** Real wake event ko avatar, optional chime, recognition aur task lifecycle se connect karo; false triggers, consent, screen state aur emergency stop test karo.
+- **Phase 60 — Offline commands:** Voice-driven safe commands, supported flashlight/app/timer/settings actions, explicit confirmation, permission fallback, localization aur actual OS behavior complete/test karo. Existing grammar limited typed preview hai; explicit confirmation aur stop-epoch ke saath 1–60 minute timer intents ka source + fake/host checks add hain, lekin OS/clock app/device behavior unverified hai.
 
 ### 61–70: Gemini, context, vision efficiency aur usage
 
-- [ ] **Phase 61 — Gemini gateway:** Current model availability/API behavior, server credentials, provider privacy, live staging calls, timeouts/errors aur budget verify karo; gateway abhi production routes se disconnected hai.
-- [ ] **Phase 62 — API key pool:** Cross-worker/distributed coordination, durable cooldown, provider-project quotas, rotation/recovery aur concurrency/failover controls design/test karo; process-local prototype par production quota depend na karo.
-- [ ] **Phase 63 — Prompts:** Language/identity, untrusted input separation, task context, prompt-injection and sensitive-data controls evaluate karo; prompts ko authorization ya safety guarantee na maano.
-- [ ] **Phase 64 — Action schema:** Proposals ke liye server/client validation, allowlists, grounding, authorization, freshness aur explicit confirmations integrate karo; schema alone action permission nahi hai.
-- [ ] **Phase 65 — Agent endpoints:** Current `/agent/chat` aur `/agent/step` guarded 503 hain. Trusted session/consent, independent security policy, atomic quota/cost reservation, input validation aur safe execution ready/test hone ke baad hi enable karo.
-- [ ] **Phase 66 — Context:** Disconnected process-local prototype ke tasks original token/session expiry ya 15-minute TTL par expire hote hain, cleanup lazy hai; mocked clock/expiry tests add hain. Real consent/session lifecycle, logout/revocation/stop cleanup, worker boundaries, retention/privacy aur prompt integration implement/test karo; process-local lazy-expiry prototype ko durable history na samjho.
-- [ ] **Phase 67 — Images:** Actual consented capture/upload, server-enforced plan limits, secure crop/redaction, Android bitmap/JPEG codec, native memory aur device behavior test karo. No real screenshot pipeline abhi connected hai.
-- [ ] **Phase 68 — Math/study:** Experimental authenticated calculator endpoint aur manual Android screen source add hain; signed/zero-coefficient linear cases, rounding indication aur exact-rational EMI half-paise fix + reference tests add hue. Android form financial/percentage bounds aur strict bounded response presentation source + Kotlin host checks add hain (Android build/device tests nahi). Android build/device/session/privacy verify karo, agent/TTS integration safely complete karo, supported operations, Hindi/English explanations, unsupported/general questions aur GST/EMI accuracy/disclaimers independently validate karo.
-- [ ] **Phase 69 — Recovery:** Fresh screen observation, safe user handoff, bounded retries, task state aur stop integration implement/test karo; advice-only prototype UI actions nahi karta.
-- [ ] **Phase 70 — Usage/cost:** Actual provider usage capture, unknown-usage handling, pricing/version/currency, MongoDB live write/TTL/failover, idempotency aur cost reconciliation test karo. Existing usage events quota/billing enforcement nahi hain.
+- **Phase 61 — Gemini gateway:** Current model availability/API behavior, server credentials, provider privacy, live staging calls, timeouts/errors aur budget verify karo; gateway abhi production routes se disconnected hai.
+- **Phase 62 — API key pool:** Cross-worker/distributed coordination, durable cooldown, provider-project quotas, rotation/recovery aur concurrency/failover controls design/test karo; process-local prototype par production quota depend na karo.
+- **Phase 63 — Prompts:** Language/identity, untrusted input separation, task context, prompt-injection and sensitive-data controls evaluate karo; prompts ko authorization ya safety guarantee na maano.
+- **Phase 64 — Action schema:** Proposals ke liye server/client validation, allowlists, grounding, authorization, freshness aur explicit confirmations integrate karo; schema alone action permission nahi hai.
+- **Phase 65 — Agent endpoints:** Current `/agent/chat` aur `/agent/step` guarded 503 hain. Trusted session/consent, independent security policy, atomic quota/cost reservation, input validation aur safe execution ready/test hone ke baad hi enable karo.
+- **Phase 66 — Context:** Disconnected process-local prototype ke tasks original token/session expiry ya 15-minute TTL par expire hote hain, cleanup lazy hai; mocked clock/expiry tests add hain. Real consent/session lifecycle, logout/revocation/stop cleanup, worker boundaries, retention/privacy aur prompt integration implement/test karo; process-local lazy-expiry prototype ko durable history na samjho.
+- **Phase 67 — Images:** Actual consented capture/upload, server-enforced plan limits, secure crop/redaction, Android bitmap/JPEG codec, native memory aur device behavior test karo. No real screenshot pipeline abhi connected hai.
+- **Phase 68 — Math/study:** Experimental authenticated calculator endpoint aur manual Android screen source add hain; signed/zero-coefficient linear cases, rounding indication aur exact-rational EMI half-paise fix + reference tests add hue. Android form financial/percentage bounds aur strict bounded response presentation source + Kotlin host checks add hain (Android build/device tests nahi). Android build/device/session/privacy verify karo, agent/TTS integration safely complete karo, supported operations, Hindi/English explanations, unsupported/general questions aur GST/EMI accuracy/disclaimers independently validate karo.
+- **Phase 69 — Recovery:** Fresh screen observation, safe user handoff, bounded retries, task state aur stop integration implement/test karo; advice-only prototype UI actions nahi karta.
+- **Phase 70 — Usage/cost:** Actual provider usage capture, unknown-usage handling, pricing/version/currency, MongoDB live write/TTL/failover, idempotency aur cost reconciliation test karo. Existing usage events quota/billing enforcement nahi hain.
 
 ### 71–80: Grounding, actions, verification aur privacy
 
-- [ ] **Phase 71 — UI tree:** Real accessibility traversal ke liye bounded collection, sensitive-label suppression, app/window scope, privacy/consent, stale-node handling aur Android device tests implement karo; existing JSON synthetic hai.
-- [ ] **Phase 72 — Grounding:** Real accessibility + vision coordinates ko window/inset/rotation/occlusion/ambiguity ke saath reconcile karo; user intent aur target authorization independently verify karo.
-- [ ] **Phase 73 — Action execution:** Gestures/scroll/navigation/settle delays aur post-action verification implement karo; action-time freshness, allowed packages, race handling aur stop/cancel safety bina prove kiye executor enable na karo.
-- [ ] **Phase 74 — Text/apps:** Unicode input, policy-safe fallback, explicit user-selected app matching, PackageManager visibility, package verification aur no-secret logging implement/test karo; preview suggestions launch nahi karti.
-- [ ] **Phase 75 — Human verification:** User ko CAPTCHA original app/site par khud complete karne ya accessible alternative use karne do; current state sirf manual handoff hai. Future behavior mein explicit consent aur service rules follow karo; automatic processing abhi nahi hai.
-- [ ] **Phase 76 — OTP task:** One-time listener ka package/sender identity limitation, notification permission scope, code retention, lifecycle/expiry/revocation aur user verification real device par validate karo; screen-active timer se approximately 60-second clearing aur stale-timer guard source/host checks mein add hain, device par unverified; agent auto-fill abhi absent hai.
-- [ ] **Phase 77 — Recovery/sharing:** Browser/form error handling aur user-controlled download/share flow implement karo; URI scope, recipient confirmation, file privacy, permissions aur no-blind-retry tests add karo.
-- [ ] **Phase 78 — Task state:** Observe → Think → Act → Verify ko real task/session, step caps, general loop detection, status, error/abort, lifecycle aur emergency stop se securely integrate karo.
-- [ ] **Phase 79 — Risk guard:** Payment, call, delete, ID aur ambiguous recipient ke liye exact action/recipient-bound user confirmation enforce karo; expiry/replay/race, masked/full ID choice aur PDF password reminder UX test karo.
-- [ ] **Phase 80 — Documents/privacy:** Camera math, PDF reader/translator, user-controlled history, retention/deletion, actual sensitive-data redaction aur privacy controls implement/test karo; current screen reminders only hain.
+- **Phase 71 — UI tree:** Real accessibility traversal ke liye bounded collection, sensitive-label suppression, app/window scope, privacy/consent, stale-node handling aur Android device tests implement karo; existing JSON synthetic hai.
+- **Phase 72 — Grounding:** Real accessibility + vision coordinates ko window/inset/rotation/occlusion/ambiguity ke saath reconcile karo; user intent aur target authorization independently verify karo.
+- **Phase 73 — Action execution:** Gestures/scroll/navigation/settle delays aur post-action verification implement karo; action-time freshness, allowed packages, race handling aur stop/cancel safety bina prove kiye executor enable na karo.
+- **Phase 74 — Text/apps:** Unicode input, policy-safe fallback, explicit user-selected app matching, PackageManager visibility, package verification aur no-secret logging implement/test karo; preview suggestions launch nahi karti.
+- **Phase 75 — Human verification:** User ko CAPTCHA original app/site par khud complete karne ya accessible alternative use karne do; current state sirf manual handoff hai. Future behavior mein explicit consent aur service rules follow karo; automatic processing abhi nahi hai.
+- **Phase 76 — OTP task:** One-time listener ka package/sender identity limitation, notification permission scope, code retention, lifecycle/expiry/revocation aur user verification real device par validate karo; screen-active timer se approximately 60-second clearing aur stale-timer guard source/host checks mein add hain, device par unverified; agent auto-fill abhi absent hai.
+- **Phase 77 — Recovery/sharing:** Browser/form error handling aur user-controlled download/share flow implement karo; URI scope, recipient confirmation, file privacy, permissions aur no-blind-retry tests add karo.
+- **Phase 78 — Task state:** Observe → Think → Act → Verify ko real task/session, step caps, general loop detection, status, error/abort, lifecycle aur emergency stop se securely integrate karo.
+- **Phase 79 — Risk guard:** Payment, call, delete, ID aur ambiguous recipient ke liye exact action/recipient-bound user confirmation enforce karo; expiry/replay/race, masked/full ID choice aur PDF password reminder UX test karo.
+- **Phase 80 — Documents/privacy:** Camera math, PDF reader/translator, user-controlled history, retention/deletion, actual sensitive-data redaction aur privacy controls implement/test karo; current screen reminders only hain.
 
 ### 81–90: Quotas, UPI billing aur owner dashboard
 
-- [ ] **Phase 81 — Quotas:** Server-side monthly task/model-token/step caps, trusted owner policy, atomic reservations, concurrency, unknown provider usage, overrun/reconciliation aur exhausted-plan response implement/test karo.
-- [ ] **Phase 82 — Activation codes:** Secure high-entropy code issuance, verified-email/order binding, expiry, hashed storage, key rotation, rate limits aur atomic single-use consume implement karo; current token comparison stateless hai.
-- [ ] **Phase 83 — UPI orders:** Authenticated server-backed plan listing, price snapshot, QR/UTR submission, duplicate/fraud controls, independent payment reconciliation aur owner alert implement/test karo; UTR alone payment proof nahi.
-- [ ] **Phase 84 — Approval:** Fresh owner authentication/authorization, idempotent transactional approve/reject, code generation, durable outbox, invoice/code delivery aur failure/recovery test karo.
-- [ ] **Phase 85 — Redemption:** Verified eligible buyer, exact approved order/unused unexpired code, atomic one-time consume, account activation/extension, order update, concurrency/failover aur confirmation implement/test karo.
-- [ ] **Phase 86 — Plans UI:** Real server catalog, account quota/expiry, UPI/UTR, redemption, purchase history, loading/errors aur accessibility implement karo. ₹20/₹40/₹60 current cards **not-for-sale examples** hain.
-- [ ] **Phase 87 — Expiry:** Synchronous entitlement enforcement, renewal/rollover policy, scheduler, deduplicated reminders, durable email, concurrency aur expiry-boundary tests implement karo.
-- [ ] **Phase 88 — Owner UI:** Existing Settings → owner sign-in ko real Android/backend/Brevo par validate karo; secure owner session/logout, recovery aur admin navigation complete karo.
-- [ ] **Phase 89 — Purchase ledger:** Authorized paginated/filterable buyer/order/UTR/status/date/code ledger, approval queue, reconciled revenue/refund/tax/fees, actual AI cost aur clearly defined net metrics implement/test karo. Current numbers synthetic hain.
-- [ ] **Phase 90 — Owner controls:** Authorized session management/bans, plan gifts/extensions, pricing/quotas, model/key management, tamper logs, announcements, maintenance, CSV aur optional web panel implement karo; step-up review, audit logs, secret custody aur race-safe mutations add karo.
+- **Phase 81 — Quotas:** Server-side monthly task/model-token/step caps, trusted owner policy, atomic reservations, concurrency, unknown provider usage, overrun/reconciliation aur exhausted-plan response implement/test karo.
+- **Phase 82 — Activation codes:** Secure high-entropy code issuance, verified-email/order binding, expiry, hashed storage, key rotation, rate limits aur atomic single-use consume implement karo; current token comparison stateless hai.
+- **Phase 83 — UPI orders:** Authenticated server-backed plan listing, price snapshot, QR/UTR submission, duplicate/fraud controls, independent payment reconciliation aur owner alert implement/test karo; UTR alone payment proof nahi.
+- **Phase 84 — Approval:** Fresh owner authentication/authorization, idempotent transactional approve/reject, code generation, durable outbox, invoice/code delivery aur failure/recovery test karo.
+- **Phase 85 — Redemption:** Verified eligible buyer, exact approved order/unused unexpired code, atomic one-time consume, account activation/extension, order update, concurrency/failover aur confirmation implement/test karo.
+- **Phase 86 — Plans UI:** Real server catalog, account quota/expiry, UPI/UTR, redemption, purchase history, loading/errors aur accessibility implement karo. ₹20/₹40/₹60 current cards **not-for-sale examples** hain.
+- **Phase 87 — Expiry:** Synchronous entitlement enforcement, renewal/rollover policy, scheduler, deduplicated reminders, durable email, concurrency aur expiry-boundary tests implement karo.
+- **Phase 88 — Owner UI:** Existing Settings → owner sign-in ko real Android/backend/Brevo par validate karo; secure owner session/logout, recovery aur admin navigation complete karo.
+- **Phase 89 — Purchase ledger:** Authorized paginated/filterable buyer/order/UTR/status/date/code ledger, approval queue, reconciled revenue/refund/tax/fees, actual AI cost aur clearly defined net metrics implement/test karo. Current numbers synthetic hain.
+- **Phase 90 — Owner controls:** Authorized session management/bans, plan gifts/extensions, pricing/quotas, model/key management, tamper logs, announcements, maintenance, CSV aur optional web panel implement karo; step-up review, audit logs, secret custody aur race-safe mutations add karo.
 
 ### 91–100: Update, testing, legal, CI aur launch
 
-- [ ] **Phase 91 — OTA:** Trusted release metadata/repository, bounded secure download, final APK signer/package/version/hash verification, file-replacement protection, anti-rollback aur explicit installation consent implement/test karo; current local digest comparison installer nahi hai.
-- [ ] **Phase 92 — Performance:** Actual devices par idle/foreground memory, CPU, battery, thermal, bitmap/codec aur projection lifecycle profile karo; future wake/ImageReader implementation ka cleanup aur resource budgets separately test karo.
-- [ ] **Phase 93 — OEM:** Samsung, Xiaomi/Redmi/POCO/HyperOS, Oppo/Realme aur Vivo ke representative OS builds par permissions, listener, overlay, projection, screen-off, process death, stop aur battery restrictions test karo; matrix abhi unexecuted hai.
-- [ ] **Phase 94 — Security audit:** Full content/history/artifact secret scan, dependency review, release signing, pin rotation, official URL, session races, privacy, abuse/fraud aur independent security review complete karo. Client checks ko attestation na samjho.
-- [ ] **Phase 95 — Backend tests:** Disposable single-node replica CI job configured but unexecuted; hosted result verify karo. Real replica-set/Brevo/provider integration, auth/transfer/integrity races, approval/redemption, quotas, owner bypass, billing failover aur Gemini failures ka coverage implement/run karo; unimplemented workflows ko passed mark na karo.
-- [ ] **Phase 96 — Android tests:** Official Gradle/JUnit/instrumentation + real-device tests for wake variants/debounce, signer/integrity, sessions/TLS, OTP, tree bounds, action confirmation, task loops, stop/privacy aur lifecycle complete karo; existing host/shim tests Android runtime nahi hain.
-- [ ] **Phase 97 — Legal:** Operator/contact, jurisdictions/age rules, accessibility disclosure, privacy notice, terms, actual vendors/data flows, consent, rights, retention/deletion, support/refunds aur incident process counsel se review/approve karao; current legal text draft hai.
-- [ ] **Phase 98 — CI/release:** Offline aur disposable single-node MongoDB integration CI jobs configured but not hosted-run; GitHub par run/inspect karo aur Mongo image digest verify/pin karo; Android test/build/sign/publish pipeline, restricted signing custody/approvals, pinned toolchain/dependencies, provenance, final APK/certificate/DEX hashes aur rollback establish karo. Signed-release workflow abhi scaffold hai.
-- [ ] **Phase 99 — Deployment:** Hosting/MongoDB Atlas ya suitable equivalent, replica-set/network permissions, verified Brevo sender, provider terms/actual quotas/cost, monitoring/alerts, secure secrets, encrypted backups aur isolated restore/failover drills complete karo. Abhi kuch deploy ya live verify nahi hua.
-- [ ] **Phase 100 — Launch rehearsal:** Sab prerequisites ke baad staging/synthetic accounts aur payment sandbox mein install → signup/OTP → session lock/transfer → wake/assistant → UPI order → owner approval → code delivery/redemption → ledger/support test karo; failures, evidence, retest aur legal/security/engineering sign-offs record karo. Rehearsal abhi blocked/not executed hai.
+- **Phase 91 — OTA:** Trusted release metadata/repository, bounded secure download, final APK signer/package/version/hash verification, file-replacement protection, anti-rollback aur explicit installation consent implement/test karo; current local digest comparison installer nahi hai.
+- **Phase 92 — Performance:** Actual devices par idle/foreground memory, CPU, battery, thermal, bitmap/codec aur projection lifecycle profile karo; future wake/ImageReader implementation ka cleanup aur resource budgets separately test karo.
+- **Phase 93 — OEM:** Samsung, Xiaomi/Redmi/POCO/HyperOS, Oppo/Realme aur Vivo ke representative OS builds par permissions, listener, overlay, projection, screen-off, process death, stop aur battery restrictions test karo; matrix abhi unexecuted hai.
+- **Phase 94 — Security audit:** Full content/history/artifact secret scan, dependency review, release signing, pin rotation, official URL, session races, privacy, abuse/fraud aur independent security review complete karo. Client checks ko attestation na samjho.
+- **Phase 95 — Backend tests:** Disposable single-node replica CI job configured but unexecuted; hosted result verify karo. Real replica-set/Brevo/provider integration, auth/transfer/integrity races, approval/redemption, quotas, owner bypass, billing failover aur Gemini failures ka coverage implement/run karo; unimplemented workflows ko passed mark na karo.
+- **Phase 96 — Android tests:** Official Gradle/JUnit/instrumentation + real-device tests for wake variants/debounce, signer/integrity, sessions/TLS, OTP, tree bounds, action confirmation, task loops, stop/privacy aur lifecycle complete karo; existing host/shim tests Android runtime nahi hain.
+- **Phase 97 — Legal:** Operator/contact, jurisdictions/age rules, accessibility disclosure, privacy notice, terms, actual vendors/data flows, consent, rights, retention/deletion, support/refunds aur incident process counsel se review/approve karao; current legal text draft hai.
+- **Phase 98 — CI/release:** Offline aur disposable single-node MongoDB integration CI jobs configured but not hosted-run; GitHub par run/inspect karo aur Mongo image digest verify/pin karo; Android test/build/sign/publish pipeline, restricted signing custody/approvals, pinned toolchain/dependencies, provenance, final APK/certificate/DEX hashes aur rollback establish karo. Signed-release workflow abhi scaffold hai.
+- **Phase 99 — Deployment:** Hosting/MongoDB Atlas ya suitable equivalent, replica-set/network permissions, verified Brevo sender, provider terms/actual quotas/cost, monitoring/alerts, secure secrets, encrypted backups aur isolated restore/failover drills complete karo. Abhi kuch deploy ya live verify nahi hua.
+- **Phase 100 — Launch rehearsal:** Sab prerequisites ke baad staging/synthetic accounts aur payment sandbox mein install → signup/OTP → session lock/transfer → wake/assistant → UPI order → owner approval → code delivery/redemption → ledger/support test karo; failures, evidence, retest aur legal/security/engineering sign-offs record karo. Rehearsal abhi blocked/not executed hai.
 
 ### Shared blockers aur operator decisions — bhi pending
 
-- [ ] **Consent/privacy:** Har sensitive capability ke liye clear in-app disclosure, scoped opt-in, revoke/stop, minimal data collection, secure-window behavior, retention/deletion aur independent privacy/accessibility review complete karo.
-- [ ] **Trust boundaries:** Account roles, user actions, payment verification aur quotas ka final decision trusted server par rakho; client flags, synthetic reviews, reported hashes aur example calculations ko proof na maano.
-- [ ] **Operational setup:** Operator/support/legal contacts, supported countries/languages/devices, hosting and data regions, real AI budgets, email sender/domain, payment reconciliation, backups aur incident/restore owners choose karo; current provider limits aur costs independently verify karo.
-- [ ] **Release/security:** Signing-key custody/rotation, official distribution URL, verified certificate/SPKI pins, artifact provenance, secret scanning, dependency/SBOM policy, monitoring, security incident/rollback aur abuse response establish karo. Credentials/private keys chat ya repository mein share na karo.
-- [ ] **Acceptance:** Har implementation ke liye real tests/evidence aur responsible reviewer record karo; pending/live-skipped ko complete mark na karo. No full Android build, live DB/provider, paid flow, signed release ya launch rehearsal abhi verified hai.
+- **Consent/privacy:** Har sensitive capability ke liye clear in-app disclosure, scoped opt-in, revoke/stop, minimal data collection, secure-window behavior, retention/deletion aur independent privacy/accessibility review complete karo.
+- **Trust boundaries:** Account roles, user actions, payment verification aur quotas ka final decision trusted server par rakho; client flags, synthetic reviews, reported hashes aur example calculations ko proof na maano.
+- **Operational setup:** Operator/support/legal contacts, supported countries/languages/devices, hosting and data regions, real AI budgets, email sender/domain, payment reconciliation, backups aur incident/restore owners choose karo; current provider limits aur costs independently verify karo.
+- **Release/security:** Signing-key custody/rotation, official distribution URL, verified certificate/SPKI pins, artifact provenance, secret scanning, dependency/SBOM policy, monitoring, security incident/rollback aur abuse response establish karo. Credentials/private keys chat ya repository mein share na karo.
+- **Acceptance:** Har implementation ke liye real tests/evidence aur responsible reviewer record karo; pending/live-skipped ko complete mark na karo. No full Android build, live DB/provider, paid flow, signed release ya launch rehearsal abhi verified hai.
 
 **Previous verification history:** 493 backend tests passed, 15 skipped; 26 source checks passed; selected Kotlin host/fake checks passed. Latest results upar diye gaye hain; ye live integration, Android-device test ya launch approval nahi.
+
+</details>
 
 ## Current status
 
@@ -263,8 +1439,8 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [x] ✅ Python placeholders, Android XML aur owner panel JSON syntax check karna.
 - [x] ✅ Local secrets aur signing-key ignore rules check karna; example environment mein secret values blank verify karna.
 - [x] ✅ Application scaffold mein prohibited provider integration aur hardware-identifier names ka check run karna.
-- [ ] ⏳ Docker available environment mein `docker compose config` aur `docker compose up -d` ke baad MongoDB startup verify karna. Docker is environment mein installed nahi hai.
-- [ ] ⏳ Docker verification pass hone ke baad Phase 01 ka final acceptance mark karna. User ke request par Phase 02 ka local implementation shuru kiya gaya; Phase 01 ka blocker abhi bhi open hai.
+- ⏳ Docker available environment mein `docker compose config` aur `docker compose up -d` ke baad MongoDB startup verify karna. Docker is environment mein installed nahi hai.
+- ⏳ Docker verification pass hone ke baad Phase 01 ka final acceptance mark karna. User ke request par Phase 02 ka local implementation shuru kiya gaya; Phase 01 ka blocker abhi bhi open hai.
 
 ### Verification results
 
@@ -279,8 +1455,8 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [x] ✅ Development defaults, masked secret values, production required-settings validation aur basic configuration checks implement kiye.
 - [x] ✅ Runtime/dev dependencies, lightweight non-root Dockerfile aur `.dockerignore` add kiya.
 - [x] ✅ Local API startup aur endpoint smoke test pass; foundation tests aur Phase 01 regression checks pass.
-- [ ] ⏳ Docker image build aur container startup test — Docker is environment mein installed nahi hai.
-- [ ] ⏳ Docker verification ke baad Phase 02 ka final acceptance mark karna. MongoDB aur Brevo code add hua hai, lekin live service verification pending hai.
+- ⏳ Docker image build aur container startup test — Docker is environment mein installed nahi hai.
+- ⏳ Docker verification ke baad Phase 02 ka final acceptance mark karna. MongoDB aur Brevo code add hua hai, lekin live service verification pending hai.
 
 ### Verification results
 
@@ -296,9 +1472,9 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [x] ✅ Future write/lookup paths ke liye email normalization helper aur TTL limitations document ki; routes mein enforcement later phases mein hoga.
 - [x] ✅ FastAPI lifecycle aur startup failure behavior, index definitions, retries, redacted failures aur cleanup ko mocked tests se check kiya.
 - [x] ✅ Opt-in live integration test add kiya jo isolated random test database use karta hai.
-- [ ] ⏳ Live MongoDB par actual startup, indexes, unique constraint aur integration test verify karna. `MONGO_TEST_URI` aur MongoDB server yahan available nahi hain.
-- [ ] ⏳ Docker environment mein Phase 01/02 checks ke saath MongoDB integration verify karne ke baad Phase 03 ka final acceptance mark karna.
-- [ ] ⏳ Motor ke upstream deprecation ke kaaran production se pehle PyMongo async driver migration evaluate karna.
+- ⏳ Live MongoDB par actual startup, indexes, unique constraint aur integration test verify karna. `MONGO_TEST_URI` aur MongoDB server yahan available nahi hain.
+- ⏳ Docker environment mein Phase 01/02 checks ke saath MongoDB integration verify karne ke baad Phase 03 ka final acceptance mark karna.
+- ⏳ Motor ke upstream deprecation ke kaaran production se pehle PyMongo async driver migration evaluate karna.
 
 ### Verification results
 
@@ -314,8 +1490,8 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [x] ✅ Random UUID v4 session IDs aur required claims, issuer, audience, algorithm aur expiry validation wale signed access tokens add kiye.
 - [x] ✅ Random MongoDB nonce generation, hashed storage, expiry predicate, atomic single-use consume aur TTL index add kiya.
 - [x] ✅ Password, token tampering/expiry/claims, OTP aur mocked concurrent nonce tests pass; security limitations document ki.
-- [ ] ⏳ Isolated live MongoDB par nonce TTL index aur concurrent single-use integration test verify karna; server yahan available nahi hai.
-- [ ] ⏳ Phase 04 ka final acceptance live nonce/security tests ke baad mark karna; auth routes, active-session guard aur rate limits ka mocked integration add hua hai.
+- ⏳ Isolated live MongoDB par nonce TTL index aur concurrent single-use integration test verify karna; server yahan available nahi hai.
+- ⏳ Phase 04 ka final acceptance live nonce/security tests ke baad mark karna; auth routes, active-session guard aur rate limits ka mocked integration add hua hai.
 
 ### Verification results
 
@@ -330,9 +1506,9 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [x] ✅ Bounded in-memory retry queue, expiry checks, queue capacity, temporary/permanent/uncertain results aur shutdown handling.
 - [x] ✅ Queue application lifecycle se connect ki; incomplete SMTP configuration reject hoti hai. Koi route abhi email send nahi karta.
 - [x] ✅ Mock SMTP, template, retry, expiry, queue aur lifecycle tests pass; setup aur queue limitations document ki.
-- [ ] ⏳ Verified Brevo sender ke saath real SMTP connection aur controlled inbox delivery test. Credentials, sender/domain aur suitable outbound network yahan available nahi hain.
-- [ ] ⏳ Real delivery test aur failure handling review ke baad Phase 05 ka final acceptance mark karna. OTP/billing integration future phases mein hai.
-- [ ] ⏳ Production ke liye durable/secure delivery strategy, rate limits, monitoring aur bounce tracking evaluate karna: current queue process restart par lost hoti hai.
+- ⏳ Verified Brevo sender ke saath real SMTP connection aur controlled inbox delivery test. Credentials, sender/domain aur suitable outbound network yahan available nahi hain.
+- ⏳ Real delivery test aur failure handling review ke baad Phase 05 ka final acceptance mark karna. OTP/billing integration future phases mein hai.
+- ⏳ Production ke liye durable/secure delivery strategy, rate limits, monitoring aur bounce tracking evaluate karna: current queue process restart par lost hoti hai.
 
 ### Verification results
 
@@ -348,8 +1524,8 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [x] ✅ Firangi app settings, configurable model aur optional UPI fields ke saath unpublished initial release placeholder seed kiya.
 - [x] ✅ Insert-only upserts, existing owner/settings preservation, identity conflicts aur interrupted seed ke baad safe rerun cover kiya.
 - [x] ✅ Seed configuration, secure usage aur limitations document ki; unit tests pass hue.
-- [ ] ⏳ Isolated live MongoDB par owner/settings/release seed aur idempotency test run karna; server yahan available nahi hai.
-- [ ] ⏳ Real database verification ke baad Phase 06 final acceptance mark karna. Owner authorization, quota enforcement aur actual APK release pending hain; inactive commercial plan defaults Phase 07 mein add hue.
+- ⏳ Isolated live MongoDB par owner/settings/release seed aur idempotency test run karna; server yahan available nahi hai.
+- ⏳ Real database verification ke baad Phase 06 final acceptance mark karna. Owner authorization, quota enforcement aur actual APK release pending hain; inactive commercial plan defaults Phase 07 mein add hue.
 
 ### Verification results
 
@@ -365,8 +1541,8 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [x] ✅ Owner plan non-public/owner-only aur planned unlimited metadata; unsafe existing owner plan par seed fail hota hai.
 - [x] ✅ Insert-only upserts se existing prices/quotas preserve; missing-plan recovery aur idempotency mocked tests se verify ki.
 - [x] ✅ Cost assumptions, unenforced quota aur unlimited owner ke risks [PLAN_LIMITS.md](docs/PLAN_LIMITS.md) mein document kiye.
-- [ ] ⏳ Isolated live MongoDB par plan seed, price preservation aur idempotency test run karna; server yahan available nahi hai.
-- [ ] ⏳ Billing, quota enforcement aur owner authorization implement/test karke hi plans activate karna. Current records inactive hain; koi zero-loss guarantee nahi hai.
+- ⏳ Isolated live MongoDB par plan seed, price preservation aur idempotency test run karna; server yahan available nahi hai.
+- ⏳ Billing, quota enforcement aur owner authorization implement/test karke hi plans activate karna. Current records inactive hain; koi zero-loss guarantee nahi hai.
 
 ### Verification results
 
@@ -382,9 +1558,9 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [x] ✅ Password/OTP/code hashes aur active-session ID ordinary dumps/repr se exclude; database storage ke liye explicit revalidated `to_mongo()` add kiya.
 - [x] ✅ Seeded owner, plan aur draft-release records, BSON serialization, invalid data, plan restrictions aur nested changes ke tests pass.
 - [x] ✅ MongoDB client mein timezone-aware BSON date decoding add ki; model limitations document ki.
-- [ ] ⏳ Isolated live MongoDB par seeded-record/model roundtrip test run karna; server yahan available nahi hai.
-- [ ] ⏳ Future routes/repositories mein request DTOs, authorization aur model validation enforce karna; direct MongoDB writes Pydantic checks bypass kar sakte hain.
-- [ ] ⏳ Database schema/migration review aur live verification ke baad Phase 08 final acceptance mark karna.
+- ⏳ Isolated live MongoDB par seeded-record/model roundtrip test run karna; server yahan available nahi hai.
+- ⏳ Future routes/repositories mein request DTOs, authorization aur model validation enforce karna; direct MongoDB writes Pydantic checks bypass kar sakte hain.
+- ⏳ Database schema/migration review aur live verification ke baad Phase 08 final acceptance mark karna.
 
 ### Verification results
 
@@ -399,14 +1575,14 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [x] ✅ Atomic per-bucket updates, server-time window, TTL index, keyed identity hashes aur bounded event storage implement ki.
 - [x] ✅ 429/Retry-After aur fail-closed 503 guard helper; trusted forwarded headers bina configuration ke accept nahi hote.
 - [x] ✅ Mocked concurrent attempts, expiry, failure, timeout aur test-route HTTP checks pass hue.
-- [ ] ⏳ Isolated live MongoDB par aggregation pipeline, TTL index aur concurrent rate limiting verify karna.
+- ⏳ Isolated live MongoDB par aggregation pipeline, TTL index aur concurrent rate limiting verify karna.
 - [x] ✅ Signup initiation par OTP-send guard integrate kiya; valid request par hashing/writes se pehle check hota hai.
 - [x] ✅ Password login par rate guard integrate hua; credential verification se pehle check hota hai.
 - [x] ✅ Transfer request/confirmation par login aur OTP guards integrate hue.
-- [ ] ⏳ Code redemption aur agent routes banne par guard integrate karna; invalid-body aur edge IP protection bhi pending.
+- ⏳ Code redemption aur agent routes banne par guard integrate karna; invalid-body aur edge IP protection bhi pending.
 - [x] ✅ Signup resend ke liye 60-second cooldown add hua; signup aur resend hourly `otp_send` bucket share karte hain.
-- [ ] ⏳ Provider-wide SMTP/API budgets aur deployment-specific trusted-proxy handling implement/test karna; per-IP/email caps akela provider quota guarantee nahi karte.
-- [ ] ⏳ Live verification aur route integration ke baad Phase 09 final acceptance mark karna.
+- ⏳ Provider-wide SMTP/API budgets aur deployment-specific trusted-proxy handling implement/test karna; per-IP/email caps akela provider quota guarantee nahi karte.
+- ⏳ Live verification aur route integration ke baad Phase 09 final acceptance mark karna.
 
 ### Verification results
 
@@ -421,10 +1597,10 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [x] ✅ Allowlist-based JSON application logger add kiya jo message text, exceptions aur arbitrary sensitive extras omit karta hai.
 - [x] ✅ `/health` uptime, MongoDB maintenance status aur latest published release ka minimum APK version report karta hai; missing/invalid data par 503.
 - [x] ✅ Mocked health, database failures, invalid requests, secret redaction aur partial-response failure tests pass; Docker/local Uvicorn command mein access logs disable kiye.
-- [ ] ⏳ Isolated live MongoDB par health read test run karna aur Docker image/startup verify karna; yahan server/Docker available nahi hain.
-- [ ] ⏳ Reverse proxy, cloud aur third-party logs ka privacy audit karna; safe application logger unhe control nahi karta.
-- [ ] ⏳ Maintenance enforcement aur future auth/billing-specific error codes implement karna; health endpoint sirf status report karta hai.
-- [ ] ⏳ Live verification aur deployment log audit ke baad Phase 10 final acceptance mark karna.
+- ⏳ Isolated live MongoDB par health read test run karna aur Docker image/startup verify karna; yahan server/Docker available nahi hain.
+- ⏳ Reverse proxy, cloud aur third-party logs ka privacy audit karna; safe application logger unhe control nahi karta.
+- ⏳ Maintenance enforcement aur future auth/billing-specific error codes implement karna; health endpoint sirf status report karta hai.
+- ⏳ Live verification aur deployment log audit ke baad Phase 10 final acceptance mark karna.
 
 ### Verification results
 
@@ -438,13 +1614,13 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [x] ✅ Name, age, mobile, email, password aur language preference validate karke unverified account aur Argon2id hash create kiya.
 - [x] ✅ Six-digit OTP ka purpose/email-bound keyed digest aur ten-minute expiry store; user id binding aur Brevo volatile queue integration.
 - [x] ✅ Signup par rate limiting, bounded hashing, unique-email duplicate handling, partial TTL aur best-effort compensation; mocked failure/concurrency tests pass.
-- [ ] ⏳ Isolated live MongoDB par unique/index/TTL behavior aur concurrent signup verify karna; real Brevo SMTP/inbox delivery test karna.
-- [ ] ⏳ Mail loss, process crash aur partial/uncertain writes ki durable recovery aur operational monitoring design karna; 202 delivery guarantee nahi hai.
-- [ ] ⏳ Unverified accounts ki broader recovery, enumeration/timing aur distributed abuse hardening, provider-wide budget aur edge request controls implement/test karna.
+- ⏳ Isolated live MongoDB par unique/index/TTL behavior aur concurrent signup verify karna; real Brevo SMTP/inbox delivery test karna.
+- ⏳ Mail loss, process crash aur partial/uncertain writes ki durable recovery aur operational monitoring design karna; 202 delivery guarantee nahi hai.
+- ⏳ Unverified accounts ki broader recovery, enumeration/timing aur distributed abuse hardening, provider-wide budget aur edge request controls implement/test karna.
 - [x] ✅ Phase 12 mein OTP expiry, attempt limit, single use aur transactional verification/session creation code add hua; live validation pending.
 - [x] ✅ Phase 13 mein signup-only resend aur generation handling add hui; live validation pending.
-- [ ] ⏳ Session enforcement aur broader recovery ke bina auth usable nahi hai.
-- [ ] ⏳ Live verification aur outstanding reliability/security work ke baad Phase 11 final acceptance mark karna.
+- ⏳ Session enforcement aur broader recovery ke bina auth usable nahi hai.
+- ⏳ Live verification aur outstanding reliability/security work ke baad Phase 11 final acceptance mark karna.
 
 ### Verification results
 
@@ -458,15 +1634,15 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [x] ✅ OTP expiry, user/purpose binding, single use aur per-code five-attempt limit; latest-code selection.
 - [x] ✅ Snapshot/majority MongoDB transaction mein code consume, verified status, unverified TTL field unset aur one-hour initial session/token.
 - [x] ✅ Best-effort Brevo welcome template/queue aur mocked concurrent attempts, rollback, locked/expired OTP, fail-closed aur HTTP tests.
-- [ ] ⏳ Isolated MongoDB replica set par transaction concurrency, TTL races, rollback, unknown commit/failover aur uniqueness tests run karna; current standalone Compose supports nahi karta.
-- [ ] ⏳ Real Brevo controlled inbox par signup/welcome delivery verify karna; queue volatile aur best effort hai.
-- [ ] ⏳ Lost response/unknown commit ke liye safe session recovery, anti-abuse/provider-wide budget aur durable mail design karna.
+- ⏳ Isolated MongoDB replica set par transaction concurrency, TTL races, rollback, unknown commit/failover aur uniqueness tests run karna; current standalone Compose supports nahi karta.
+- ⏳ Real Brevo controlled inbox par signup/welcome delivery verify karna; queue volatile aur best effort hai.
+- ⏳ Lost response/unknown commit ke liye safe session recovery, anti-abuse/provider-wide budget aur durable mail design karna.
 - [x] ✅ Phase 14 mein password login aur issuance lock add hue; live verification pending.
 - [x] ✅ Phase 15 mein OTP session transfer ka database transition add hua; live verification pending.
 - [x] ✅ Phase 16 mein `/auth/session` par active-session/ban guard add hua; live verification pending.
 - [x] ✅ Phase 17 mein guarded current-session logout add hua; live verification pending.
-- [ ] ⏳ Future protected routes par guard aur live security tests pending; real users ke liye use na karein.
-- [ ] ⏳ Live verification aur outstanding security/recovery review ke baad Phase 12 final acceptance mark karna.
+- ⏳ Future protected routes par guard aur live security tests pending; real users ke liye use na karein.
+- ⏳ Live verification aur outstanding security/recovery review ke baad Phase 12 final acceptance mark karna.
 
 ### Verification results
 
@@ -480,10 +1656,10 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [x] ✅ MongoDB transaction mein user OTP generation increment aur naya 10-minute digest; verification current generation hi accept karta hai, including legacy generation-zero records.
 - [x] ✅ Still-unexpired OTP values ka collision check, generic eligibility response aur best-effort volatile Brevo queue.
 - [x] ✅ Mocked cooldown, concurrent resend/verify, rollback, TTL deletion, collision, unknown commit, queue failure aur HTTP guard tests.
-- [ ] ⏳ Isolated live MongoDB replica-set par transaction/write-conflict/TTL/failover tests aur real Brevo controlled-inbox delivery test; standalone Compose supported nahi.
-- [ ] ⏳ Durable delivery aur unknown-commit recovery, coordinated generation-aware deployment, provider-wide budgets aur quota-exhaustion/abuse protection.
-- [ ] ⏳ Expired-account/session recovery, durable reset delivery aur future protected routes par active-session integration pending hain.
-- [ ] ⏳ Live verification aur outstanding reliability/security review ke baad Phase 13 final acceptance mark karna.
+- ⏳ Isolated live MongoDB replica-set par transaction/write-conflict/TTL/failover tests aur real Brevo controlled-inbox delivery test; standalone Compose supported nahi.
+- ⏳ Durable delivery aur unknown-commit recovery, coordinated generation-aware deployment, provider-wide budgets aur quota-exhaustion/abuse protection.
+- ⏳ Expired-account/session recovery, durable reset delivery aur future protected routes par active-session integration pending hain.
+- ⏳ Live verification aur outstanding reliability/security review ke baad Phase 13 final acceptance mark karna.
 
 ### Verification results
 
@@ -497,13 +1673,13 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [x] ✅ MongoDB atomic conditional session acquisition; valid active session par 409 `SESSION_ALREADY_ACTIVE`, UTC-hour-masked start time aur fixed-choice friendly phone label.
 - [x] ✅ Signup verification ke initial session mein optional friendly label aur server-side start time; no hardware identifiers.
 - [x] ✅ Mocked concurrent login, password-change race, expiration, invalid session state, error redaction, lost-write uncertainty aur HTTP guard tests.
-- [ ] ⏳ Isolated live MongoDB par concurrent login, server-time predicates aur failover test; real signup-to-login/Brevo aur deployment proxy verification bhi pending.
+- ⏳ Isolated live MongoDB par concurrent login, server-time predicates aur failover test; real signup-to-login/Brevo aur deployment proxy verification bhi pending.
 - [x] ✅ Phase 15 mein OTP session transfer ka database transition add hua; live verification pending.
 - [x] ✅ Phase 16 mein `/auth/session` par active-session/ban/version guard add hua; live verification pending.
 - [x] ✅ Phase 17 mein guarded current-session logout add hua; live verification pending.
-- [ ] ⏳ Future protected routes, lost-response recovery aur expiry cleanup implement/test karna. Real accounts ke liye tokens use na karein.
-- [ ] ⏳ Login abuse controls, password rehash-on-login, operational recovery aur real deployment security review pending.
-- [ ] ⏳ Live verification aur outstanding security/recovery review ke baad Phase 14 final acceptance mark karna.
+- ⏳ Future protected routes, lost-response recovery aur expiry cleanup implement/test karna. Real accounts ke liye tokens use na karein.
+- ⏳ Login abuse controls, password rehash-on-login, operational recovery aur real deployment security review pending.
+- ⏳ Live verification aur outstanding security/recovery review ke baad Phase 14 final acceptance mark karna.
 
 ### Verification results
 
@@ -516,11 +1692,11 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [x] ✅ Password-authenticated transfer request aur confirmation, shared login/OTP guards, 60-second cooldown aur generic errors.
 - [x] ✅ User/current session/version/generation-bound hashed OTP; expiry, single-use aur five-attempt checks; transaction mein database session replacement/version increment.
 - [x] ✅ Brevo OTP queue aur successful transfer ke baad best-effort security alert; mocked concurrency, stale code, rollback, cancellation, password aur delivery failure tests.
-- [ ] ⏳ Isolated live MongoDB replica-set concurrency/failover/TTL tests aur real Brevo OTP/alert inbox delivery verify karna; standalone Compose supported nahi.
+- ⏳ Isolated live MongoDB replica-set concurrency/failover/TTL tests aur real Brevo OTP/alert inbox delivery verify karna; standalone Compose supported nahi.
 - [x] ✅ Phase 16 ka dependency `/auth/session` par current session ID/version, expiry aur ban checks karta hai; mocked transfer mein old token reject hua. Signature-only validation ab bhi purane token ko accept kar sakti hai.
-- [ ] ⏳ Har future protected route par dependency integrate karna aur live replica-set par old-token rejection verify karna.
-- [ ] ⏳ Durable mail, idempotent unknown-commit recovery, provider-wide abuse controls aur session transfer deployment review pending.
-- [ ] ⏳ Live verification aur old-token rejection enforcement ke baad Phase 15 final acceptance mark karna.
+- ⏳ Har future protected route par dependency integrate karna aur live replica-set par old-token rejection verify karna.
+- ⏳ Durable mail, idempotent unknown-commit recovery, provider-wide abuse controls aur session transfer deployment review pending.
+- ⏳ Live verification aur old-token rejection enforcement ke baad Phase 15 final acceptance mark karna.
 
 ### Verification results
 
@@ -534,10 +1710,10 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [x] ✅ `/auth/session` aur `/auth/logout` par guard integrated; mocked transfer/logout ke baad old token reject hota hai; signature-only validation ka limitation documented.
 - [x] ✅ Primary linearizable read, unique-email index hint, bounded timeout aur 503 fail-closed behavior; sensitive fields response/logs se excluded.
 - [x] ✅ Mocked invalid/duplicate headers, invalid/expired tokens, bans, state mismatch, malformed documents, timeout, lifecycle aur transfer tests.
-- [ ] ⏳ Isolated live MongoDB replica set par linearizable index/query, transfer/old-token rejection, concurrent updates aur failover verify karna; yahan server available nahi hai.
-- [ ] ⏳ Har future user-protected route par dependency explicitly integrate karna; sensitive writes mein session/version/state atomic predicates aur long-lived stream rechecks design karna.
-- [ ] ⏳ Pre-auth IP/edge limits, trusted proxy, operational capacity aur owner-specific authorization implement/test karna; guard global middleware nahi hai.
-- [ ] ⏳ Live verification aur future route integration ke baad Phase 16 final acceptance mark karna.
+- ⏳ Isolated live MongoDB replica set par linearizable index/query, transfer/old-token rejection, concurrent updates aur failover verify karna; yahan server available nahi hai.
+- ⏳ Har future user-protected route par dependency explicitly integrate karna; sensitive writes mein session/version/state atomic predicates aur long-lived stream rechecks design karna.
+- ⏳ Pre-auth IP/edge limits, trusted proxy, operational capacity aur owner-specific authorization implement/test karna; guard global middleware nahi hai.
+- ⏳ Live verification aur future route integration ke baad Phase 16 final acceptance mark karna.
 
 ### Verification results
 
@@ -551,10 +1727,10 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [x] ✅ Session ID/version, verified/ban flags, scalar types aur token/session expiry ke conditional predicates stale logout ko naya session clear karne se rokte hain.
 - [x] ✅ Mocked logout/transfer races, pending transfer OTP invalidation, old-token rejection aur naya login/version tests.
 - [x] ✅ Majority-write requirement, failure/timeout/cancellation/unknown-outcome, replay aur sanitized HTTP error tests.
-- [ ] ⏳ Isolated live MongoDB replica-set par real compare-and-set, linearizable old-token rejection, transfer/logout race aur failover verify karna; yahan server available nahi hai.
-- [ ] ⏳ Har future protected route par guard aur sensitive writes par atomic state predicates integrate karna; in-flight requests ko automatic cancellation nahi milti.
-- [ ] ⏳ Pre-auth edge limits, session recovery, live owner logout verification aur deployment privacy/security audit pending.
-- [ ] ⏳ Live verification aur security/recovery review ke baad Phase 17 final acceptance mark karna.
+- ⏳ Isolated live MongoDB replica-set par real compare-and-set, linearizable old-token rejection, transfer/logout race aur failover verify karna; yahan server available nahi hai.
+- ⏳ Har future protected route par guard aur sensitive writes par atomic state predicates integrate karna; in-flight requests ko automatic cancellation nahi milti.
+- ⏳ Pre-auth edge limits, session recovery, live owner logout verification aur deployment privacy/security audit pending.
+- ⏳ Live verification aur security/recovery review ke baad Phase 17 final acceptance mark karna.
 
 ### Verification results
 
@@ -568,9 +1744,9 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [x] ✅ Generation/cooldown, keyed OTP digest, expiry, attempt limit aur transactional single-use confirmation.
 - [x] ✅ Password hash update, active session clear aur version increment transaction mein; old guard token, stale transfer aur login snapshot mocked tests.
 - [x] ✅ Queue failure, unknown outcome, rollback, replay aur validation tests; bounded password hashing.
-- [ ] ⏳ Isolated live replica-set, concurrent reset/login/transfer, failover aur actual Brevo delivery verify karna.
-- [ ] ⏳ Enumeration/timing, provider abuse, shared limiter, durable delivery/recovery aur production security review pending.
-- [ ] ⏳ Live verification aur review ke baad final acceptance mark karna.
+- ⏳ Isolated live replica-set, concurrent reset/login/transfer, failover aur actual Brevo delivery verify karna.
+- ⏳ Enumeration/timing, provider abuse, shared limiter, durable delivery/recovery aur production security review pending.
+- ⏳ Live verification aur review ke baad final acceptance mark karna.
 
 ### Verification results
 
@@ -584,10 +1760,10 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [x] ✅ Optional seeded email 2FA with generation, credential/session binding, expiry, attempt limit, transactional consume aur shared rate limits.
 - [x] ✅ Mocked replay, race, rollback, queue failure, unknown commit, legacy password-only aur user-role separation tests.
 - [x] ✅ Phase 20 owner authorization dependency aur session cleanup add karta hai; signed token alone authorization nahi hai.
-- [ ] ⏳ Experimental owner logout source added; live authorization/revocation verification pending.
-- [ ] ⏳ Isolated live MongoDB replica-set concurrency/failover, actual Brevo inbox delivery aur security/recovery review pending.
-- [ ] ⏳ Existing owner ke 2FA/credential changes ka reviewed procedure aur durable mail/recovery implement karna.
-- [ ] ⏳ Live verification aur review ke baad final acceptance mark karna.
+- ⏳ Experimental owner logout source added; live authorization/revocation verification pending.
+- ⏳ Isolated live MongoDB replica-set concurrency/failover, actual Brevo inbox delivery aur security/recovery review pending.
+- ⏳ Existing owner ke 2FA/credential changes ka reviewed procedure aur durable mail/recovery implement karna.
+- ⏳ Live verification aur review ke baad final acceptance mark karna.
 
 ### Verification results
 
@@ -602,9 +1778,9 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [x] ✅ Owner-only protected router aur `/owner/session`; role separation, invalid/revoked credentials aur failure tests.
 - [x] ✅ Bounded best-effort session cleanup, version increment, replacement safety aur startup/shutdown lifecycle.
 - [x] ✅ Legacy sessions without activity timestamp fail closed; reauthentication aur rollout caveats documented.
-- [ ] ⏳ Live replica-set, failover, simultaneous cleanup/touch/login, sharding/index aur load verification pending.
-- [ ] ⏳ Future owner/business routes ko guarded router, route-specific authorization aur atomic write checks dena; owner logout live verification pending.
-- [ ] ⏳ Production monitoring, edge throttling, secure recovery aur final security review ke baad acceptance mark karna.
+- ⏳ Live replica-set, failover, simultaneous cleanup/touch/login, sharding/index aur load verification pending.
+- ⏳ Future owner/business routes ko guarded router, route-specific authorization aur atomic write checks dena; owner logout live verification pending.
+- ⏳ Production monitoring, edge throttling, secure recovery aur final security review ke baad acceptance mark karna.
 
 ### Verification results
 
@@ -619,10 +1795,10 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [x] ✅ Phase 23 Keystore-backed encrypted preferences, token/language/sensitivity APIs aur instrumentation tests source mein.
 - [x] ✅ Phase 24 HTTPS-only single-origin client, two-pin fail-closed configuration aur rotation guide; koi fake production endpoint/pin nahi.
 - [x] ✅ Phase 25 CMake/JNI public configuration scaffold; host C++ shim compilation/execution pass.
-- [ ] ⏳ JDK 17, Android SDK/NDK/CMake, Google Maven aur emulator/device available karke actual Gradle debug/release build, Kotlin unit aur instrumented tests chalana.
-- [ ] ⏳ Real backend HTTPS origin aur verified independent primary/backup SPKI pins configure karke live TLS negative/backup/rotation tests chalana.
-- [ ] ⏳ Keystore invalidation, backup/restore/OEM, R8/JNI/ABI packaging, signing, security review aur final acceptance pending.
-- [ ] ⏳ Android auth/session integration, wake model, native integrity/attestation, owner UI aur release pipeline later phases mein pending.
+- ⏳ JDK 17, Android SDK/NDK/CMake, Google Maven aur emulator/device available karke actual Gradle debug/release build, Kotlin unit aur instrumented tests chalana.
+- ⏳ Real backend HTTPS origin aur verified independent primary/backup SPKI pins configure karke live TLS negative/backup/rotation tests chalana.
+- ⏳ Keystore invalidation, backup/restore/OEM, R8/JNI/ABI packaging, signing, security review aur final acceptance pending.
+- ⏳ Android auth/session integration, wake model, native integrity/attestation, owner UI aur release pipeline later phases mein pending.
 
 ### Verification results
 
@@ -637,9 +1813,9 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [x] ✅ Authenticated session-bound 90-second nonce aur published release metadata comparison; success is explicitly **unattested**, not authorization.
 - [x] ✅ Rejected reports par pseudonymous fixed-reason events, 30-day TTL target aur throttled best-effort owner alert; check request returns 403.
 - [x] ✅ Release metadata/DEX digest tooling, official URL restrictions aur security/privacy limitations document ki.
-- [ ] ⏳ Android Kotlin/NDK/ABI/R8 build, real release signer/DEX/URL, screen/accessibility/OEM aur emulator/device tests pending.
-- [ ] ⏳ Client-to-backend integrity reporting/session interception, independent attestation aur safe release publishing pipeline pending.
-- [ ] ⏳ Live MongoDB indexes/TTL/nonce races/failover, real Brevo alert delivery, abuse/privacy review aur final acceptance pending.
+- ⏳ Android Kotlin/NDK/ABI/R8 build, real release signer/DEX/URL, screen/accessibility/OEM aur emulator/device tests pending.
+- ⏳ Client-to-backend integrity reporting/session interception, independent attestation aur safe release publishing pipeline pending.
+- ⏳ Live MongoDB indexes/TTL/nonce races/failover, real Brevo alert delivery, abuse/privacy review aur final acceptance pending.
 
 ### Verification results
 
@@ -654,8 +1830,8 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [x] ✅ Secure token/role storage, guarded restore aur tagged authenticated-response interceptor; revoked session clears local token; invalid app opens lockout.
 - [x] ✅ Microphone/notification/overlay status dashboard, Hinglish rationales, explicit OS requests/settings aur on-resume refresh.
 - [x] ✅ Source-level host checks aur JVM/instrumentation test sources; docs describe trust, lifecycle aur offline limitations.
-- [ ] ⏳ Android Gradle compilation, JVM/instrumentation tests, device/OEM permission flows, Compose accessibility/lifecycle aur release verification pending.
-- [ ] ⏳ Real HTTPS/pin/backend integration, OTP/Brevo delivery, replica-set behavior, security review aur invalid-app reporting integration pending.
+- ⏳ Android Gradle compilation, JVM/instrumentation tests, device/OEM permission flows, Compose accessibility/lifecycle aur release verification pending.
+- ⏳ Real HTTPS/pin/backend integration, OTP/Brevo delivery, replica-set behavior, security review aur invalid-app reporting integration pending.
 
 ### Verification results
 
@@ -670,9 +1846,9 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [x] ✅ Projection consent/foreground-service source with pause/stop aur lifecycle callbacks; no image output surface or stored frames.
 - [x] ✅ Optional battery-settings guide, dashboard revocation warning aur short-lived Compose overlay preview with teardown/rotation source.
 - [x] ✅ Android test sources and host XML/source wiring checks; security and OEM limitations documented.
-- [ ] ⏳ Actual screenshot/frame capture, assistant task integration, robust app identity verification aur comprehensive privacy/security review pending.
-- [ ] ⏳ Contacts/calls/camera/media/calendar/SMS fallback features and their contextual permissions not implemented; revocation warning is dashboard-local only.
-- [ ] ⏳ Android Gradle build, emulator/device/OEM, Android 14/15 projection, FGS/channel/rotation, permission denial/revocation aur accessibility testing pending.
+- ⏳ Actual screenshot/frame capture, assistant task integration, robust app identity verification aur comprehensive privacy/security review pending.
+- ⏳ Contacts/calls/camera/media/calendar/SMS fallback features and their contextual permissions not implemented; revocation warning is dashboard-local only.
+- ⏳ Android Gradle build, emulator/device/OEM, Android 14/15 projection, FGS/channel/rotation, permission denial/revocation aur accessibility testing pending.
 
 ### Verification results
 
@@ -688,8 +1864,8 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [x] ✅ Animated gradient in four narrow `FLAG_NOT_TOUCHABLE` windows, reacting to demo state; platform may still block underlying touches.
 - [x] ✅ Eight explicitly labeled avatar demo states and color/pulse controls; no audio, OTP, task or backend action starts.
 - [x] ✅ Pure Kotlin state/geometry host checks, Android-API compile-only checks and source wiring checks; verification limitations documented.
-- [ ] ⏳ Real microphone/wake/voice/task state integration, secure capture/action auto-hide, localization aur persistent service design pending.
-- [ ] ⏳ Android Gradle build, instrumentation, TalkBack, gestures, rotation/insets, touch-through, permission revocation aur OEM/device tests pending.
+- ⏳ Real microphone/wake/voice/task state integration, secure capture/action auto-hide, localization aur persistent service design pending.
+- ⏳ Android Gradle build, instrumentation, TalkBack, gestures, rotation/insets, touch-through, permission revocation aur OEM/device tests pending.
 
 ### Verification results
 
@@ -706,8 +1882,8 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [x] ✅ Muted-by-default preview wake/done/confirm/error tone/haptic source; optional activity-focused double volume-down shortcut.
 - [x] ✅ Floating/dashboard stop clears local OTP, requests service stops aur cooperative cancellation registry signals registered callbacks.
 - [x] ✅ Pure Kotlin gate/stop/state host checks, Android-API/type-stub checks and source wiring tests; limitations documented.
-- [ ] ⏳ Real recognized text/replies, real voice/task event feeds, speech/automation job cancellation and shake shortcut not implemented.
-- [ ] ⏳ Actual screenshot/action integration, compositor/touch-through guarantees, Android Gradle build, real DND/volume/OEM/accessibility tests and independent safety review pending.
+- ⏳ Real recognized text/replies, real voice/task event feeds, speech/automation job cancellation and shake shortcut not implemented.
+- ⏳ Actual screenshot/action integration, compositor/touch-through guarantees, Android Gradle build, real DND/volume/OEM/accessibility tests and independent safety review pending.
 
 ### Verification results
 
@@ -723,8 +1899,8 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [x] ✅ Explicitly confirmed local foreground mic self-test, bounded in-memory PCM and user stop; no audio saving or uploading in this service.
 - [x] ✅ Encrypted inactive future wake preferences, pure score debounce/cooldown and synthetic sound-energy endpoint logic.
 - [x] ✅ Best-effort interruption stop and manual restart, candidate model/license/evaluation notes in `docs/WAKEWORD_HEY_FIRANGI_GUIDE.md`.
-- [ ] ⏳ No continuous wake listener, Hey Firangi model, recognition, trained VAD, real command endpointing or reliable automatic interruption resume.
-- [ ] ⏳ Official Android Gradle build, permission/lifecycle/race/recording behavior on devices, real audio accuracy, OEM/battery and privacy review pending.
+- ⏳ No continuous wake listener, Hey Firangi model, recognition, trained VAD, real command endpointing or reliable automatic interruption resume.
+- ⏳ Official Android Gradle build, permission/lifecycle/race/recording behavior on devices, real audio accuracy, OEM/battery and privacy review pending.
 
 ### Verification results
 
@@ -740,8 +1916,8 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [x] ✅ Confirmed fixed English/Hindi TTS sample, temporary speed/pitch, provider-marked local voice selection and cooperative stop source.
 - [x] ✅ Manual exact-match typed battery/settings/alarms/one-minute timer actions with review and separate confirmation; no fuzzy parsing or arbitrary app intents.
 - [x] ✅ Synthetic Kotlin parser/option/stop-epoch host checks, source/XML checks and selected Android API/stub compile-only checks.
-- [ ] ⏳ Full ASR/Hinglish accuracy, provider offline/privacy, TTS number/math formatter, spoken barge-in, wake bridge and complete offline actions remain missing or unverified.
-- [ ] ⏳ Official Android build, actual speech/microphone/timer provider behavior, permission/lifecycle/race/stop/locale/OEM tests and independent privacy review pending. See `docs/VOICE_AND_LOCAL_TOOLS.md`.
+- ⏳ Full ASR/Hinglish accuracy, provider offline/privacy, TTS number/math formatter, spoken barge-in, wake bridge and complete offline actions remain missing or unverified.
+- ⏳ Official Android build, actual speech/microphone/timer provider behavior, permission/lifecycle/race/stop/locale/OEM tests and independent privacy review pending. See `docs/VOICE_AND_LOCAL_TOOLS.md`.
 
 ### Verification results
 
@@ -757,8 +1933,8 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [x] ✅ Bounded process-local key pool/cooldown, auth disable, no automatic request replay and documented restart-based rotation.
 - [x] ✅ Language-aware prompt and typed proposals for 20 actions; no action execution or automatic authorization.
 - [x] ✅ Active-user/rate-limited `/agent/chat` and `/agent/step` placeholders fail closed with 503; do not read input or invoke provider.
-- [ ] ⏳ Functional agent routes, independently trustworthy integrity policy, atomic quota/cost reservation, safe executor, privacy/consent and real provider integration pending. Self-reported hashes are not attestation.
-- [ ] ⏳ Cross-worker key management, live MongoDB replica-set/failover, model availability/cost/privacy and security review pending. See `docs/GEMINI_AGENT_EXPERIMENT.md`.
+- ⏳ Functional agent routes, independently trustworthy integrity policy, atomic quota/cost reservation, safe executor, privacy/consent and real provider integration pending. Self-reported hashes are not attestation.
+- ⏳ Cross-worker key management, live MongoDB replica-set/failover, model availability/cost/privacy and security review pending. See `docs/GEMINI_AGENT_EXPERIMENT.md`.
 
 ### Verification results
 
@@ -772,8 +1948,8 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [x] ✅ Android bitmap crop/resize, capped JPEG output source and local presets; synthetic host/fake tests and compile-only check.
 - [x] ✅ Bounded Decimal arithmetic, simple linear/percentage/GST/EMI helpers with limited steps and English/Hindi text.
 - [x] ✅ Optional usage-event model/store, explicit price estimates, majority/idempotent-write checks and new Mongo TTL/user indexes; fake DB tests only.
-- [ ] ⏳ No real screenshot frames, plan enforcement, app math/TTS, actual planner recovery, provider usage capture, quota reservation, reconciliation or billing.
-- [ ] ⏳ Session revocation/consent lifecycle, live MongoDB/index/TTL/failover, provider/token/cost validation, Android build/device/codec testing and privacy review pending. See `docs/AGENT_RESOURCE_PRIMITIVES.md`.
+- ⏳ No real screenshot frames, plan enforcement, app math/TTS, actual planner recovery, provider usage capture, quota reservation, reconciliation or billing.
+- ⏳ Session revocation/consent lifecycle, live MongoDB/index/TTL/failover, provider/token/cost validation, Android build/device/codec testing and privacy review pending. See `docs/AGENT_RESOURCE_PRIMITIVES.md`.
 
 ### Verification results
 
@@ -788,8 +1964,8 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [x] ✅ Synthetic coordinate grounding with ambiguity checks, bounded action reviews and proposed settle durations; executor always rejects execution.
 - [x] ✅ Bounded Unicode/fuzzy app suggestions and manual human-verification handoff; no PackageManager lookup, typing, OCR or automatic challenge submission.
 - [x] ✅ Kotlin host tests on synthetic data and source/XML checks confirming accessibility remains setup-only.
-- [ ] ⏳ Live tree collection/vision, consent/privacy/grounding, actual gestures/scrolling/navigation, keyboard fallback, app selection, CAPTCHA crop/vision and user-facing automation remain incomplete.
-- [ ] ⏳ Official Android build, device/OEM testing, genuine secure-window/overlay and accessibility/privacy/security review pending. See `docs/AUTOMATION_PREVIEW.md`.
+- ⏳ Live tree collection/vision, consent/privacy/grounding, actual gestures/scrolling/navigation, keyboard fallback, app selection, CAPTCHA crop/vision and user-facing automation remain incomplete.
+- ⏳ Official Android build, device/OEM testing, genuine secure-window/overlay and accessibility/privacy/security review pending. See `docs/AUTOMATION_PREVIEW.md`.
 
 ### Verification results
 
@@ -803,8 +1979,8 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [x] ✅ Existing explicit one-time OTP task: extracted local heuristic for synthetic host testing and redacted `Found.toString()`; no new notification capability.
 - [x] ✅ Disconnected enum-only task simulation with bounded steps, consecutive unchanged stop, status, abort and concurrency tests; no real action or verification.
 - [x] ✅ Static recovery and risk advice; informational document sharing/password reminders on tools screen.
-- [ ] ⏳ Real file sharing, enforced risk confirmations, live task execution and verification, document workflows, task history and comprehensive redaction remain absent. No masking selector or PDF handling.
-- [ ] ⏳ Actual notification listener, Compose UI, Android build and device lifecycle/security tests remain pending. See `docs/TASK_SAFETY_PREVIEWS.md`.
+- ⏳ Real file sharing, enforced risk confirmations, live task execution and verification, document workflows, task history and comprehensive redaction remain absent. No masking selector or PDF handling.
+- ⏳ Actual notification listener, Compose UI, Android build and device lifecycle/security tests remain pending. See `docs/TASK_SAFETY_PREVIEWS.md`.
 
 ### Verification results
 
@@ -819,8 +1995,8 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [x] ✅ Synthetic random-token/keyed-digest binding to canonical email and order UUID; stateless match deliberately does not provide single use.
 - [x] ✅ Pure toy order status transitions with invalid/terminal cases rejected; no customer data, persistence or routes.
 - [x] ✅ Tests cover quota boundaries, token binding, toy transitions and absence of billing routes. See `docs/BILLING_PREVIEWS.md`.
-- [ ] ⏳ Live quota enforcement/owner bypass, UPI/UTR/QR and payment verification, authenticated approval, single-use email-locked issuance/redemption, entitlement updates and Brevo delivery remain unimplemented.
-- [ ] ⏳ Live replica-set transactions/concurrency/failover, delivery reconciliation, security/fraud/privacy review, Android UI and legal/compliance decisions required before real payments.
+- ⏳ Live quota enforcement/owner bypass, UPI/UTR/QR and payment verification, authenticated approval, single-use email-locked issuance/redemption, entitlement updates and Brevo delivery remain unimplemented.
+- ⏳ Live replica-set transactions/concurrency/failover, delivery reconciliation, security/fraud/privacy review, Android UI and legal/compliance decisions required before real payments.
 
 ### Verification results
 
@@ -834,8 +2010,8 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [x] ✅ Disconnected UTC expiry comparison; no database, scheduler, notification or entitlement update.
 - [x] ✅ Synthetic-only status/amount filtering and arithmetic with unknown cost retained; no real ledger or financial claim.
 - [x] ✅ Source/host and synthetic backend tests, including no additional owner routes. See `docs/PLANS_OWNER_PREVIEWS.md`.
-- [ ] ⏳ Real server-backed plan UI, UPI/UTR, redemption, expiry enforcement/reminders, verified ledger and owner management remain unimplemented.
-- [ ] ⏳ Official Android build, UI/device testing, MongoDB replica-set concurrency/failover, real mail/payment and security/privacy/compliance review remain pending.
+- ⏳ Real server-backed plan UI, UPI/UTR, redemption, expiry enforcement/reminders, verified ledger and owner management remain unimplemented.
+- ⏳ Official Android build, UI/device testing, MongoDB replica-set concurrency/failover, real mail/payment and security/privacy/compliance review remain pending.
 
 ### Verification results
 
@@ -903,8 +2079,8 @@ Synthetic ASGI/FastAPI aur math intake tests add/update kiye; profile Unicode ke
 - [x] ✅ Additional bitmap fake failure/cleanup checks and unexecuted performance/OEM device test plan.
 - [x] ✅ Limited source security audit, documented release blockers and selected signing-container ignore patterns; no full secret/history scan.
 - [x] ✅ Regression tests for absent billing/update/owner mutation endpoints and anonymous agent/owner rejection.
-- [ ] ⏳ Trusted OTA source/signing/rollback, real performance/OEM/device tests, independent security review, transactional billing/quota and live DB/provider tests remain pending.
-- [ ] ⏳ See `docs/RELEASE_READINESS_AUDIT.md` and `docs/PERFORMANCE_OEM_TEST_PLAN.md`; do not use for real accounts, payments or secrets.
+- ⏳ Trusted OTA source/signing/rollback, real performance/OEM/device tests, independent security review, transactional billing/quota and live DB/provider tests remain pending.
+- ⏳ See `docs/RELEASE_READINESS_AUDIT.md` and `docs/PERFORMANCE_OEM_TEST_PLAN.md`; do not use for real accounts, payments or secrets.
 
 ### Verification results
 
@@ -919,8 +2095,8 @@ Synthetic ASGI/FastAPI aur math intake tests add/update kiye; profile Unicode ke
 - [x] ✅ Draft privacy/accessibility/terms outline explicitly not approved for publication; no legal compliance claim.
 - [x] ✅ Read-only pinned-action backend/source CI configured and parsed locally; hosted run remains unverified. Signed Android release remains a scaffold.
 - [x] ✅ Deployment readiness and blocked staging-only launch rehearsal checklists with explicit evidence requirements.
-- [ ] ⏳ Official Android build/device/instrumentation, legal review, GitHub CI run, signed release, real deployment/backup/mail/provider tests and full rehearsal remain pending.
-- [ ] ⏳ See `docs/TEST_AND_RELEASE_STATUS.md`, `docs/LEGAL_DRAFT.md`, `docs/DEPLOYMENT_READINESS.md` and `docs/LAUNCH_CHECKLIST.md`. Not ready for real accounts or payments.
+- ⏳ Official Android build/device/instrumentation, legal review, GitHub CI run, signed release, real deployment/backup/mail/provider tests and full rehearsal remain pending.
+- ⏳ See `docs/TEST_AND_RELEASE_STATUS.md`, `docs/LEGAL_DRAFT.md`, `docs/DEPLOYMENT_READINESS.md` and `docs/LAUNCH_CHECKLIST.md`. Not ready for real accounts or payments.
 
 ### Verification results
 
@@ -944,23 +2120,23 @@ Synthetic ASGI/FastAPI aur math intake tests add/update kiye; profile Unicode ke
 - Full backend suite: **765 passed, 17 skipped, 9 warnings**. Source suite **31 passed**; `pip check`, compileall and `git diff --check` passed. Mongo replica, provider, hosted CI and Android/device tests remain unrun. No consolidated entry has been completed or removed.
 - After a workspace restore warning, all 354 files in the available saved patch matched the workspace under a reverse-apply check. The ignored Python environment was recreated from pinned development requirements; ignored third-party Android build/compile tools were not restored or tested in this batch.
 
-## Pending phases
-- [ ] **01–20:** Docker/live MongoDB replica-set, Brevo delivery, auth/session recovery and concurrency verification; owner logout live verification aur production operations pending.
-- [ ] **21–50:** Official Android build/device testing, real TLS/signing configuration, privacy/permission/overlay lifecycle aur production security validation pending.
-- [ ] **51–60:** Real offline wake-word engine/model and VAD, verified recognition and general speech output, barge-in, wake bridge aur complete offline commands (partial previews only).
-- [ ] **61–70:** Functional guarded Gemini agent and execution, integrated context/image/math/recovery, durable quota aur reconciled usage accounting (scaffolding only).
-- [ ] **71–80:** Real accessibility/vision automation, safe execution, task state machine, confirmation guards aur privacy (71–80 synthetic/manual/advice previews only; OTP task remains experimental source).
-- [ ] **81–90:** Real quota enforcement, UPI orders, Brevo activation, redemption, owner ledger aur admin tools (81–90 static/disconnected previews and experimental owner sign-in only).
-- [ ] **91–100:** Actual OTA, device profiling/OEM checks, independent security review, tests, legal, CI/release, deployment aur launch rehearsal (91–100 host/source previews, drafts and plans only; backend CI not yet run on GitHub).
+## Historical pending phase summary
+- ⏳ **01–20:** Docker/live MongoDB replica-set, Brevo delivery, auth/session recovery and concurrency verification; owner logout live verification aur production operations pending.
+- ⏳ **21–50:** Official Android build/device testing, real TLS/signing configuration, privacy/permission/overlay lifecycle aur production security validation pending.
+- ⏳ **51–60:** Real offline wake-word engine/model and VAD, verified recognition and general speech output, barge-in, wake bridge aur complete offline commands (partial previews only).
+- ⏳ **61–70:** Functional guarded Gemini agent and execution, integrated context/image/math/recovery, durable quota aur reconciled usage accounting (scaffolding only).
+- ⏳ **71–80:** Real accessibility/vision automation, safe execution, task state machine, confirmation guards aur privacy (71–80 synthetic/manual/advice previews only; OTP task remains experimental source).
+- ⏳ **81–90:** Real quota enforcement, UPI orders, Brevo activation, redemption, owner ledger aur admin tools (81–90 static/disconnected previews and experimental owner sign-in only).
+- ⏳ **91–100:** Actual OTA, device profiling/OEM checks, independent security review, tests, legal, CI/release, deployment aur launch rehearsal (91–100 host/source previews, drafts and plans only; backend CI not yet run on GitHub).
 
-## External setup and decisions — pending
+## Historical external setup and decisions summary
 
-- [ ] MongoDB deployment, backup aur free-tier limits confirm karna.
-- [ ] Brevo transactional account, sender/domain verification, SMTP credentials aur delivery testing set up karna. Secrets repository ya chat mein share na karein.
-- [ ] Gemini model availability, current pricing, input/output quota caps, privacy terms aur budget controls verify karna.
-- [ ] Android release signing key, official download location aur certificate pin rotation plan establish karna.
-- [ ] Offline wake-word engine/model ki licensing, training, accuracy aur device performance validate karna.
-- [ ] Hosting, domain, mailbox aur provider quotas ke actual costs verify karna; ₹0 fixed hosting ek target hai, guarantee nahi.
+- ⏳ MongoDB deployment, backup aur free-tier limits confirm karna.
+- ⏳ Brevo transactional account, sender/domain verification, SMTP credentials aur delivery testing set up karna. Secrets repository ya chat mein share na karein.
+- ⏳ Gemini model availability, current pricing, input/output quota caps, privacy terms aur budget controls verify karna.
+- ⏳ Android release signing key, official download location aur certificate pin rotation plan establish karna.
+- ⏳ Offline wake-word engine/model ki licensing, training, accuracy aur device performance validate karna.
+- ⏳ Hosting, domain, mailbox aur provider quotas ke actual costs verify karna; ₹0 fixed hosting ek target hai, guarantee nahi.
 
 ## Progress update rule
 
