@@ -16,14 +16,14 @@ def emit(text: str) -> None:
 def main(path: str) -> None:
     root = ElementTree.parse(path).getroot()
     for case in root.iter("testcase"):
-        if case.get("classname") != "test_live_database_additional":
-            continue
         failure = case.find("failure")
         if failure is None:
             failure = case.find("error")
         if failure is None:
             continue
-        emit("Test failed: " + case.get("name", "unknown"))
+        emit("Test failed: " + case.get("classname", "unknown") + "." + case.get("name", "unknown"))
+        if not case.get("classname", "").endswith("test_live_database_additional"):
+            continue
         for line in (failure.text or "").splitlines():
             line = line.strip()
             if line.startswith("E   "):
