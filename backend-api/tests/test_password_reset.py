@@ -167,6 +167,11 @@ def test_live_replica_set_reset(monkeypatch):
             await create_indexes(db)
             user = db_with_user().docs["users"][0]
             await db.users.insert_one(user)
+            from app.core.active_session import ActiveSessionGuard, SessionRevoked
+            from test_active_session import token_for
+            guard = ActiveSessionGuard(db, secret=SecretStr(SECRET))
+            old_token = token_for(user)
+            await guard.validate(old_token)
             queue = FakeQueue()
             service = svc(db, queue)
             await service.request(email=EMAIL)
@@ -174,6 +179,10 @@ def test_live_replica_set_reset(monkeypatch):
             current = await db.users.find_one({"_id": user["_id"]})
             assert current["session_version"] == 4 and current["active_session_id"] is None
             assert verify_password(NEW, current["password_hash"])
+            with pytest.raises(SessionRevoked):
+                await guard.validate(old_token)
+            assert not await service.confirm(email=EMAIL, otp=CODE, new_password=NEW)
+            assert (await db.users.find_one({"_id": user["_id"]}))["session_version"] == 4
             await service.close()
         finally:
             await client.drop_database(db.name)

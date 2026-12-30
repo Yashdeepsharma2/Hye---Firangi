@@ -1,0 +1,82 @@
+"""Single-node replica interleaving checks, not a failover or load test."""
+import asyncio
+from datetime import datetime, timedelta, timezone
+import os
+import uuid
+
+from motor.motor_asyncio import AsyncIOMotorClient
+from pydantic import SecretStr
+import pytest
+
+from app.core.active_session import ActiveSessionGuard
+from app.db.mongo import create_indexes
+from app.services.session_cleanup import SessionCleanup
+from test_live_session_guard_interleavings import GatedDatabase, TouchGate
+from test_session_cleanup_guards import SECRET, token_for, user_doc
+
+pytestmark = pytest.mark.skipif(not os.getenv("MONGO_REPLICA_TEST_URI"),
+                                reason="isolated MongoDB replica required")
+
+
+def run_scenario(scenario):
+    async def wrapper():
+        client = AsyncIOMotorClient(os.environ["MONGO_REPLICA_TEST_URI"], tz_aware=True,
+                                    serverSelectionTimeoutMS=5000)
+        db = client["firangi_cleanup_test_" + uuid.uuid4().hex]
+        try:
+            await create_indexes(db)
+            await scenario(db)
+        finally:
+            try:
+                await client.drop_database(db.name)
+            finally:
+                client.close()
+    asyncio.run(wrapper())
+
+
+def test_live_touch_before_cleanup_atomic_write_preserves_fresh_session():
+    async def scenario(db):
+        doc = user_doc(session_last_activity_at=datetime.now(timezone.utc) - timedelta(minutes=31))
+        await db.users.insert_one(doc)
+        gate = TouchGate()
+        cleanup = SessionCleanup(GatedDatabase(db, gate))
+        task = asyncio.create_task(cleanup.run_once())
+        try:
+            await asyncio.wait_for(gate.arrived.wait(), timeout=8)
+            # Simulate a successful touch by another request just before cleanup's write.
+            fresh = datetime.now(timezone.utc)
+            await db.users.update_one({"_id": doc["_id"]}, {"$set": {"session_last_activity_at": fresh}})
+            gate.release.set()
+            await asyncio.wait_for(task, timeout=8)
+            result = await db.users.find_one({"_id": doc["_id"]})
+            assert result["active_session_id"] == doc["active_session_id"]
+            assert result["session_version"] == doc["session_version"]
+            await ActiveSessionGuard(db, secret=SecretStr(SECRET)).validate(token_for(doc))
+        finally:
+            gate.release.set()
+            if not task.done():
+                task.cancel()
+                await asyncio.gather(task, return_exceptions=True)
+    run_scenario(scenario)
+
+
+def test_live_multiple_cleanup_workers_revoke_each_stale_session_once():
+    async def scenario(db):
+        records = []
+        for i in range(8):
+            doc = user_doc(session_last_activity_at=datetime.now(timezone.utc) - timedelta(minutes=31))
+            doc["email"] = f"user{i}@example.com"
+            records.append(doc)
+        await db.users.insert_many(records)
+        fresh = user_doc(session_last_activity_at=datetime.now(timezone.utc))
+        fresh["email"] = "fresh@example.com"
+        await db.users.insert_one(fresh)
+        await asyncio.gather(*(SessionCleanup(db).run_once() for _ in range(3)))
+        for old in records:
+            stored = await db.users.find_one({"_id": old["_id"]})
+            assert stored["active_session_id"] is None
+            assert stored["session_version"] == old["session_version"] + 1
+        stored = await db.users.find_one({"_id": fresh["_id"]})
+        assert stored["active_session_id"] == fresh["active_session_id"]
+        assert stored["session_version"] == fresh["session_version"]
+    run_scenario(scenario)
