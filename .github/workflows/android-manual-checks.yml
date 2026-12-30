@@ -37,4 +37,14 @@ jobs:
         shell: bash
         env:
           GRADLE_USER_HOME: ${{ runner.temp }}/firangi-gradle
-        run: ./gradlew :app:assembleDevDebug :app:assembleDevDebugAndroidTest :app:testDevDebugUnitTest --no-daemon
+        run: |
+          # Expose only compiler/error lines as check annotations: some environments
+          # cannot retrieve Actions log archives. No build secrets are supplied.
+          set +e
+          ./gradlew :app:assembleDevDebug :app:assembleDevDebugAndroidTest :app:testDevDebugUnitTest --no-daemon --console=plain 2>&1 | tee "$RUNNER_TEMP/android-build.log"
+          status=${PIPESTATUS[0]}
+          set -e
+          if [ "$status" -ne 0 ]; then
+            python3 ../android-app/tools/annotate_build_errors.py "$RUNNER_TEMP/android-build.log"
+          fi
+          exit "$status"
