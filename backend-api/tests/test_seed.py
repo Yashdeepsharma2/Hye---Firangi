@@ -308,12 +308,16 @@ def test_live_seed_is_idempotent_on_isolated_database():
             await create_indexes(db)
             first = await seed_database(db, config())
             await db.app_settings.update_one({"_id": "global"}, {"$set": {"maintenance": True}})
-            await db.plans.update_one({"plan_id": "starter"}, {"$set": {"price_inr": 21}})
+            await db.plans.update_one({"plan_id": "starter"}, {"$set": {"price_inr": 21, "monthly_quotas.tasks": 99}})
             second = await seed_database(db, config(owner_initial_password=""))
             assert first.owner_created and first.settings_created and first.release_created and first.plans_created == 4
             assert not second.owner_created and not second.settings_created and not second.release_created and second.plans_created == 0
             assert (await db.app_settings.find_one({"_id": "global"}))["maintenance"] is True
-            assert (await db.plans.find_one({"plan_id": "starter"}))["price_inr"] == 21
+            starter = await db.plans.find_one({"plan_id": "starter"})
+            assert starter["price_inr"] == 21 and starter["monthly_quotas"]["tasks"] == 99
+            plans = await db.plans.find({}).to_list(length=10)
+            assert {plan["plan_id"] for plan in plans} == {"starter", "pro", "ultra", "owner"}
+            assert all(plan["is_active"] is False for plan in plans)
             assert await db.owner_config.count_documents({}) == 1
             assert await db.app_releases.count_documents({}) == 1
             assert await db.plans.count_documents({}) == 4

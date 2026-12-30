@@ -246,6 +246,8 @@ def test_live_replica_set_concurrent_resend_and_verify(monkeypatch):
             resend, verify = make_service(db, queue), verifier(db)
             results = await asyncio.gather(*(resend.resend(email=EMAIL) for _ in range(5)))
             assert results == [None] * 5 and len(queue.jobs) == 1
+            await resend.resend(email=EMAIL)  # Server-time cooldown blocks immediate repeat.
+            assert len(queue.jobs) == 1
             assert await db.email_otps.count_documents({"user_id": str(user["_id"])}) == 2
             assert await verify.verify(email=EMAIL, otp=OTP) is None
             assert await verify.verify(email=EMAIL, otp=NEW_OTP)
