@@ -8,7 +8,7 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 
 **Dependencies:** Real accounts, sensitive data, secrets aur payments tab tak use na karo jab tak relevant security, consent, infrastructure aur release blockers close na hon. Agent endpoints fail-closed hain; billing/activation previews working paid flows nahi hain. Mock, scripted-wire aur host checks live replica, provider ya Android device tests nahi hain.
 
-**Latest local verification:** Current worktree par backend suite **854 passed, 23 skipped, 9 warnings**; repository source checks **36 passed**; 19 Kotlin host/fake scripts passed; pip check, compileall aur `git diff --check` passed. Skips mein live MongoDB/replica integration shamil hai; fake/host checks Android runtime ya device tests nahi hain. Ek image buffer/API check Android platform jar na hone se run nahi hua. Earlier PR #2 hosted jobs billing/spending-limit condition se start nahi hue the; 2026-12-30 ko manually dispatched run #52797298481 ke jobs start hue par old pushed commit par backend test steps exit code 2 se fail hue. Hosted logs sandbox mein inaccessible (EOF); local reproduction mein Pydantic discriminator collection error mila aur source fix ke baad full local suite pass hui. Current changes ke hosted CI aur Android build abhi pending hain.
+**Latest verification:** GitHub manual run [52800538755](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52800538755), commit `e29974c`, par backend/source, disposable **single-node** MongoDB replica integration aur Android dev-debug app + androidTest APK assembly/JVM unit tests jobs **passed**. Device par instrumentation run nahi hua. Locally backend **854 passed, 23 skipped, 9 warnings**, source checks **36 passed**, 19 Kotlin host/fake scripts passed; pip check, compileall aur diff check passed. Local skips mein live replica shamil tha, jise hosted single-node job ne separately exercise kiya. Multi-node failover, live provider, device/OEM, security/legal approval aur release pending hain. GitHub job log archives sandbox se accessible nahi (EOF); job steps/annotations inspect kiye. Purane batch notes apne samay ke historical results hain, current status nahi.
 
 ### Phase 01 — Repository
 
@@ -978,7 +978,7 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [ ] **Task 685:** Dependency security review karao.
 - [ ] **Task 686:** Release signing review karao.
 - [ ] **Task 687:** Pin rotation aur official URL review karo.
-- [ ] **Task 688:** Session races review karo. *Code progress: User/owner guard pre-touch session races ke disposable replica-test sources add hue; ye run nahi hue aur independent race review pending hai.*
+- [ ] **Task 688:** Session races review karo. *User/owner guard pre-touch replica tests hosted single-node job mein run hue; independent race review aur multi-node behavior pending hai.*
 - [ ] **Task 689:** Privacy review karao. *Code progress: Android profile presentation mein hidden direction/control rejection aur value isolation source add hua; compatibility, language aur independent privacy review pending hai.*
 - [ ] **Task 690:** Abuse aur fraud review karao.
 - [ ] **Task 691:** Independent security audit karao.
@@ -986,11 +986,11 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 ### Phase 95 — Backend tests
 
 - [x] **Task 692:** Hosted disposable replica CI result inspect karo. *Hosted replica job ka run aur annotation inspect kiya; job start nahi hua, isliye live replica test pass nahi hua.*
-- [ ] **Task 693:** Real replica-set backend integration coverage implement/run karo. *Code progress: Opt-in disposable replica guard interleaving test source add hua; real replica run aur multi-node failover pending hai.*
+- [ ] **Task 693:** Real replica-set backend integration coverage implement/run karo. *Hosted disposable single-node replica integration tests passed; broader replica coverage aur multi-node failover pending hai.*
 - [ ] **Task 694:** Real Brevo integration coverage implement/run karo.
 - [ ] **Task 695:** Provider integration coverage implement/run karo.
-- [ ] **Task 696:** Authentication races test karo. *Code progress: Replica test source user session replacement, ban aur idle-before-touch cover karta hai; actual execution aur broader auth races pending hain.*
-- [ ] **Task 697:** Session transfer races test karo. *Code progress: Replica test source session replacement-before-touch cover karta hai; real transfer transaction races aur execution pending hain.*
+- [ ] **Task 696:** Authentication races test karo. *Hosted single-node replica test user session replacement, ban aur idle-before-touch exercise karta hai; broader auth races pending hain.*
+- [ ] **Task 697:** Session transfer races test karo. *Hosted replica test session replacement-before-touch exercise karta hai; real transfer transaction races pending hain.*
 - [ ] **Task 698:** Integrity races test karo.
 - [ ] **Task 699:** Approval aur redemption coverage implement/run karo.
 - [ ] **Task 700:** Quota coverage implement/run karo.
@@ -1000,8 +1000,8 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 
 ### Phase 96 — Android tests
 
-- [ ] **Task 704:** Official Gradle Android tests chalao.
-- [ ] **Task 705:** Official JUnit Android tests chalao.
+- [x] **Task 704:** Official Gradle Android tests chalao. *Hosted run 52800538755 par `:app:testDevDebugUnitTest` passed; device instrumentation Task 706 mein pending hai.*
+- [x] **Task 705:** Official JUnit Android tests chalao. *Hosted Gradle dev-debug JVM unit-test task passed in run 52800538755; device-side JUnit/instrumentation alag pending hai.*
 - [ ] **Task 706:** Android instrumentation tests chalao. *Code progress: Document reminder aur static plan preview Compose instrumentation test sources likhe; emulator/device ya instrumentation run nahi hua.*
 - [ ] **Task 707:** Wake variants aur debounce real device par test karo.
 - [ ] **Task 708:** Signer aur integrity real device par test karo.
@@ -1029,11 +1029,11 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [x] **Task 724:** Failed hosted backend CI checks ka root cause investigate karo. *GitHub annotation: recent account payments fail hui hain ya spending limit increase chahiye; job start nahi hua.*
 - [x] **Task 725:** Failed hosted MongoDB integration CI check ka root cause investigate karo. *GitHub annotation: recent account payments fail hui hain ya spending limit increase chahiye; job start nahi hua.*
 - [ ] **Task 726:** GitHub Actions logs access aur inspect karo.
-- [ ] **Task 727:** Backend CI ko fix karke rerun karo.
-- [ ] **Task 728:** MongoDB integration CI ko fix karke rerun karo.
+- [x] **Task 727:** Backend CI ko fix karke rerun karo. *Discriminator validator fix ke baad hosted backend/source job run 52800538755 passed.*
+- [x] **Task 728:** MongoDB integration CI ko fix karke rerun karo. *Hosted disposable single-node replica integration job run 52800538755 passed; multi-node failover pending.*
 - [ ] **Task 729:** MongoDB image digest verify aur pin karo.
-- [ ] **Task 730:** Android test pipeline implement karo. *Code progress: Manual-dispatch debug workflow source unit-test aur instrumentation-APK assembly ke liye add hua; workflow run, device tests aur CI validation pending hain.*
-- [ ] **Task 731:** Android build pipeline implement karo. *Code progress: Manual-dispatch dev-debug assembly workflow source add hua; official Android build aur toolchain verification pending hain.*
+- [ ] **Task 730:** Android test pipeline implement karo. *Manual debug workflow ne JVM tests aur instrumentation APK assembly pass ki; device tests aur complete automated pipeline pending hain.*
+- [ ] **Task 731:** Android build pipeline implement karo. *Manual official dev-debug assembly passed; production/release build, pinned toolchain aur publish pipeline pending hain.*
 - [ ] **Task 732:** Android signing aur publish pipeline implement karo.
 - [ ] **Task 733:** Signing custody aur approvals restrict karo.
 - [ ] **Task 734:** Toolchain aur dependencies pin karo.
@@ -1146,6 +1146,12 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [ ] **Task 818:** Paid-flow sandbox evidence record karo.
 - [ ] **Task 819:** Signed release evidence record karo.
 - [ ] **Task 820:** Launch rehearsal evidence record karo.
+
+### Hosted verification — successful debug and backend run
+
+- GitHub Actions run [52800538755](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52800538755) on `e29974c`: backend/source checks passed, live disposable single-node MongoDB replica integration passed, and `assembleDevDebug`, `assembleDevDebugAndroidTest`, `testDevDebugUnitTest` passed. It did not execute instrumentation, build/sign a release, publish an APK, or validate multi-node failover.
+- Fixed Pydantic discriminator collection failure, Android notification settings compile error, and Compose test compilation imports. Notification shortcut opens only this app's settings after confirmation. Fake checks do not prove actual OS behavior.
+- Node 20 action deprecation annotations remain. Sandbox cannot download Actions log archives (EOF), so full logs cannot be inspected here. Device, security, legal, provider and release requirements stay unchecked.
 
 ### Verification resumed — local results, hosted rerun pending
 
