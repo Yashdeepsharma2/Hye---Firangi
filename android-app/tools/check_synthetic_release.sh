@@ -63,7 +63,8 @@ for i, line in enumerate(lines):
             if detail.startswith("* Try:") or detail.startswith("* Exception is:"):
                 break
             detail = "".join(c if c.isprintable() else " " for c in detail)[:300]
-            print("synthetic Gradle failure: " + detail)
+            if detail.strip():
+                print("::error title=Synthetic Gradle failure::" + detail.replace("%", "%25"))
         break
 PYLOG
         exit "$status"
