@@ -2,6 +2,8 @@ package com.firangi.agent.overlay
 
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ActivityInfo
+import android.content.res.Configuration
 import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
@@ -49,6 +51,29 @@ class OverlayTaskRemovalTest {
             mode(if (wasAllowed) "allow" else "default")
         }
     }
+    @Test fun overlayRemainsAvailableDuringPortraitLandscapeChanges() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.onActivity { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT }
+            waitFor("Portrait configuration should be active") {
+                context.resources.configuration.orientation == Configuration.ORIENTATION_PORTRAIT
+            }
+            scenario.onActivity { it.startService(Intent(it, OverlayService::class.java)) }
+            waitFor("Overlay should start in portrait") { OverlayStatus.state.value == "Edge preview active (up to 2 minutes)" }
+            scenario.onActivity { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE }
+            waitFor("Landscape configuration should be active") {
+                context.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+            }
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+            assertTrue("Overlay should remain active in landscape", OverlayStatus.state.value == "Edge preview active (up to 2 minutes)")
+            scenario.onActivity { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT }
+            waitFor("Portrait configuration should return") {
+                context.resources.configuration.orientation == Configuration.ORIENTATION_PORTRAIT
+            }
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+            assertTrue("Overlay should remain active in portrait", OverlayStatus.state.value == "Edge preview active (up to 2 minutes)")
+        }
+    }
+
     @Test fun removingActivityTaskStopsOverlayService() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             scenario.onActivity { it.startService(Intent(it, OverlayService::class.java)) }
