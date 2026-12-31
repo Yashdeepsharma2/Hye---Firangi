@@ -86,7 +86,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             api.state.logout_service = LogoutService(mongo.db)
             api.state.owner_logout_service = OwnerLogoutService(mongo.db)
             api.state.user_profile_service = UserProfileService(mongo.db)
-            mail_queue = queue_from_settings(settings)
+            mail_queue = queue_from_settings(settings, db=mongo.db)
             if mail_queue is not None:
                 mail_queue.start()
             api.state.mail_queue = mail_queue

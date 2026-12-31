@@ -1134,3 +1134,61 @@ def test_live_integrity_rejection_record_minimizes_data_and_has_expiry():
         index = (await db.tamper_events.index_information())["tamper_expires_ttl"]
         assert index["key"] == [("expires_at", 1)] and index["expireAfterSeconds"] == 0
     run_scenario(scenario)
+
+
+def test_live_mail_send_budget_is_shared_across_workers_and_retries():
+    """Synthetic transport only; no actual provider, network delivery or deployed quota."""
+    from app.services.mail_budget import MailSendBudget
+    from app.services.brevo_smtp import BrevoMailer, render_message
+
+    async def scenario(db):
+        await create_indexes(db)
+        sent = []
+        async def fake_send(message, **kwargs):
+            sent.append(1)
+            return {}, "accepted"
+        budgets = [MailSendBudget(db, per_hour=3, per_day=5) for _ in range(12)]
+        mailers = [BrevoMailer(username="synthetic", password="synthetic", sender="sender@example.com",
+                               send=fake_send, budget=budget) for budget in budgets]
+        message = render_message(sender="sender@example.com", recipient="recipient@example.com",
+                                 template="signup_welcome", values={"name": "Synthetic"})
+        results = await asyncio.gather(*(mailer.send_once(message, "recipient@example.com", 10) for mailer in mailers))
+        assert results.count("accepted") == 3
+        assert results.count("failed") == 9 and len(sent) == 3
+        assert await db.rate_limit_windows.count_documents({"_id": {"$in": ["firangi:mail:attempts:hour:v1", "firangi:mail:attempts:day:v1"]}}) == 2
+    run_scenario(scenario)
+
+
+def test_live_mail_daily_budget_is_shared_across_synthetic_message_types():
+    """Real shared windows and fake transport; not provider-side quota enforcement."""
+    from app.services.mail_budget import MailSendBudget
+    from app.services.brevo_smtp import BrevoMailer, render_message
+
+    async def scenario(db):
+        await create_indexes(db)
+        sends = []
+        async def fake_send(message, **kwargs):
+            sends.append(str(message["Subject"]))
+            return {}, "accepted"
+        samples = [
+            ("signup_otp", {"name": "Synthetic", "otp": "012345", "expires_minutes": 10}),
+            ("password_reset_otp", {"name": "Synthetic", "otp": "123456", "expires_minutes": 10}),
+            ("session_transfer_otp", {"name": "Synthetic", "otp": "234567", "expires_minutes": 10}),
+            ("owner_2fa_otp", {"name": "Synthetic", "otp": "345678", "expires_minutes": 10}),
+        ]
+        # One earlier daily reservation models traffic from an earlier hour.
+        seed = MailSendBudget(db, per_hour=2, per_day=2)
+        assert (await seed._store.hit("firangi:mail:attempts:day:v1", seed._day)).allowed
+        async def attempt(template, values):
+            mailer = BrevoMailer(username="synthetic", password="synthetic", sender="sender@example.com",
+                send=fake_send, budget=MailSendBudget(db, per_hour=2, per_day=2))
+            message = render_message(sender="sender@example.com", recipient="recipient@example.com", template=template, values=values)
+            return await mailer.send_once(message, "recipient@example.com", 10)
+        results = await asyncio.gather(*(attempt(template, values) for template, values in samples))
+        assert results.count("accepted") == 1 and results.count("failed") == 3 and len(sends) == 1
+        hour = await db.rate_limit_windows.find_one({"_id": "firangi:mail:attempts:hour:v1"})
+        day = await db.rate_limit_windows.find_one({"_id": "firangi:mail:attempts:day:v1"})
+        assert len(hour["events"]) == 2 and len(day["events"]) == 2
+        for record in (hour, day):
+            assert set(record) == {"_id", "events", "observed_at", "last_allowed", "expires_at"}
+    run_scenario(scenario)

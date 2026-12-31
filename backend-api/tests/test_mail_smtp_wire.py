@@ -10,6 +10,11 @@ import pytest
 import app.services.brevo_smtp as smtp
 
 
+class AllowTestBudget:
+    async def acquire(self):
+        return True
+
+
 @pytest.fixture
 def tls_files(tmp_path):
     key, cert = tmp_path / 'key.pem', tmp_path / 'cert.pem'
@@ -100,7 +105,7 @@ def test_scripted_starttls_data_results_and_queue_retry(monkeypatch, tls_files, 
         monkeypatch.setattr(smtp, 'BREVO_HOST', 'localhost')
         monkeypatch.setattr(smtp, 'BREVO_PORT', port)
         try:
-            mailer = smtp.BrevoMailer(username='synthetic', password='synthetic', sender='sender@example.com',
+            mailer = smtp.BrevoMailer(username='synthetic', password='synthetic', sender='sender@example.com', budget=AllowTestBudget(),
                                       hostname='localhost', port=port, timeout_seconds=3)
             queue = smtp.EmailDeliveryQueue(mailer, max_attempts=2, retry_delay_seconds=0)
             queue.start()
@@ -162,7 +167,7 @@ def test_starttls_failure_never_downgrades_or_submits_message(monkeypatch, tls_f
         # Point trust at an empty bundle, not at the generated server certificate.
         monkeypatch.setenv('SSL_CERT_FILE', str(cert.parent / 'missing.pem'))
         try:
-            mailer = smtp.BrevoMailer(username='synthetic', password='synthetic', sender='sender@example.com',
+            mailer = smtp.BrevoMailer(username='synthetic', password='synthetic', sender='sender@example.com', budget=AllowTestBudget(),
                                       hostname='localhost', port=port, timeout_seconds=3)
             message = smtp.render_message(sender=mailer.sender, recipient='recipient@example.com',
                 template='signup_otp', values={'name': 'Synthetic', 'otp': '012345', 'expires_minutes': 10})

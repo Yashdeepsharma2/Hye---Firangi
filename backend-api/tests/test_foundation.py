@@ -28,6 +28,8 @@ def production_values():
         "brevo_smtp_user": "test-smtp-user",
         "brevo_smtp_pass": "test-smtp-password",
         "brevo_sender_email": "sender@example.test",
+        "brevo_send_limit_per_hour": 10,
+        "brevo_send_limit_per_day": 100,
         "gemini_api_keys": "test-gemini-key",
         "app_signing_secret": "s" * 40,
         "expected_cert_sha256": "ab" * 32,
