@@ -6,7 +6,9 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 
 **Total: 820 individual tasks**: 178 completed aur 642 pending, 100 phases aur 5 shared categories mein. Partial code, mocks, drafts ya plans ko completion mat samjho. Ek task tabhi check/remove karo jab uska implementation aur zaroori verification poora ho; task numbers stable rakho.
 
-**Latest completed verification:** Manual [#52938752729](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52938752729), `c14ba9b`, passed backend, disposable Mongo, planned failover, container and Android debug/JVM/API 35 emulator (60 cases, zero skips); debug APK inspection found ELF headers for four expected ABIs. This is not release packaging, ABI execution or real-device support proof. Newer code is not covered.
+**Latest completed verification:** Manual [#52941618623](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52941618623), `7ed0401`, passed backend, disposable Mongo, planned failover, container and Android debug/JVM/API 35 emulator (61 cases, zero skips). Storage failure is injected, not a real Keystore failure; four debug ABI ELF headers are not device/release support proof.
+
+**Earlier completed verification:** Manual [#52938752729](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52938752729), `c14ba9b`, passed backend, disposable Mongo, planned failover, container and Android debug/JVM/API 35 emulator (60 cases, zero skips); debug APK inspection found ELF headers for four expected ABIs. This is not release packaging, ABI execution or real-device support proof. Newer code is not covered.
 
 **Earlier verification:** Manual [#52937904935](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52937904935), `e87026d`, passed backend, disposable Mongo, planned failover, container and Android debug/JVM/API 35 emulator (57 cases, zero skips). Mic consent tests use injected permissions and fake service; no physical mic or provider was exercised. Newer changes are not covered.
 
@@ -212,7 +214,7 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [x] **Task 116:** Offline local sign-out UX complete karo. *Confirmation, cancellation, local credential removal aur unconfirmed-server warning synthetic TLS/Compose ke saath API 35 emulator par test hue. Run #52937267872; real-device role tests aur reconciliation alag pending.*
 - [ ] **Task 117:** Uncertain server revocation recovery UX complete karo. *Progress: One-shot request aur offline local clear pehle emulator par test hue; role-aware warning aur user transfer guidance source/test add hue. Hosted UI rerun, reliable reconciliation aur real-device/provider recovery pending.*
 - [x] **Task 118:** Owner logout replica race aur failover test karo. *Three-node planned election par concurrent owner logout, persisted state aur stale token check; healthy elected primary par independent 10-way race mein ek success. Run #52899658549; partitions/crash pending.*
-- [ ] **Task 119:** Role-specific Android logout device par test karo. *Injected storage-commit failure instrumentation added; runs #52938903200 and #52940315979 failed in this test. Fixture was revised in `7ed0401` to inject encrypted preferences directly; new hosted verification, physical-device and real keystore failures pending.*
+- [ ] **Task 119:** Role-specific Android logout device par test karo. *Injected encrypted-preference commit failure aur synthetic user sign-out UI API 35 emulator par pass hue: run #52941618623. Earlier fixture runs #52938903200 and #52940315979 failed; physical-device, real keystore failures aur role-specific validation pending.*
 
 ### Phase 18 — Password reset
 
