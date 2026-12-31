@@ -219,6 +219,6 @@ class MathToolsUiTest {
         compose.runOnIdle { ForegroundPresence.activityResumed = true; StopRegistry.global.stop() }
         compose.onNodeWithText("Read answer", substring = false).performClick()
         assertTrue(speech.played.isEmpty())
-        compose.onNodeWithText("Answer changed; review it again.").assertExists()
+        compose.onNodeWithText("Answer changed, speech was stopped, or the screen is inactive. Review again.").assertExists()
     }
 }

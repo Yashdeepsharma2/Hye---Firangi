@@ -183,7 +183,7 @@ internal fun MathToolsScreenContent(client: SessionClient, onBack: () -> Unit, o
             if (speechUiEpoch == epoch && speechLanguage == language && spokenResult === confirmation &&
                 StopRegistry.global.snapshot() == speechEpoch && ForegroundPresence.activityResumed && lifecycle.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
                 speech.play(confirmation.answer, confirmation.approximate, speechLanguage, speechEpoch)
-            else status = t("Answer changed; review it again.", "उत्तर बदल गया; फिर से जाँचें।")
+            else status = t("Answer changed, speech was stopped, or the screen is inactive. Review again.", "उत्तर बदल गया, आवाज़ रोक दी गई या स्क्रीन सक्रिय नहीं है। फिर से जाँचें।")
         }) { Text(t("Read answer", "उत्तर सुनाएँ")) } }
     )
 }
