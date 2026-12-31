@@ -22,6 +22,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
@@ -135,7 +136,7 @@ fun PermissionDashboard(secureStore: SecureStore, onBack: () -> Unit) {
         PermissionCard("Microphone", status.mic, "Microphone optional hai. Aapki confirmation par local mic test ya system recognition preview chal sakta hai; wake listening abhi available nahi hai.") { explanation = "mic" }
         WakeSettingsSection(secureStore, status.mic, status.notifications)
         PermissionCard("Notifications", status.notifications, "Updates aur screen-session controls ke liye notifications chahiye. Individual channels bhi check karein.") { explanation = "notifications" }
-        PermissionCard("Display over other apps", status.overlay, "Edge handle doosri apps ke upar dikhega; tap sirf visual wake preview hai. Voice start nahi hoti. Preview 2 minute mein band hota hai.") { explanation = "overlay" }
+        PermissionCard("Display over other apps", status.overlay, "Edge handle doosri apps ke upar dikhega; tap sirf visual wake preview hai. Voice start nahi hoti. Preview 2 minute mein band hota hai.", statusTag = "overlay_permission_status") { explanation = "overlay" }
         Text("Overlay: $overlay")
         if (!OverlaySafety.mayShow()) Text("Edge preview screen session ke dauran band rahega; notification ya neeche se stop karein.")
         Button(enabled = status.overlay && OverlaySafety.mayShow(), onClick = {
@@ -199,7 +200,12 @@ fun PermissionDashboard(secureStore: SecureStore, onBack: () -> Unit) {
                     "notifications" -> if (Build.VERSION.SDK_INT >= 33 && !status.notifications &&
                         ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
                         request.launch(Manifest.permission.POST_NOTIFICATIONS) else appSettings()
-                    "overlay" -> open(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${context.packageName}")))
+                    "overlay" -> {
+                        context.stopService(Intent(context, OverlayService::class.java))
+                        if (!openOverlaySettings(context) { context.startActivity(it) }) {
+                            error = "Settings nahi khul saki. Device Settings mein Firangi ko kholein."
+                        }
+                    }
                     "accessibility" -> open(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
                     "listener" -> open(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
                     "otp" -> try { if (!status.listener) throw IllegalStateException("Not enabled"); OtpWindow.begin(selectedPackage.trim()) }
@@ -218,11 +224,11 @@ fun PermissionDashboard(secureStore: SecureStore, onBack: () -> Unit) {
 }
 
 @Composable
-private fun PermissionCard(title: String, granted: Boolean, description: String, onClick: () -> Unit) {
+private fun PermissionCard(title: String, granted: Boolean, description: String, statusTag: String = "", onClick: () -> Unit) {
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium)
-            Text(if (granted) "Allowed" else "Not allowed")
+            Text(if (granted) "Allowed" else "Not allowed", modifier = Modifier.testTag(statusTag))
             Text(description)
             OutlinedButton(onClick = onClick) { Text(if (granted) "Manage" else "Set up") }
         }

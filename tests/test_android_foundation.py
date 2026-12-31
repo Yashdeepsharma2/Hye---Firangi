@@ -88,8 +88,11 @@ class AndroidFoundationTests(unittest.TestCase):
         for fragment in ("ProtectedCall", "SessionInterceptor", "response.peekBody", "SESSION_REVOKED", "INVALID_ACCESS_TOKEN", "INVALID_APP_INTEGRITY", "store.markInvalidApp", "store.saveSession", "mutex.withLock"):
             self.assertIn(fragment, transport)
         dashboard = (root / "ui/permissions/PermissionDashboard.kt").read_text()
-        for fragment in ("ON_RESUME", "RequestPermission", "RECORD_AUDIO", "POST_NOTIFICATIONS", "canDrawOverlays", "ACTION_MANAGE_OVERLAY_PERMISSION", "ACTION_APPLICATION_DETAILS_SETTINGS"):
+        for fragment in ("ON_RESUME", "RequestPermission", "RECORD_AUDIO", "POST_NOTIFICATIONS", "canDrawOverlays", "openOverlaySettings", "ACTION_APPLICATION_DETAILS_SETTINGS"):
             self.assertIn(fragment, dashboard)
+        navigator = (root / "ui/permissions/OverlaySettingsNavigator.kt").read_text()
+        for fragment in ("ACTION_MANAGE_OVERLAY_PERMISSION", "ACTION_APPLICATION_DETAILS_SETTINGS", "ActivityNotFoundException", "SecurityException"):
+            self.assertIn(fragment, navigator)
 
     def test_sensitive_services_manifest_and_privacy_guards(self):
         manifest = ET.parse(APP / "src/main/AndroidManifest.xml").getroot()
