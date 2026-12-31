@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Report synthetic emulator test failures and reject empty/skipped test runs."""
 import re
+from collections import Counter
 import sys
 from pathlib import Path
 from xml.etree import ElementTree
@@ -36,6 +37,14 @@ def main(directory):
                 annotation(line)
     for name in skipped:
         annotation("Skipped: " + name)
+    # Short, fixed-name coverage evidence remains visible through check-run
+    # annotations even where runner log archives cannot be retrieved.
+    tracked = ("OverlayPermissionTest", "OverlaySettingsNavigatorTest", "OverlayResumeTest",
+               "PermissionDisclosureTest", "AccessibilityBindingTest", "EdgeHandleViewTest",
+               "FeatureChannelsTest", "FeedbackPreferencesTest", "FeedbackControlsTest", "SignOutUiTest")
+    counts = Counter((case.get("classname") or "").rsplit(".", 1)[-1] for case in cases)
+    coverage = ", ".join(f"{name}={counts[name]}" for name in tracked)
+    print(f"::notice title=Emulator coverage::cases={len(cases)}, failed={len(failed)}, skipped={len(skipped)}; {coverage}")
     if failed or skipped:
         raise SystemExit(1)
     print(f"Emulator reported {len(cases)} passing instrumentation tests with no skips")
