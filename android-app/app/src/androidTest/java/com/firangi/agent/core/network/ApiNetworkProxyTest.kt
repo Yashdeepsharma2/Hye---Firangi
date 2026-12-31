@@ -24,8 +24,8 @@ import org.junit.runner.RunWith
 class ApiNetworkProxyTest {
     private val host = "api.example.test"
 
-    private fun withProxy(block: (MockWebServer, HeldCertificate, HandshakeCertificates, Proxy) -> Unit) {
-        val certificate = HeldCertificate.Builder().addSubjectAlternativeName(host).build()
+    private fun withProxy(serverHost: String = host, block: (MockWebServer, HeldCertificate, HandshakeCertificates, Proxy) -> Unit) {
+        val certificate = HeldCertificate.Builder().addSubjectAlternativeName(serverHost).build()
         val serverTls = HandshakeCertificates.Builder().heldCertificate(certificate).build()
         val trusted = HandshakeCertificates.Builder().addTrustedCertificate(certificate.certificate).build()
         val server = MockWebServer()
@@ -93,6 +93,22 @@ class ApiNetworkProxyTest {
             assertEquals(2, records.count { it == "CONNECT" })
             assertEquals(1, records.count { it == "GET" })
         } finally { close(neither) }
+    }
+
+    @Test fun trustedCertificateForWrongHostFailsBeforeHttpRequest() = withProxy("other.example.test") { server, certificate, trusted, proxy ->
+        val pin = CertificatePinner.pin(certificate.certificate)
+        val other = CertificatePinner.pin(HeldCertificate.Builder().build().certificate)
+        val client = client(pin, other, trusted, proxy)
+        try {
+            server.enqueue(MockResponse().setSocketPolicy(SocketPolicy.UPGRADE_TO_SSL_AT_END))
+            server.enqueue(MockResponse().setResponseCode(200))
+            assertThrows(IOException::class.java) {
+                client.newCall(Request.Builder().url("https://$host/").build()).execute().close()
+            }
+            val connect = server.takeRequest(5, TimeUnit.SECONDS)!!
+            assertEquals("CONNECT $host:443 HTTP/1.1", connect.requestLine)
+            assertEquals(1, server.requestCount) // No HTTP request after failed hostname verification.
+        } finally { close(client) }
     }
 
     @Test fun otherTargetsAreRejectedBeforeConnectingToProxy() = withProxy { server, certificate, trusted, proxy ->
