@@ -4,7 +4,9 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 
 ## Numbered pending tasks — main checklist
 
-**Total: 820 individual tasks**: 151 completed aur 669 pending, 100 phases aur 5 shared categories mein. Partial code, mocks, drafts ya plans ko completion mat samjho. Ek task tabhi check/remove karo jab uska implementation aur zaroori verification poora ho; task numbers stable rakho.
+**Total: 820 individual tasks**: 156 completed aur 664 pending, 100 phases aur 5 shared categories mein. Partial code, mocks, drafts ya plans ko completion mat samjho. Ek task tabhi check/remove karo jab uska implementation aur zaroori verification poora ho; task numbers stable rakho.
+
+**Latest verification (partial):** [Manual run #52933599589](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52933599589) passed backend, disposable Mongo, planned election, container and API 35 Android emulator including overlay grant/denial/revocation. [Push run #52934184658](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52934184658) passed backend/source and live disposable Mongo signup budget/timing tests. Local backend 907 passed / 66 skipped, source 39 passed. Later Android changes are not yet verified: run #52934010107 failed a test import; fixed in `efab0e8`, and [manual rerun #52934561838](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52934561838) is pending. No physical device, production, real provider or enumeration-resistance proof.
 
 **Dependencies:** Real accounts, sensitive data, secrets aur payments tab tak use na karo jab tak relevant security, consent, infrastructure aur release blockers close na hon. Agent endpoints fail-closed hain; billing/activation previews working paid flows nahi hain. Mock, scripted-wire aur host checks live replica, provider ya Android device tests nahi hain.
 
@@ -130,8 +132,8 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [x] **Task 66:** Isolated database par signup test karo. *Disposable MongoDB par signup flow tested; mail queue fake thi, real Brevo alag pending. Run #52805785559.*
 - [ ] **Task 67:** Brevo ke saath signup flow test karo.
 - [x] **Task 68:** Duplicate signup behavior test karo. *Live concurrent duplicate signup par ek user, ek OTP aur ek fake queued mail bani. Run #52805785559.*
-- [ ] **Task 69:** Account enumeration aur timing test karo.
-- [ ] **Task 70:** Signup abuse controls test karo.
+- [ ] **Task 69:** Account enumeration aur timing test karo. *Progress: In-process signup HTTP par generic responses aur chhote synthetic new/duplicate timing samples record hue (single-node replica, run #52934184658); yeh statistical non-enumeration proof ya production assessment nahi hai.*
+- [x] **Task 70:** Signup abuse controls test karo. *In-process HTTP aur disposable single-node Mongo replica par default per-email aur per-IP signup budgets, 429/Retry-After, queue aur denied-account checks pass hue; real edge/provider abuse aur production load alag pending. Run #52934184658.*
 - [x] **Task 71:** Unverified-account cleanup test karo. *Disposable Mongo TTL test expired unverified record delete, future unverified aur expired verified record retain karta hai; asynchronous behavior.*
 - [x] **Task 72:** Lost email recovery test karo. *Replica par initial synthetic queued email ko lost maan kar resend aur new-code verification test ki; actual provider delivery alag pending. Run #52885376407.*
 - [x] **Task 73:** Delayed email recovery test karo. *Replica par late initial synthetic OTP resend ke baad reject aur naya OTP accept hua; actual delivery timing alag pending. Run #52885376407.*
@@ -360,7 +362,7 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 
 - [ ] **Task 231:** Permission status refresh OS versions par test karo.
 - [ ] **Task 232:** Permission status refresh OEM devices par test karo.
-- [ ] **Task 233:** Individual notification channels verify karo.
+- [ ] **Task 233:** Individual notification channels verify karo. *Per-feature status/refresh source aur synthetic channel tests add hue; latest Android build/instrumentation aur real-device verification pending.*
 - [ ] **Task 234:** Permission explanations verify karo.
 - [ ] **Task 235:** Permission dashboard accessibility verify karo.
 - [ ] **Task 236:** Settings se return behavior test karo.
@@ -375,18 +377,18 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 
 ### Phase 35 — Overlay permission
 
-- [ ] **Task 242:** Overlay permission grant test karo.
-- [ ] **Task 243:** Overlay permission denial test karo.
-- [ ] **Task 244:** Overlay permission revoke test karo.
-- [ ] **Task 245:** Overlay Settings fallback test karo.
-- [ ] **Task 246:** Activity resume par overlay state refresh test karo.
+- [x] **Task 242:** Overlay permission grant test karo. *API 35 disposable emulator par app-op allow karke preview start/stop verify kiya. Run #52933599589; real Settings/OEM devices alag pending.*
+- [x] **Task 243:** Overlay permission denial test karo. *API 35 disposable emulator par denied app-op ke saath preview unavailable verify kiya. Run #52933599589; real Settings/OEM devices alag pending.*
+- [x] **Task 244:** Overlay permission revoke test karo. *API 35 disposable emulator par running preview ki permission revoke karne par preview stop verify hua. Run #52933599589; OEM devices alag pending.*
+- [ ] **Task 245:** Overlay Settings fallback test karo. *Fallback implementation aur injected-intent instrumentation add hui; latest emulator run pending, OEM Settings behavior alag pending.*
+- [ ] **Task 246:** Activity resume par overlay state refresh test karo. *Simulated lifecycle return aur emulator app-op test add hua; hosted result pending.*
 - [ ] **Task 247:** Overlay OEM behavior verify karo.
 - [ ] **Task 248:** Overlay security aur accessibility effects review karo.
 
 ### Phase 36 — Accessibility
 
-- [ ] **Task 249:** Accessibility service binding test karo.
-- [ ] **Task 250:** Accessibility disclosure test karo.
+- [ ] **Task 249:** Accessibility service binding test karo. *Setup-only binding/unbinding aur capability instrumentation add hui; Android build aur emulator result pending. Physical-device review alag pending.*
+- [ ] **Task 250:** Accessibility disclosure test karo. *Compose UI disclosure/cancel test add hua; build import fix ke baad emulator rerun pending. Independent legal/accessibility review alag pending.*
 - [x] **Task 251:** Real window retrieval ke liye scoped consent design karo. *Per-task scoped consent, target validation, revocation aur tests ka design docs/ANDROID_FUTURE_SAFETY_DESIGN.md mein; retrieval disabled.*
 - [ ] **Task 252:** Accessibility privacy aur platform policy review karao.
 - [ ] **Task 253:** Independent accessibility security review karao.
@@ -439,14 +441,14 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [ ] **Task 285:** Overlay Compose lifecycle device par test karo.
 - [ ] **Task 286:** Overlay close aur timeout test karo.
 - [ ] **Task 287:** Overlay rotation test karo.
-- [ ] **Task 288:** Overlay permission revoke test karo.
+- [x] **Task 288:** Overlay permission revoke test karo. *Running overlay ke liye wahi API 35 app-op revocation/stop instrumentation pass hui. Run #52933599589; physical devices alag pending.*
 - [ ] **Task 289:** Task removal ke baad overlay behavior test karo.
 - [ ] **Task 290:** Overlay background reliability test karo.
 
 ### Phase 42 — Edge handle
 
-- [ ] **Task 291:** Edge handle touch target test karo.
-- [ ] **Task 292:** Edge handle accessibility target test karo.
+- [ ] **Task 291:** Edge handle touch target test karo. *Minimum 48dp size enforcement aur emulator instrumentation source add hua; hosted Android result pending.*
+- [ ] **Task 292:** Edge handle accessibility target test karo. *Accessible action semantics instrumentation source add hui; hosted Android result aur physical accessibility review pending.*
 - [ ] **Task 293:** Edge handle drag aur snap test karo.
 - [ ] **Task 294:** Edge handle gestures aur OEM behavior test karo.
 - [ ] **Task 295:** Edge handle ko real wake/task state se connect karo.
