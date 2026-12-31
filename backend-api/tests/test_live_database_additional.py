@@ -656,17 +656,23 @@ def test_live_seed_preflight_and_owner_bootstrap_rerun():
     from urllib.parse import urlsplit, urlunsplit
     from app.db.seed import _run
 
-    async def scenario(db):
+    async def scenario(outer_db):
+        # A shorter independent name obeys the bootstrap CLI's 48-char limit.
+        name = "firangi_boot_" + uuid.uuid4().hex
+        db = outer_db.client[name]
         parts = urlsplit(os.environ["MONGO_REPLICA_TEST_URI"])
-        uri = urlunsplit((parts.scheme, parts.netloc, "/" + db.name, parts.query, ""))
-        settings = config(mongo_uri=uri, seed_target_database=db.name)
-        first = await _run(settings)
-        assert first.owner_created and first.settings_created and first.release_created and first.plans_created == 4
-        owner = await db.owner_config.find_one({"_id": "primary"})
-        assert owner and owner["is_owner"] is True
-        second = await _run(config(mongo_uri=uri, seed_target_database=db.name, owner_initial_password=""))
-        assert not second.owner_created and not second.settings_created and not second.release_created
-        assert second.plans_created == 0
-        assert (await db.owner_config.find_one({"_id": "primary"}))["password_hash"] == owner["password_hash"]
-        assert await db.owner_config.count_documents({}) == 1
+        uri = urlunsplit((parts.scheme, parts.netloc, "/" + name, parts.query, ""))
+        try:
+            settings = config(mongo_uri=uri, seed_target_database=name)
+            first = await _run(settings)
+            assert first.owner_created and first.settings_created and first.release_created and first.plans_created == 4
+            owner = await db.owner_config.find_one({"_id": "primary"})
+            assert owner and owner["is_owner"] is True
+            second = await _run(config(mongo_uri=uri, seed_target_database=name, owner_initial_password=""))
+            assert not second.owner_created and not second.settings_created and not second.release_created
+            assert second.plans_created == 0
+            assert (await db.owner_config.find_one({"_id": "primary"}))["password_hash"] == owner["password_hash"]
+            assert await db.owner_config.count_documents({}) == 1
+        finally:
+            await outer_db.client.drop_database(name)
     run_scenario(scenario)
