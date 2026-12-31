@@ -348,7 +348,10 @@ class AndroidFoundationTests(unittest.TestCase):
         self.assertIn("Do not send payment or enter an activation code", preview)
         self.assertIn("Language: English (change)", preview)
         self.assertIn("modifier = Modifier.semantics { heading() }", preview)
-        for dangerous in ("SessionClient", "protectedCall", "publicCall", "OutlinedTextField", "Intent("):
+        self.assertIn('client.protectedCall("/plans")', preview)
+        self.assertIn('?.role == "user"', shell)
+        self.assertIn("Purchasing, activation and quota enforcement are not available", preview)
+        for dangerous in ("publicCall", "OutlinedTextField", "Intent("):
             self.assertNotIn(dangerous, preview)
 
     def test_otp_state_redacts_repr_and_extractor_stays_local(self):

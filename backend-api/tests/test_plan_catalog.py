@@ -73,7 +73,7 @@ def test_catalog_returns_allowlisted_fields_using_bounded_majority_read():
 @pytest.mark.parametrize("field,value", [
     ("is_active", False), ("is_public", False), ("is_owner_only", True), ("unlimited", True),
     ("display_name", "Bad\nlabel"), ("display_name", "bad\u202ename"), ("display_name", "padded "),
-    ("price_inr", True), ("price_inr", 1_000_000_001), ("monthly_quotas", {}), ("plan_id", "owner"),
+    ("price_inr", True), ("price_inr", 1_000_000_001), ("monthly_quotas", {}), ("plan_id", "owner"), ("plan_id", "OWNER"),
 ])
 def test_invalid_public_record_fails_closed(field, value):
     async def scenario():

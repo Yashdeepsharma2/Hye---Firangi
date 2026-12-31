@@ -63,7 +63,7 @@ class PlanCatalog:
             for raw in records:
                 plan = Plan.model_validate(raw, strict=True)
                 if (not plan.is_active or not plan.is_public or plan.is_owner_only or plan.unlimited
-                        or plan.plan_id == "owner" or plan.plan_id in seen or not _safe_name(plan.display_name)
+                        or plan.plan_id.lower() == "owner" or plan.plan_id in seen or not _safe_name(plan.display_name)
                         or plan.price_inr > 1_000_000_000 or raw.get("display_name") != plan.display_name):
                     raise ValueError("Invalid public plan")
                 seen.add(plan.plan_id)

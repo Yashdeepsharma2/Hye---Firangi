@@ -110,7 +110,11 @@ fun AppShell(client: SessionClient, secureStore: SecureStore, debug: Boolean, on
     if (session is SessionState.Locked) return
     if (page == Page.PERMISSIONS) { PermissionDashboard(secureStore) { page = if (session is SessionState.Active) Page.HOME else Page.LOGIN }; return }
     if (page == Page.LOCAL_TOOLS) { VoiceToolsScreen { page = if (session is SessionState.Active) Page.HOME else Page.LOGIN }; return }
-    if (page == Page.PLANS) { PlanPreviewScreen { page = if (session is SessionState.Active) Page.HOME else Page.LOGIN }; return }
+    if (page == Page.PLANS) {
+        PlanPreviewScreen(client = if ((session as? SessionState.Active)?.role == "user") client else null,
+            onSessionChanged = { update() }, onBack = { page = if (session is SessionState.Active) Page.HOME else Page.LOGIN })
+        return
+    }
     if (page == Page.MATH) { MathToolsScreen(client, onBack = { page = Page.HOME }, onSessionChanged = { update() }); return }
     if (page == Page.PROFILE) { ProfileScreen(client, onBack = { page = Page.HOME }, onSessionChanged = { update() }); return }
     if (session is SessionState.Unavailable) {

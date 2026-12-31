@@ -1,4 +1,4 @@
-> The separately opt-in read-only authenticated `/plans` backend endpoint is documented in [PLAN_CATALOG.md](PLAN_CATALOG.md). The Android screen described below remains a static example and is not connected to it. Checkout and entitlement remain disabled.
+> The separately opt-in read-only authenticated `/plans` endpoint is documented in [PLAN_CATALOG.md](PLAN_CATALOG.md). Signed-in user screens offer an explicit tap to load the server catalog separately from the static examples. Checkout and entitlement remain disabled; the endpoint is disabled by default.
 
 # Plan and owner previews (phases 86–90)
 
@@ -6,7 +6,7 @@ These phases are **partial**, not a production billing or owner-admin system. Ex
 
 ## Plan examples (86)
 
-`PlanPreviewScreen` is a static Compose screen reachable from sign-in and the signed-in home screen. It shows Starter, Pro and Ultra as **planning examples, not offers**, with sample prices, monthly task counts and steps per task matching the current seed's planning defaults. These constants are not downloaded from the server and may diverge; neither these samples nor the seed prove a subscription exists or provide actual quota enforcement. The screen displays no account, live catalog, expiry or purchase history. It has no checkout, UPI/QR, UTR, activation-code input, intent or network request, and warns users not to pay or enter a code.
+`PlanPreviewScreen` includes static examples reachable from sign-in and the signed-in home screen. The optional server catalog is available only to a signed-in user and requires an explicit tap. It shows Starter, Pro and Ultra as **planning examples, not offers**, with sample prices, monthly task counts and steps per task matching the current seed's planning defaults. These constants are not downloaded from the server and may diverge; neither these samples nor the seed prove a subscription exists or provide actual quota enforcement. The static examples display no account, expiry or purchase history; the explicitly requested server catalog is a separate read-only section. It has no checkout, UPI/QR, UTR, activation-code input, intent or network request, and warns users not to pay or enter a code.
 
 The sample data has a pure Kotlin host check; source checks inspect the screen for stated limitations. English/Hindi source strings and heading semantics have been added to the static preview, but those changes and their source checks have not been built or run. Translation accuracy and screen-reader behavior remain unverified. Compose rendering, navigation, accessibility, screen sizes/localization and integration have **not** been tested with an Android SDK, emulator or device. A real plans screen requires an authenticated server-sourced catalog and entitlement, loading/error/expiry states, validated purchase and redemption workflows, transparent terms and end-to-end testing. Never treat static client prices or limits as authoritative.
 
