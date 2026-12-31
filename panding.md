@@ -4,11 +4,13 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 
 ## Numbered pending tasks — main checklist
 
-**Total: 820 individual tasks**: 146 completed aur 674 pending, 100 phases aur 5 shared categories mein. Partial code, mocks, drafts ya plans ko completion mat samjho. Ek task tabhi check/remove karo jab uska implementation aur zaroori verification poora ho; task numbers stable rakho.
+**Total: 820 individual tasks**: 151 completed aur 669 pending, 100 phases aur 5 shared categories mein. Partial code, mocks, drafts ya plans ko completion mat samjho. Ek task tabhi check/remove karo jab uska implementation aur zaroori verification poora ho; task numbers stable rakho.
 
 **Dependencies:** Real accounts, sensitive data, secrets aur payments tab tak use na karo jab tak relevant security, consent, infrastructure aur release blockers close na hon. Agent endpoints fail-closed hain; billing/activation previews working paid flows nahi hain. Mock, scripted-wire aur host checks live replica, provider ya Android device tests nahi hain.
 
-**Latest image verification:** Hosted manual [run 52905602935](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52905602935) passed backend, MongoDB single-node, three-node election and container smoke with digest-pinned Mongo images; Android debug job was still running at this update. Hosted push #52905632482 passed backend/source and single-node replica. Local backend 907 passed / 61 skipped; source 39 passed; pip check and compileall passed. Digest pinning is not publisher-signature verification.
+**Latest verification:** Hosted push [52932670666](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52932670666) passed backend/source and disposable single-node replica, including simulated lost-login recovery and synthetic owner-state changes. Manual [52932465992](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52932465992) passed the usage-prototype planned-election job; its Android job was still running at this update. Fake mail and synthetic data were used. No live provider, operator rotation procedure, physical device, production, partition or crash guarantees. Local backend 907 passed / 64 skipped (including replica tests); source 39 passed, pip check and compileall passed.
+
+**Previous image verification:** Hosted manual [run 52905602935](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52905602935) passed backend, MongoDB single-node, three-node election and container smoke with digest-pinned Mongo images; Android debug job was still running at this update. Hosted push #52905632482 passed backend/source and single-node replica. Local backend 907 passed / 61 skipped; source 39 passed; pip check and compileall passed. Digest pinning is not publisher-signature verification.
 
 **Previous verification:** Hosted [run 52904879983](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52904879983) passed backend/source and disposable single-node replica tests, including integrity alert throttles and cleanup query checks. Manual [run 52904797430](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52904797430) passed three-node planned-election cleanup, backend, single-node Mongo and container jobs; Android job was still running at this update. Tests use synthetic data and fake mail. No production load, actual provider delivery, sharding, partition or crash guarantees.
 
@@ -84,7 +86,7 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [x] **Task 37:** Partial seed failure recovery test karo. *Synthetic release-write failure ke baad real disposable DB par rerun ne partial seed recover kiya. Run #52805785559.*
 - [x] **Task 38:** Seed conflict recovery test karo. *Legacy owner conflict reject hua; test-only manual repair ke baad disposable DB seed pass hua. Run #52805785559.*
 - [x] **Task 39:** Safe owner bootstrap procedure banao. *Bootstrap CLI ko explicit URI + matching named target se fail-closed kiya; controlled procedure aur disposable replica create/rerun tested. Real production approval/recovery separate pending. Run #52885376407.*
-- [ ] **Task 40:** Owner credential rotation procedure banao.
+- [ ] **Task 40:** Owner credential rotation procedure banao. *Draft safety requirements aur synthetic replica checks add hue; reviewed tool, operator-approved procedure, real recovery aur independent review pending. See docs/OWNER_CREDENTIAL_CHANGE_DESIGN.md.*
 
 ### Phase 07 — Plan seed
 
@@ -164,7 +166,7 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [x] **Task 93:** Session idle boundary test karo. *Live replica par 30-minute idle limit ke dono taraf server-time values test ki; scheduling margin use hua. Run #52812995194.*
 - [ ] **Task 94:** Login conflict UX complete aur test karo.
 - [x] **Task 95:** Login failover test karo. *Gated login session issuance ko planned election par aur separate fresh login elected primary par test kiya; unknown write ko failed nahi maana. Run #52899658549; other failure modes aur recovery pending.*
-- [ ] **Task 96:** Login recovery test karo.
+- [x] **Task 96:** Login recovery test karo. *Simulated lost login response ke baad HTTP conflict, password-authenticated OTP transfer, old-token rejection aur new-token acceptance real single-node replica/limiter par test hue. Run #52932670666; fake mail, real device aur compromised-credential recovery pending.*
 
 ### Phase 15 — Session transfer
 
@@ -216,8 +218,8 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [x] **Task 130:** Optional owner email 2FA live test karo. *Synthetic owner ke email-OTP flow ka replica test pass hua; fake mail queue, real delivery pending. Run #52812995194.*
 - [ ] **Task 131:** Owner mail delivery verify karo.
 - [x] **Task 132:** Owner lockout aur recovery test karo. *Disposable single-node replica par owner OTP attempt lockout/new challenge aur HTTP login rate-limit/window recovery test hua; fake mail aur artificially aged cooldown/window. Real compromised-credential recovery, delivery aur failover alag pending. Run #52889325234.*
-- [ ] **Task 133:** Owner credential change procedure banao.
-- [ ] **Task 134:** Owner 2FA change procedure banao.
+- [ ] **Task 133:** Owner credential change procedure banao. *Draft safety requirements aur synthetic replica checks add hue; reviewed tool, operator-approved procedure, real recovery aur independent review pending. See docs/OWNER_CREDENTIAL_CHANGE_DESIGN.md.*
+- [ ] **Task 134:** Owner 2FA change procedure banao. *Draft safety requirements aur synthetic replica checks add hue; reviewed tool, operator-approved procedure, real recovery aur independent review pending. See docs/OWNER_CREDENTIAL_CHANGE_DESIGN.md.*
 - [x] **Task 135:** Experimental owner logout live verify karo. *Experimental owner logout replica par session revoke karta hai aur old token reject hota hai. Run #52812995194.*
 
 ### Phase 20 — Cleanup/owner guard
@@ -721,10 +723,10 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [ ] **Task 482:** Actual provider usage capture karo.
 - [ ] **Task 483:** Unknown provider usage handling implement/test karo.
 - [ ] **Task 484:** Pricing version aur currency policy verify karo.
-- [ ] **Task 485:** Usage writes live MongoDB par test karo.
-- [ ] **Task 486:** Usage TTL live test karo.
-- [ ] **Task 487:** Usage failover live test karo.
-- [ ] **Task 488:** Usage event idempotency test karo.
+- [x] **Task 485:** Usage writes live MongoDB par test karo. *Disconnected usage-event writer ke real majority MongoDB writes aur stored records hosted single-node replica par tested. Run #52932670666; provider integration aur billing alag pending.*
+- [x] **Task 486:** Usage TTL live test karo. *Real TTL monitor ne artificially expired prototype usage event delete aur future event retain kiya. Run #52932670666; 30-day wait, backups aur retention policy verify nahi hue.*
+- [x] **Task 487:** Usage failover live test karo. *Disconnected usage prototype ke acknowledged, concurrent duplicate aur reconciled writes ek planned three-node election ke aas-paas tested. Run #52932465992; partitions, crashes, production aur provider usage pending.*
+- [x] **Task 488:** Usage event idempotency test karo. *Real single-node replica par 20 identical concurrent usage writes ek record bane aur conflicting payload reject hua; event deletion ke baad deduplication nahi rehti. Run #52932670666; production reconciliation pending.*
 - [ ] **Task 489:** Provider cost reconciliation implement/test karo.
 
 ### Phase 71 — UI tree
