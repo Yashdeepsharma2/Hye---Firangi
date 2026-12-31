@@ -4,8 +4,12 @@ import android.app.Notification
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 
+/** Connection status is observational only; access is still controlled by Android. */
+internal object OtpListenerStatus { @Volatile var connected: Boolean = false }
+
 /** Reads only notifications posted by the selected package during an explicit in-memory task. */
 class OtpNotificationListener : NotificationListenerService() {
+    override fun onListenerConnected() { super.onListenerConnected(); OtpListenerStatus.connected = true }
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
         if (sbn == null) return
         OtpWindow.accept(sbn.packageName) {
@@ -15,6 +19,6 @@ class OtpNotificationListener : NotificationListenerService() {
             text?.toString()
         }
     }
-    override fun onListenerDisconnected() { OtpWindow.cancel(); super.onListenerDisconnected() }
-    override fun onDestroy() { OtpWindow.cancel(); super.onDestroy() }
+    override fun onListenerDisconnected() { OtpListenerStatus.connected = false; OtpWindow.cancel(); super.onListenerDisconnected() }
+    override fun onDestroy() { OtpListenerStatus.connected = false; OtpWindow.cancel(); super.onDestroy() }
 }
