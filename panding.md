@@ -4,9 +4,11 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 
 ## Numbered pending tasks — main checklist
 
-**Total: 820 individual tasks**: 193 completed aur 627 pending, 100 phases aur 5 shared categories mein. Partial code, mocks, drafts ya plans ko completion mat samjho. Ek task tabhi check/remove karo jab uska implementation aur zaroori verification poora ho; task numbers stable rakho.
+**Total: 820 individual tasks**: 194 completed aur 626 pending, 100 phases aur 5 shared categories mein. Partial code, mocks, drafts ya plans ko completion mat samjho. Ek task tabhi check/remove karo jab uska implementation aur zaroori verification poora ho; task numbers stable rakho.
 
-**Current gateway verification:** Local real-SDK/synthetic-loopback timeout/error/response tests pass; full backend **941 passed / 97 skipped**, source **45 passed**, pip check passed. Gateway remains disconnected and no real provider or user data was contacted. Hosted push will test this commit; actual provider behavior and charge reconciliation remain pending.
+**Current Android verification:** Manual [#52963982417](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52963982417), `a82a8f1`, passed backend/source, disposable Mongo, one planned election, container and API 35 emulator: **70 cases, zero skips**, including 12 required `SessionClientNetworkTest` cases. Synthetic TLS and injected commit failure are not production backend, actual Keystore failure, real process-death or physical-device evidence.
+
+**Current gateway verification:** Local real-SDK/synthetic-loopback timeout/error/response tests pass; full backend **941 passed / 97 skipped**, source **45 passed**, pip check passed. Gateway remains disconnected and no real provider or user data was contacted. Hosted push [#52963756031](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52963756031) passed backend and disposable Mongo; Android/container/failover were not run on that push. Actual provider behavior and charge reconciliation remain pending.
 
 **Current auth verification:** Manual [#52958438020](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52958438020), `f40f2f5`, passed backend, disposable Mongo, one planned election, container and API 35 emulator (68 cases, zero skips). The later cooldown concurrency tests below were not in this manual run. Hosted push [#52958495323](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52958495323), `42f5f49`, passed backend/source and disposable single-node Mongo with no skips. OTP cooldown tests use fake queues and artificially aged timestamps; seven stale transfer-identity array cases and 17 malformed cooldown/eligibility cases use real BSON. Local backend 930 passed / 97 skipped, source 45 passed and pip check passed. No live mail, production, physical-device or partition/crash proof.
 
@@ -387,7 +389,7 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [x] **Task 226:** Malformed response handling test karo. *API 35 emulator par malformed, oversized aur mismatched-status responses ne spurious signal ya credential erase nahi kiya; debug TLS. Run #52885376407.*
 - [x] **Task 227:** Concurrent interceptor calls test karo. *API 35 emulator par parallel tagged interceptor requests isolated rahe aur SessionClient queued request ne revocation ke baad credentials reuse nahi kiye. Run #52885376407.*
 - [ ] **Task 228:** Invalid-app reporting integration test karo. *Same-client invalid-app lock was hardened; reporting itself remains disconnected and production attestation/release integration pending.*
-- [ ] **Task 229:** Interceptor lifecycle behavior test karo. *New source guards and synthetic TLS emulator tests cover same-client lock through restore/forget/sign-out and persisted marker on newly constructed client, including injected storage-commit failure; hosted run pending. Real process death, multi-process and device behavior remain pending.*
+- [x] **Task 229:** Interceptor lifecycle behavior test karo. *Synthetic TLS API 35 emulator tests cover session restore, invalid-app lock through same-client restore/forget/sign-out, persisted lock on client recreation, injected storage-commit failure aur revocation races; run #52963982417. Actual process death, multi-process, physical-device aur real backend alag pending.*
 - [ ] **Task 230:** Server-side authorization integration verify karo.
 
 ### Phase 33 — Permission dashboard
