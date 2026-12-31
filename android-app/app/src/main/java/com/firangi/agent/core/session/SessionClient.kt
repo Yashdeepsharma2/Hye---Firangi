@@ -9,6 +9,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okhttp3.Interceptor
+import okhttp3.OkHttpClient
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
@@ -50,20 +51,38 @@ data class ApiResult(val status: Int, val body: JSONObject?, val signal: String?
 
 /** Serializes calls and persistent session transitions; no token/response is logged. */
 @Singleton
-class SessionClient @Inject constructor(private val store: SecureStore) {
+class SessionClient private constructor(
+    private val store: SecureStore,
+    private val origin: String,
+    clientFactory: () -> OkHttpClient,
+) {
+    @Inject constructor(store: SecureStore) : this(store, BuildConfig.API_BASE_URL, {
+        ApiNetwork.create(BuildConfig.API_BASE_URL, BuildConfig.API_PIN_PRIMARY, BuildConfig.API_PIN_BACKUP)
+            .newBuilder().callTimeout(30, TimeUnit.SECONDS).addInterceptor(SessionInterceptor()).build()
+    })
+
+    // Only instrumentation/debug builds may inject a local synthetic transport.
+    // Production remains bound to ApiNetwork's HTTPS origin and pins.
+    internal constructor(store: SecureStore, testOrigin: String, testClient: OkHttpClient) :
+        this(store, testOrigin, debugClient(testClient))
+
+    private companion object {
+        fun debugClient(testClient: OkHttpClient): () -> OkHttpClient {
+            check(BuildConfig.DEBUG) { "Test transport is unavailable" }
+            return { testClient.newBuilder().addInterceptor(SessionInterceptor()).build() }
+        }
+    }
+
     private val mutex = Mutex()
     private var credentials: Pair<String, String>? = null
     var state: SessionState = SessionState.Loading
         private set
-    private val client by lazy {
-        ApiNetwork.create(BuildConfig.API_BASE_URL, BuildConfig.API_PIN_PRIMARY, BuildConfig.API_PIN_BACKUP)
-            .newBuilder().callTimeout(30, TimeUnit.SECONDS).addInterceptor(SessionInterceptor()).build()
-    }
+    private val client by lazy(clientFactory)
 
     private fun execute(path: String, data: JSONObject?, token: String? = null): Pair<ApiResult, Signal?> {
         check(path.startsWith("/") && !path.startsWith("//") && !path.contains("?") && !path.contains("#"))
         val tag = if (token != null) ProtectedCall() else null
-        val builder = Request.Builder().url(BuildConfig.API_BASE_URL.trimEnd('/') + path)
+        val builder = Request.Builder().url(origin.trimEnd('/') + path)
             .header("Accept", "application/json").header("Cache-Control", "no-store")
         if (token != null) builder.header("Authorization", "Bearer $token").tag(ProtectedCall::class.java, tag)
         if (data != null) builder.post(data.toString().toRequestBody("application/json; charset=utf-8".toMediaType()))
