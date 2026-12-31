@@ -1654,7 +1654,7 @@ def test_live_calculator_authorization_privacy_and_revocation():
             await db.users.update_one({"_id": user["_id"]}, {"$inc": {"session_version": 1}})
             revoked = await client.post("/tools/math", headers=headers, json=samples[0][0])
             assert revoked.status_code == 401 and revoked.json()["error"]["code"] == "SESSION_REVOKED"
-            assert "20" not in revoked.text
+            assert "answer" not in revoked.json() and "steps" not in revoked.json()
         for collection in ("agent_usage", "usage_logs", "plan_orders", "activation_codes"):
             assert await db[collection].count_documents({}) == 0
         stored = await db.users.find_one({"_id": user["_id"]})
