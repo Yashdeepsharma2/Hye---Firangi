@@ -31,6 +31,8 @@ from app.services.owner_logout import OwnerLogoutService, OwnerLogoutUnavailable
 from app.services.login import LoginService, LoginUnavailable
 from app.services.password_reset import PasswordResetService, ResetUnavailable
 from app.services.session_cleanup import SessionCleanup
+from app.services.mail_budget import MailSendBudget
+from app.services.brevo_smtp import BrevoMailer, render_message
 from app.services.usage_accounting import UsageCounts, UsageStore, UsageUnavailable, PriceSchedule, make_usage_event
 from app.models.email_otp import EmailOTP
 from app.models.user import User
@@ -271,6 +273,17 @@ async def experiment():
         assert (await limiter.check("login", ip=ip, email=email)).allowed
         assert (await limiter.check("login", ip=ip, email=email)).allowed
         assert not (await limiter.check("login", ip=ip, email=email)).allowed
+        # Exhaust a shared installation mail budget before election; fake SMTP only.
+        mail_budget = MailSendBudget(db, per_hour=2, per_day=2)
+        assert await mail_budget.acquire() and await mail_budget.acquire()
+        fake_smtp_calls = []
+        async def fake_smtp(*args, **kwargs):
+            fake_smtp_calls.append(1)
+            return {}, "accepted"
+        mailer = BrevoMailer(username="synthetic", password="synthetic", sender="sender@example.com",
+                             budget=mail_budget, send=fake_smtp)
+        mail_message = render_message(sender="sender@example.com", recipient="recipient@example.com",
+                                      template="signup_welcome", values={"name": "Synthetic"})
         # Disconnected usage prototype only: no provider request, billing, or quota.
         usage_store = UsageStore(db, timeout_seconds=5)
         def usage_event():
@@ -364,6 +377,10 @@ async def experiment():
             except UsageUnavailable:
                 return "unknown"  # May have committed; do not treat this as a failure.
         usage_jobs = [asyncio.create_task(usage_contender()) for _ in range(8)]
+        async def mail_contender():
+            await barrier.wait()
+            return await mailer.send_once(mail_message, "recipient@example.com", 10)
+        mail_jobs = [asyncio.create_task(mail_contender()) for _ in range(8)]
         transition = asyncio.create_task(asyncio.to_thread(step_down, old))
         barrier.set()
         await asyncio.wait_for(transition, 40)
@@ -373,10 +390,15 @@ async def experiment():
         integrity_results = await asyncio.wait_for(asyncio.gather(*integrity_jobs), 40)
         cleanup_results = await asyncio.wait_for(asyncio.gather(*cleanup_jobs), 40)
         usage_results = await asyncio.wait_for(asyncio.gather(*usage_jobs), 40)
+        mail_results = await asyncio.wait_for(asyncio.gather(*mail_jobs), 20)
+        assert all(result == "failed" for result in mail_results) and not fake_smtp_calls
         assert all(item in ("acknowledged", "unknown") for item in usage_results)
         assert all(item in ("complete", "unknown") for item in cleanup_results)
         new = await wait_for_new_primary(client, old)
         assert new != old
+        # Previously acknowledged budget consumption survives this planned election.
+        assert await mailer.send_once(mail_message, "recipient@example.com", 10) == "failed"
+        assert not fake_smtp_calls
         release.set()
         login_release.set()
         reset_release.set()
@@ -538,7 +560,7 @@ async def experiment():
             assert saved["active_session_id"] is None and saved["session_version"] == principal.session_version + 1
         finally:
             await client.drop_database(race_db.name)
-        print("Nonce, integrity, limiter, cleanup, usage and auth checks passed a planned primary stepdown")
+        print("Nonce, integrity, limiter, mail budget, cleanup, usage and auth checks passed a planned primary stepdown")
     finally:
         try:
             await client.drop_database(db.name)
