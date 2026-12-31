@@ -4,7 +4,7 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 
 ## Numbered pending tasks — main checklist
 
-**Total: 820 individual tasks**: 180 completed aur 640 pending, 100 phases aur 5 shared categories mein. Partial code, mocks, drafts ya plans ko completion mat samjho. Ek task tabhi check/remove karo jab uska implementation aur zaroori verification poora ho; task numbers stable rakho.
+**Total: 820 individual tasks**: 182 completed aur 638 pending, 100 phases aur 5 shared categories mein. Partial code, mocks, drafts ya plans ko completion mat samjho. Ek task tabhi check/remove karo jab uska implementation aur zaroori verification poora ho; task numbers stable rakho.
 
 **Latest completed verification:** Manual [#52941618623](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52941618623), `7ed0401`, passed backend, disposable Mongo, planned failover, container and Android debug/JVM/API 35 emulator (61 cases, zero skips). Storage failure is injected, not a real Keystore failure; four debug ABI ELF headers are not device/release support proof.
 
@@ -697,7 +697,7 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [ ] **Task 452:** Session revocation par context cleanup integrate karo. *Code progress: Process-local clear-user helper add hua; real revocation coordination aur stale write prevention pending hain.*
 - [ ] **Task 453:** Emergency stop par context cleanup integrate karo. *Code progress: Task-scoped local withdrawal helper add hua; Android emergency-stop integration pending hai.*
 - [ ] **Task 454:** Cross-worker context boundaries design/test karo. *Code progress: Cleanup primitive local process tak simit hai; cross-worker coordination aur tests pending hain.*
-- [ ] **Task 455:** Context retention aur privacy review karo. *Code progress: Context strings ke Unicode guards aur local task withdrawal source add hue; retention, privacy aur secure deletion review pending hai.*
+- [x] **Task 455:** Context retention aur privacy review karo. *Internal source-level review docs/CONTEXT_PRIVACY_REVIEW.md mein lazy expiry, snapshots, copies, multi-worker aur revocation limitations documented; actual retention policy, implementation integration aur independent privacy/legal review alag pending.*
 - [ ] **Task 456:** Context ko prompts se safely integrate karo.
 - [ ] **Task 457:** Durable history policy decide aur implement/test karo.
 
@@ -797,7 +797,7 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [ ] **Task 522:** OTP listener package identity limitations real device par validate karo.
 - [ ] **Task 523:** OTP sender identity limitations real device par validate karo.
 - [ ] **Task 524:** Notification permission scope validate karo.
-- [ ] **Task 525:** OTP code retention aur privacy review karo.
+- [x] **Task 525:** OTP code retention aur privacy review karo. *Internal retention/memory review docs/OTP_PACKAGE_SENDER_REVIEW.md mein waiting/result deadlines, screen exposure aur secure-erasure limits documented; real device aur independent privacy review alag pending.*
 - [ ] **Task 526:** OTP lifecycle aur expiry device par test karo.
 - [ ] **Task 527:** OTP listener revocation device par test karo.
 - [ ] **Task 528:** OTP task mein user verification validate karo.
