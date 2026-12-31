@@ -21,6 +21,7 @@ import okhttp3.tls.HeldCertificate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.json.JSONObject
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -122,6 +123,26 @@ class SessionClientNetworkTest {
         assertEquals(SessionState.SignedOut, client.state)
         assertNull(store.session())
         assertEquals(2, server.requestCount)
+    }
+
+    @Test fun retryAfterZeroDoesNotReplayLogout() = withClient { server, store, client ->
+        store.saveSession("synthetic-token", "user")
+        server.enqueue(MockResponse().setResponseCode(200).setBody("""{"active":true}"""))
+        client.restore()
+        server.enqueue(MockResponse().setResponseCode(503).addHeader("Retry-After", "0"))
+        server.enqueue(MockResponse().setResponseCode(204)) // A replay could falsely report success.
+        assertFalse(client.signOut())
+        assertEquals(SessionState.SignedOut, client.state)
+        assertNull(store.session())
+        assertEquals(2, server.requestCount)
+    }
+
+    @Test fun retryAfterZeroDoesNotReplayPublicMutation() = withClient { server, _, client ->
+        server.enqueue(MockResponse().setResponseCode(503).addHeader("Retry-After", "0"))
+        server.enqueue(MockResponse().setResponseCode(200).setBody("{}"))
+        val result = client.publicCall("/auth/signup", JSONObject().put("email", "synthetic@example.com"))
+        assertEquals(503, result.status)
+        assertEquals(1, server.requestCount)
     }
 
     @Test fun tlsHandshakeFailurePreservesSessionUntilExplicitRecovery() = withClient { server, store, client ->
