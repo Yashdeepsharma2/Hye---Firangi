@@ -4,7 +4,9 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 
 ## Numbered pending tasks — main checklist
 
-**Total: 820 individual tasks**: 176 completed aur 644 pending, 100 phases aur 5 shared categories mein. Partial code, mocks, drafts ya plans ko completion mat samjho. Ek task tabhi check/remove karo jab uska implementation aur zaroori verification poora ho; task numbers stable rakho.
+**Total: 820 individual tasks**: 177 completed aur 643 pending, 100 phases aur 5 shared categories mein. Partial code, mocks, drafts ya plans ko completion mat samjho. Ek task tabhi check/remove karo jab uska implementation aur zaroori verification poora ho; task numbers stable rakho.
+
+**Latest completed verification:** Manual [#52937904935](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52937904935), `e87026d`, passed backend, disposable Mongo, planned failover, container and Android debug/JVM/API 35 emulator (57 cases, zero skips). Mic consent tests use injected permissions and fake service; no physical mic or provider was exercised. Newer changes are not covered.
 
 **Newer verification:** Manual [#52937267872](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52937267872), `f2c6785`, passed backend/source, disposable single-node Mongo, planned failover, container and Android debug/JVM/API 35 emulator (55 cases, zero skips). Synthetic gesture and UI/transport tests are not physical-device, OEM or real-provider evidence. Newer changes remain under verification.
 
@@ -377,7 +379,7 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 
 ### Phase 34 — Microphone/notifications
 
-- [ ] **Task 237:** Microphone ke liye explicit consent test karo. *Synthetic UI tests mein self-test ke liye permission gates, separate confirmation/cancel aur fake service launch; recognition consent cancellation cover kiya. Hosted result aur real mic/device verification pending.*
+- [x] **Task 237:** Microphone ke liye explicit consent test karo. *API 35 emulator par synthetic UI tests ne permission gates, separate confirmation/cancel, fake self-test service launch aur recognition cancellation check ki. Run #52937904935; actual mic, foreground service aur real-device verification alag pending.*
 - [ ] **Task 238:** Permission denial aur permanent denial test karo.
 - [ ] **Task 239:** Android version-specific permission behavior test karo.
 - [ ] **Task 240:** Notification permission behavior test karo.
