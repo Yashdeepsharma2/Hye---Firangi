@@ -1,0 +1,20 @@
+# Internal source review: integrity-event privacy and retention
+
+Scope: source inspection of the current experimental `IntegrityCheckService`, `TamperEvent` model, MongoDB indexes and synthetic test coverage. This is **not** an independent review, legal approval, production retention policy, deployment inspection or proof that a user/device was tampered with. All release and privacy gates remain open.
+
+## Data inventory and observations
+
+- Authenticated `/integrity/check` consumes a session-bound challenge and can write a rejection event. The service passes a fixed coarse reason (`invalid_nonce`, `metadata_mismatch`, `untrusted_signals`), version code, current UTC creation time, a 30-day expiry timestamp and a stable keyed pseudonymous subject value derived from the user ID. Pseudonymous is **not anonymous**: records are linkable over time while the same key is used, and operators with relevant access may associate subjects with people.
+- `TamperEvent.to_mongo()` currently serializes the optional legacy fields `user_email`, `ip` and `app_version` as **null** on this path. The active writer does not supply email, IP, nonce, session identifier, reported package or digests; the generic model still permits some legacy fields, and no database-wide schema prevents other writers or legacy records from containing identifying data. The collection retains a legacy email index. Do not treat this review as a statement about existing deployments.
+- A TTL index targets `expires_at`, but TTL deletion is asynchronous and can lag. Events missing a valid expiry are not guaranteed to expire; server clock skew, disabled TTL, index conflicts, failures, snapshots, replicas and backups can extend retention. The 30-day value is an implementation target, not a verified legal maximum or deletion guarantee. Removing live records does not erase backups or external copies.
+- After a threshold, the service can queue an owner alert containing a generic reason, version and time, addressed to a configured mailbox. It does not intentionally include the subject, account email, IP, nonce or raw evidence in that template. The volatile queue, mail provider, recipient mailbox and their logs/copies are separate data flows and retention domains; no real provider or inbox was reviewed here.
+- Challenge records, rate-limit windows, API/proxy logs and operational metrics are separate from rejection events and can have different identifying data and retention. Key rotation changes subject grouping; preserve no undocumented linkage and assess operational consequences before changing production configuration. Do not use reports as sole grounds for bans or access decisions.
+
+## Remaining gates
+
+1. An authorized owner and independent privacy/legal reviewers must approve purpose, collection scope, lawful basis, notice, access controls, retention/deletion and handling of abuse and false positives; this document grants no approval.
+2. Inventory actual and legacy records, schemas, indexes, all writers, logs, mail providers, recipients, backups and restore paths in the intended deployment. Do not export real records or identifiers into CI/chat. Design and approve any legacy-data migration/deletion separately.
+3. Verify TTL health and alerts, least-privilege access, encryption, retention of backups/mail/logs, deletion requests and restoration behavior in the actual environment. TTL alone is not the privacy deletion mechanism.
+4. Review secret/key custody, rotation, incident response and access logging; evaluate multi-instance abuse controls and real alert delivery. Continue to treat client evidence as untrusted and never as independent attestation.
+
+The existing disposable replica tests exercise TTL indexes/expiry cleanup and throttled fake-mail alerts. A separate live-replica test checks the current writer's synthetic event shape and timestamps; its hosted result must pass before it is cited as evidence. Neither test establishes production behavior, external delivery, or privacy compliance. See [INTEGRITY_BACKEND.md](INTEGRITY_BACKEND.md).

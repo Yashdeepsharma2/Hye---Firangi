@@ -1101,3 +1101,36 @@ def test_live_signup_ip_and_email_abuse_budgets():
         finally:
             await app.state.signup_service.close()
     run_scenario(scenario)
+
+
+def test_live_integrity_rejection_record_minimizes_data_and_has_expiry():
+    """Disposable replica schema/TTL-index check, not a retention or privacy sign-off."""
+    from dataclasses import replace
+    from bson import ObjectId
+    import re
+
+    async def scenario(db):
+        await create_indexes(db)
+        user = principal()
+        other = replace(user, user_id=ObjectId(), email="other@example.com")
+        svc = service(db)
+        for session in (user, user, other):
+            with pytest.raises(IntegrityRejected):
+                await svc.check(session, evidence("x" * 43))
+        records = await db.tamper_events.find({}).sort("_id", 1).to_list(length=4)
+        assert len(records) == 3
+        for item in records:
+            assert set(item) == {"_id", "user_email", "ip", "reason", "app_version", "subject_digest",
+                                 "version_code", "created_at", "expires_at"}
+            assert item["user_email"] is None and item["ip"] is None and item["app_version"] is None
+            assert item["reason"] == "invalid_nonce" and item["version_code"] == 7
+            assert re.fullmatch(r"[0-9a-f]{64}", item["subject_digest"])
+            assert item["expires_at"] - item["created_at"] == timedelta(days=30)
+            assert user.email not in repr(item) and other.email not in repr(item)
+            assert str(user.user_id) not in repr(item) and user.session_id not in repr(item)
+            assert "x" * 43 not in repr(item)
+        subjects = [item["subject_digest"] for item in records]
+        assert sorted(subjects.count(subject) for subject in set(subjects)) == [1, 2]
+        index = (await db.tamper_events.index_information())["tamper_expires_ttl"]
+        assert index["key"] == [("expires_at", 1)] and index["expireAfterSeconds"] == 0
+    run_scenario(scenario)
