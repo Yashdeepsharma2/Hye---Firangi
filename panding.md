@@ -4,7 +4,7 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 
 ## Numbered pending tasks — main checklist
 
-**Total: 820 individual tasks**: 200 completed aur 620 pending, 100 phases aur 5 shared categories mein. Partial code, mocks, drafts ya plans ko completion mat samjho. Ek task tabhi check/remove karo jab uska implementation aur zaroori verification poora ho; task numbers stable rakho.
+**Total: 820 individual tasks**: 201 completed aur 619 pending, 100 phases aur 5 shared categories mein. Partial code, mocks, drafts ya plans ko completion mat samjho. Ek task tabhi check/remove karo jab uska implementation aur zaroori verification poora ho; task numbers stable rakho.
 
 **Current catalog progress:** Default-off authenticated read-only backend catalog was tested against disposable Mongo on [push #52985868909](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52985868909). Android read-only UI, loading/error and initial accessibility semantics passed synthetic TLS emulator checks in [manual #52986285288](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52986285288): 77 cases, zero failures or skips. Tests do not connect the app to a live deployed server. Seed plans remain inactive; actual prices, deployment, checkout and quota enforcement remain pending.
 
@@ -375,7 +375,7 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [x] **Task 213:** Supported driver timeout semantics verify karo. *Pinned Motor/PyMongo ke update_one aur find_one_and_update ke timeout behavior ko scripted wire par test kiya; server maxTimeMS client deadline nahi, uncertain writes ka outcome unknown. Actual Mongo timing/failover aur profile implementation pending.*
 - [ ] **Task 214:** Profile editing migration aur design review karao.
 - [ ] **Task 215:** Profile edit concurrency aur failover replica par test karo.
-- [ ] **Task 216:** Live authentication aur database integration verify karo. *Issued synthetic user/owner tokens, authenticated HTTP and two-account profile isolation were tested against disposable Mongo in push #52992628530; deployed TLS/signup-login/mail integration remains pending.*
+- [x] **Task 216:** Live authentication aur database integration verify karo. *Synthetic signup, fake-queue OTP verification, profile read, logout/revocation and password login exercised via in-process HTTP and disposable replica Mongo in push #52993414736; two-user isolation and owner rejection passed #52992628530. Deployed TLS, real inbox and production remain pending.*
 - [x] **Task 217:** Android profile lifecycle aur privacy test karo. *API 35 emulator synthetic TLS/Compose tests verified explicit loading, clear, pause/disposal, navigation and suppression of late responses, run #52991599890. Secure erasure, process death, screenshots and physical-device privacy remain unproven.*
 - [x] **Task 218:** Android role isolation aur accessibility test karo. *Owner/user home navigation, 2x-font headings/controls/live-region semantics passed synthetic emulator #52991599890; owner-token rejection and user isolation passed disposable Mongo HTTP #52992628530. Human TalkBack, translations and physical-device review remain pending.*
 - [ ] **Task 219:** Full navigation aur back-stack complete/test karo.
