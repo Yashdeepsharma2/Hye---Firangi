@@ -1611,3 +1611,54 @@ def test_live_signup_login_profile_logout_http_integration():
             await signup.close()
             await login.close()
     run_scenario(scenario)
+
+
+def test_live_calculator_authorization_privacy_and_revocation():
+    """Disposable Mongo plus in-process HTTP; no deployed TLS, billing or provider."""
+    import httpx
+    from pydantic import SecretStr
+    from app.config import Settings
+    from app.core.active_session import ActiveSessionGuard
+    from app.core.rate_limiter import RateLimiter
+    from app.main import create_app
+    from test_active_session import active_record, token_for
+    from test_login import SECRET
+
+    async def scenario(db):
+        await create_indexes(db)
+        user = active_record()
+        await db.users.insert_one(user)
+        app = create_app(Settings(_env_file=None))
+        app.state.active_session_guard = ActiveSessionGuard(db, secret=SecretStr(SECRET))
+        app.state.rate_limiter = RateLimiter(db, secret=SECRET)
+        transport = httpx.ASGITransport(app=app, client=("127.0.0.1", 1234))
+        samples = [
+            ({"kind": "arithmetic", "language": "en", "expression": "(2+3)*4"}, "20"),
+            ({"kind": "linear", "language": "en", "a": "2", "b": "4", "c": "10"}, "3"),
+            ({"kind": "percentage", "language": "hi", "part": "1", "whole": "4"}, "25%"),
+            ({"kind": "gst", "language": "en", "amount": "100", "rate_percent": "18", "inclusive": False}, "118.00"),
+            ({"kind": "emi", "language": "en", "principal": "1200", "annual_rate_percent": "0", "months": 12}, "100.00"),
+        ]
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+            headers = {"Authorization": "Bearer " + token_for(user)}
+            owner = {"Authorization": "Bearer " + token_for(user, role="owner")}
+            assert (await client.post("/tools/math", json=samples[0][0])).status_code == 401
+            assert (await client.post("/tools/math", headers=owner, json=samples[0][0])).status_code == 401
+            for payload, expected in samples:
+                response = await client.post("/tools/math", headers=headers, json=payload)
+                assert response.status_code == 200 and response.json()["answer"] == expected
+                assert response.headers["cache-control"] == "no-store" and user["email"] not in response.text
+            unsupported = await client.post("/tools/math", headers=headers,
+                                            json={"kind": "arithmetic", "language": "en", "expression": "1/0"})
+            assert unsupported.status_code == 400 and "1/0" not in unsupported.text
+            await db.users.update_one({"_id": user["_id"]}, {"$inc": {"session_version": 1}})
+            revoked = await client.post("/tools/math", headers=headers, json=samples[0][0])
+            assert revoked.status_code == 401 and revoked.json()["error"]["code"] == "SESSION_REVOKED"
+            assert "20" not in revoked.text
+        for collection in ("agent_usage", "usage_logs", "plan_orders", "activation_codes"):
+            assert await db[collection].count_documents({}) == 0
+        stored = await db.users.find_one({"_id": user["_id"]})
+        for key in ("name", "email", "password_hash", "mobile", "language_pref"):
+            assert stored[key] == user[key]
+        assert not ({"math", "calculation", "expression", "history"} & stored.keys())
+    run_scenario(scenario)
