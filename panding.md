@@ -4,9 +4,11 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 
 ## Numbered pending tasks — main checklist
 
-**Total: 820 individual tasks**: 177 completed aur 643 pending, 100 phases aur 5 shared categories mein. Partial code, mocks, drafts ya plans ko completion mat samjho. Ek task tabhi check/remove karo jab uska implementation aur zaroori verification poora ho; task numbers stable rakho.
+**Total: 820 individual tasks**: 178 completed aur 642 pending, 100 phases aur 5 shared categories mein. Partial code, mocks, drafts ya plans ko completion mat samjho. Ek task tabhi check/remove karo jab uska implementation aur zaroori verification poora ho; task numbers stable rakho.
 
-**Latest completed verification:** Manual [#52937904935](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52937904935), `e87026d`, passed backend, disposable Mongo, planned failover, container and Android debug/JVM/API 35 emulator (57 cases, zero skips). Mic consent tests use injected permissions and fake service; no physical mic or provider was exercised. Newer changes are not covered.
+**Latest completed verification:** Manual [#52938752729](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52938752729), `c14ba9b`, passed backend, disposable Mongo, planned failover, container and Android debug/JVM/API 35 emulator (60 cases, zero skips); debug APK inspection found ELF headers for four expected ABIs. This is not release packaging, ABI execution or real-device support proof. Newer code is not covered.
+
+**Earlier verification:** Manual [#52937904935](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52937904935), `e87026d`, passed backend, disposable Mongo, planned failover, container and Android debug/JVM/API 35 emulator (57 cases, zero skips). Mic consent tests use injected permissions and fake service; no physical mic or provider was exercised. Newer changes are not covered.
 
 **Newer verification:** Manual [#52937267872](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52937267872), `f2c6785`, passed backend/source, disposable single-node Mongo, planned failover, container and Android debug/JVM/API 35 emulator (55 cases, zero skips). Synthetic gesture and UI/transport tests are not physical-device, OEM or real-provider evidence. Newer changes remain under verification.
 
@@ -292,7 +294,7 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 ### Phase 25 — Native scaffold
 
 - [x] **Task 176:** NDK aur CMake build verify karo. *Debug build ne NDK/CMake library build ki aur emulator JNI instrumentation pass hua; production ABI coverage pending. Run #52812995194.*
-- [ ] **Task 177:** Supported ABIs verify karo.
+- [ ] **Task 177:** Supported ABIs verify karo. *Debug APK contains four expected ABI ELF headers in run #52938752729; only x86_64 executed on emulator, release and real-device ABI matrix pending.*
 - [x] **Task 178:** JNI loading test karo. *Debug native library load aur JNI calls x86_64 Android emulator par pass hue. Run #52812995194.*
 - [ ] **Task 179:** Native code ki R8 packaging test karo.
 - [x] **Task 180:** Native behavior emulator par test karo. *Synthetic native configuration aur mismatch behavior x86_64 emulator par test hua; independent device review pending. Run #52812995194.*
@@ -336,7 +338,7 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 
 - [ ] **Task 204:** Official app URL verify karo.
 - [ ] **Task 205:** Signed release se invalid-app recovery test karo.
-- [ ] **Task 206:** Invalid-app screen accessibility test karo. *Large-font scroll, heading aur separate action semantics instrumentation add hui; hosted Android result, TalkBack aur physical device review pending.*
+- [x] **Task 206:** Invalid-app screen accessibility test karo. *API 35 Compose emulator test par 2x font, scrollable separate actions aur heading semantics verify hue. Run #52938752729; TalkBack, translation aur physical-device review alag pending.*
 - [ ] **Task 207:** Process restart ke baad recovery test karo.
 - [ ] **Task 208:** OEM aur device UX verify karo.
 
