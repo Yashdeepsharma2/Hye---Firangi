@@ -676,3 +676,79 @@ def test_live_seed_preflight_and_owner_bootstrap_rerun():
         finally:
             await outer_db.client.drop_database(name)
     run_scenario(scenario)
+
+
+def test_live_owner_otp_lockout_and_new_challenge_recovery(monkeypatch):
+    """Real replica transaction; fake queue and artificial cooldown aging, not real mail."""
+    from app.core.security import verify_access_token
+    from test_owner_login import CODE, EMAIL, PASSWORD, SECRET, FakeQueue, make_service, owner_record
+
+    codes = iter([CODE, "654321"])
+    monkeypatch.setattr("app.services.owner_login.generate_otp", lambda: next(codes))
+    async def scenario(db):
+        await create_indexes(db)
+        await db.owner_config.insert_one(owner_record(twofa=True))
+        queue = FakeQueue()
+        service = make_service(db, queue)
+        try:
+            await service.login(await service.authenticate(EMAIL, PASSWORD))
+            assert len(queue.jobs) == 1 and queue.jobs[0]["values"]["otp"] == CODE
+            owner = await service.authenticate(EMAIL, PASSWORD)
+            for _ in range(5):
+                assert await service.confirm(owner, "999999") is None
+            assert await service.confirm(owner, CODE) is None
+            old = await db.email_otps.find_one({"email": EMAIL, "purpose": "owner_2fa"})
+            assert old["attempts"] == 5 and old.get("used_at") is None
+            assert (await db.owner_config.find_one({"_id": "primary"}))["active_session_id"] is None
+            # Controlled expiry simulates elapsed cooldown; does not bypass a live provider.
+            await db.owner_config.update_one({"_id": "primary"}, [{"$set": {
+                "owner_otp_sent_at": {"$subtract": ["$$NOW", 61000]}}}])
+            await service.login(await service.authenticate(EMAIL, PASSWORD))
+            assert len(queue.jobs) == 2 and queue.jobs[-1]["values"]["otp"] == "654321"
+            current = await service.authenticate(EMAIL, PASSWORD)
+            assert await service.confirm(current, CODE) is None
+            token = await service.confirm(current, "654321")
+            assert verify_access_token(token, secret=SECRET)["role"] == "owner"
+            assert await service.confirm(await service.authenticate(EMAIL, PASSWORD), "654321") is None
+        finally:
+            await service.close()
+    run_scenario(scenario)
+
+
+def test_live_owner_http_password_rate_limit_and_elapsed_window_recovery():
+    """Real owner service and Mongo limiter; simulated age rather than a 15-minute wait."""
+    import httpx
+    from app.config import Settings
+    from app.core.rate_limiter import POLICIES, RateLimiter
+    from app.core.security import verify_access_token
+    from app.main import create_app
+    from test_owner_login import EMAIL, PASSWORD, SECRET, make_service, owner_record
+
+    async def scenario(db):
+        await create_indexes(db)
+        await db.owner_config.insert_one(owner_record())
+        app = create_app(Settings(_env_file=None))
+        limiter = RateLimiter(db, secret=SECRET)
+        app.state.rate_limiter = limiter
+        app.state.owner_login = make_service(db)
+        transport = httpx.ASGITransport(app=app, client=("127.0.0.1", 1234))
+        try:
+            async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+                for _ in range(POLICIES["owner_login"].email.limit):
+                    result = await client.post("/auth/owner/login", json={"email": EMAIL, "password": "wrong password"})
+                    assert result.status_code == 401 and "wrong password" not in result.text
+                denied = await client.post("/auth/owner/login", json={"email": EMAIL, "password": PASSWORD})
+                assert denied.status_code == 429 and int(denied.headers["retry-after"]) > 0
+                assert (await db.owner_config.find_one({"_id": "primary"}))["active_session_id"] is None
+                # Simulate the event window elapsing using database server time.
+                bucket = limiter._bucket("owner_login", "email", EMAIL)
+                changed = await db.rate_limit_windows.update_one({"_id": bucket}, [{"$set": {
+                    "events": [{"$subtract": ["$$NOW", 901000]}]}}])
+                assert changed.matched_count == 1
+                recovered = await client.post("/auth/owner/login", json={"email": EMAIL, "password": PASSWORD})
+                assert recovered.status_code == 200
+                assert recovered.headers["cache-control"] == "no-store"
+                assert verify_access_token(recovered.json()["access_token"], secret=SECRET)["role"] == "owner"
+        finally:
+            await app.state.owner_login.close()
+    run_scenario(scenario)
