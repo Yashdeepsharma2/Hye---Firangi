@@ -18,12 +18,13 @@ from motor.motor_asyncio import AsyncIOMotorClient
 from pymongo import MongoClient
 from pymongo.errors import AutoReconnect, PyMongoError
 
-from app.core.security import consume_nonce, issue_nonce, hash_verification_value, verify_access_token, create_access_token, hash_password
+from app.core.security import consume_nonce, issue_nonce, hash_verification_value, verify_access_token, create_access_token, hash_password, verify_password
 from app.core.active_session import SessionRevoked
 from app.core.owner_session import OwnerSessionGuard
 from app.models.owner import Owner
 from app.services.owner_logout import OwnerLogoutService, OwnerLogoutUnavailable
 from app.services.login import LoginService, LoginUnavailable
+from app.services.password_reset import PasswordResetService, ResetUnavailable
 from app.models.email_otp import EmailOTP
 from app.models.user import User
 from app.services.signup_verification import SignupVerificationService, VerificationUnavailable
@@ -170,6 +171,21 @@ async def login_fixture(db, email):
     return user["_id"], password, secret
 
 
+async def reset_fixture(db, email):
+    now = datetime.now(timezone.utc)
+    old_password, new_password, code, secret = "old-test-password", "new-test-password", "123456", "s" * 40
+    user = User(_id=ObjectId(), name="Synthetic", age=25, mobile="+919876543210", email=email,
+                password_hash=hash_password(old_password), email_verified=True, reset_otp_generation=1,
+                session_version=3, active_session_id=str(uuid.uuid4()),
+                session_expires_at=now + timedelta(minutes=30), session_last_activity_at=now).to_mongo()
+    otp = EmailOTP(_id=ObjectId(), email=email, purpose="password_reset", user_id=str(user["_id"]),
+                   reset_generation=1, otp_hash=hash_verification_value(code, secret=secret, purpose="password_reset", subject=email),
+                   created_at=now, expires_at=now + timedelta(minutes=10)).to_mongo()
+    await db.users.with_options(write_concern=WriteConcern("majority")).insert_one(user)
+    await db.email_otps.with_options(write_concern=WriteConcern("majority")).insert_one(otp)
+    return user, otp, old_password, new_password, code, secret
+
+
 async def owner_fixture(db):
     now = datetime.now(timezone.utc)
     email, secret, session_id = "owner@example.com", "s" * 40, str(uuid.uuid4())
@@ -234,6 +250,16 @@ async def experiment():
                 return None  # Unknown is never interpreted as non-commit.
         login_job = asyncio.create_task(login_during_failover())
         await asyncio.wait_for(login_arrived.wait(), 10)
+        reset_user, reset_otp, old_password, new_password, reset_code, reset_secret = await reset_fixture(db, "reset@example.com")
+        reset_arrived, reset_release = asyncio.Event(), asyncio.Event()
+        reset_service = PasswordResetService(GateDB(db, reset_arrived, reset_release), None, secret=SecretStr(reset_secret))
+        async def reset_during_failover():
+            try:
+                return await reset_service.confirm(email="reset@example.com", otp=reset_code, new_password=new_password)
+            except ResetUnavailable:
+                return None  # Unknown transaction outcome, not a failed reset.
+        reset_job = asyncio.create_task(reset_during_failover())
+        await asyncio.wait_for(reset_arrived.wait(), 10)
         barrier = asyncio.Event()
         async def contender():
             await barrier.wait()
@@ -265,6 +291,7 @@ async def experiment():
         assert new != old
         release.set()
         login_release.set()
+        reset_release.set()
         token = await asyncio.wait_for(verification_job, 20)
         try:
             login_token = await asyncio.wait_for(login_job, 15)
@@ -287,6 +314,37 @@ async def experiment():
             assert (await db.users.find_one({"_id": next_id}))["active_session_id"] == verify_access_token(next_token, secret=next_secret)["session_id"]
         finally:
             await after_login.close()
+        try:
+            reset_result = await asyncio.wait_for(reset_job, 20)
+        finally:
+            await reset_service.close()
+        # Observe the reset and OTP in one snapshot: an error is not proof of
+        # non-commit, and the old token/password must match whichever state won.
+        async with await client.start_session() as session:
+            async with session.start_transaction():
+                reset_saved = await db.users.find_one({"_id": reset_user["_id"]}, session=session)
+                reset_code_saved = await db.email_otps.find_one({"_id": reset_otp["_id"]}, session=session)
+        if reset_saved["session_version"] == 4:
+            assert reset_saved["active_session_id"] is None and reset_code_saved["used_at"] is not None
+            assert verify_password(new_password, reset_saved["password_hash"])
+            assert not verify_password(old_password, reset_saved["password_hash"])
+        else:
+            assert reset_saved["session_version"] == 3 and reset_result is not True
+            assert reset_saved["active_session_id"] == reset_user["active_session_id"]
+            assert reset_code_saved["used_at"] is None and verify_password(old_password, reset_saved["password_hash"])
+        if reset_result is True:
+            assert reset_saved["session_version"] == 4
+        # New account after election, rather than a blind replay of uncertain work.
+        new_user, new_otp, _, new_pw, new_code, new_secret = await reset_fixture(db, "after-reset@example.com")
+        after_reset = PasswordResetService(db, None, secret=SecretStr(new_secret))
+        try:
+            assert await after_reset.confirm(email="after-reset@example.com", otp=new_code, new_password=new_pw) is True
+            assert await after_reset.confirm(email="after-reset@example.com", otp=new_code, new_password=new_pw) is False
+            final = await db.users.find_one({"_id": new_user["_id"]})
+            assert final["active_session_id"] is None and final["session_version"] == 4
+            assert (await db.email_otps.find_one({"_id": new_otp["_id"]}))["used_at"] is not None
+        finally:
+            await after_reset.close()
         # Read both documents from one snapshot; never infer non-commit from a
         # transport error. If a token returned, the matching committed state must exist.
         async with await client.start_session() as session:
@@ -354,7 +412,7 @@ async def experiment():
             assert saved["active_session_id"] is None and saved["session_version"] == principal.session_version + 1
         finally:
             await client.drop_database(race_db.name)
-        print("Nonce, limiter, signup, login and owner-logout checks passed a planned primary stepdown")
+        print("Nonce, limiter, signup, login, reset and owner-logout checks passed a planned primary stepdown")
     finally:
         try:
             await client.drop_database(db.name)
