@@ -59,7 +59,8 @@ class NotificationListenerLifecycleTest {
         manager.deleteNotificationChannel(channel)
         if (wasEnabled) shell("cmd notification allow_listener $component")
         else shell("cmd notification disallow_listener $component")
-        if (!hadNotificationPermission) shell("pm revoke ${context.packageName} android.permission.POST_NOTIFICATIONS")
+        // Do not revoke a runtime permission inside instrumentation: Android may kill
+        // this process. The CI emulator and its app installation are disposable.
     }
 
     @Test fun grantReceivesSyntheticNotificationAndRevocationCancelsTask() {
