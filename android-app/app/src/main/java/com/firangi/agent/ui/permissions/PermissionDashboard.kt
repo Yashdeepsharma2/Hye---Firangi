@@ -137,12 +137,12 @@ fun PermissionDashboard(secureStore: SecureStore, onBack: () -> Unit) {
         Text("Permissions optional hain. Sirf zaroorat par allow karein; app bina permission ke bhi chal sakti hai.")
         if (warning.isNotEmpty()) { Text(warning, color = MaterialTheme.colorScheme.error); TextButton(onClick = { warning = "" }) { Text("Dismiss warning") } }
         if (error.isNotEmpty()) { Text(error, color = MaterialTheme.colorScheme.error); TextButton(onClick = { error = "" }) { Text("Dismiss") } }
-        PermissionCard("Microphone", status.mic, "Microphone optional hai. Aapki confirmation par local mic test ya system recognition preview chal sakta hai; wake listening abhi available nahi hai.") { explanation = "mic" }
+        PermissionCard("Microphone", status.mic, "Microphone optional hai. Aapki confirmation par local mic test ya system recognition preview chal sakta hai; wake listening abhi available nahi hai.", actionTag = "mic_setup") { explanation = "mic" }
         WakeSettingsSection(secureStore, status.mic, status.notifications)
-        PermissionCard("Notifications", status.notifications, "Updates aur screen-session controls ke liye notifications chahiye. Individual channels bhi check karein.") { explanation = "notifications" }
+        PermissionCard("Notifications", status.notifications, "Updates aur screen-session controls ke liye notifications chahiye. Individual channels bhi check karein.", actionTag = "notifications_setup") { explanation = "notifications" }
         Text("Screen-session channel: ${if (status.projectionChannel) "available or not created" else "blocked"}")
         Text("Microphone-test channel: ${if (status.microphoneChannel) "available or not created" else "blocked"}")
-        PermissionCard("Display over other apps", status.overlay, "Edge handle doosri apps ke upar dikhega; tap sirf visual wake preview hai. Voice start nahi hoti. Preview 2 minute mein band hota hai.", statusTag = "overlay_permission_status") { explanation = "overlay" }
+        PermissionCard("Display over other apps", status.overlay, "Edge handle doosri apps ke upar dikhega; tap sirf visual wake preview hai. Voice start nahi hoti. Preview 2 minute mein band hota hai.", statusTag = "overlay_permission_status", actionTag = "overlay_setup") { explanation = "overlay" }
         Text("Overlay: $overlay")
         if (!OverlaySafety.mayShow()) Text("Edge preview screen session ke dauran band rahega; notification ya neeche se stop karein.")
         Button(enabled = status.overlay && OverlaySafety.mayShow(), onClick = {
@@ -163,8 +163,8 @@ fun PermissionDashboard(secureStore: SecureStore, onBack: () -> Unit) {
             })
             Text("Optional double volume-down stop: only while Firangi is focused; volume also changes.")
         }
-        PermissionCard("Accessibility setup", status.accessibility, "Setup-only service: abhi screen content nahi padhti aur actions nahi karti.") { explanation = "accessibility" }
-        PermissionCard("Notification access", status.listener, "System access se app notifications dekh sakti hai; neeche diya gaya task sirf aapke chune app ki nayi notification check karta hai.") { explanation = "listener" }
+        PermissionCard("Accessibility setup", status.accessibility, "Setup-only service: abhi screen content nahi padhti aur actions nahi karti.", actionTag = "accessibility_setup") { explanation = "accessibility" }
+        PermissionCard("Notification access", status.listener, "System access se app notifications dekh sakti hai; neeche diya gaya task sirf aapke chune app ki nayi notification check karta hai.", actionTag = "listener_setup") { explanation = "listener" }
         OutlinedTextField(value = selectedPackage, onValueChange = { if (it.length <= 200) selectedPackage = it },
             label = { Text("Trusted app package (e.g. com.example.app)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
         Text("Optional OTP task: sirf is screen ke saamne rehne par, ek nayi matching notification, maximum 60 seconds. Code sirf yahan dikhega; auto-submit ya upload nahi hota. Package pehle khud verify karein.")
@@ -177,10 +177,10 @@ fun PermissionDashboard(secureStore: SecureStore, onBack: () -> Unit) {
         OutlinedButton(onClick = { OtpWindow.cancel() }) { Text("Stop / clear OTP") }
         Text("Screen consent session", style = MaterialTheme.typography.titleMedium)
         Text("Android consent har session ke liye zaroori hai. Abhi screen frames collect, save ya send nahi hote. Status: $projection")
-        Button(onClick = { explanation = "projection" }) { Text("Request screen consent") }
+        Button(onClick = { explanation = "projection" }, modifier = Modifier.testTag("projection_setup")) { Text("Request screen consent") }
         OutlinedButton(onClick = { context.stopService(Intent(context, ProjectionService::class.java)) }) { Text("Stop screen session") }
         Text("Battery optimization: ${if (status.batteryExempt) "unrestricted" else "optimized"}. Exemption optional hai; OEM background restrictions alag ho sakte hain.")
-        OutlinedButton(onClick = { explanation = "battery" }) { Text("Battery settings") }
+        OutlinedButton(onClick = { explanation = "battery" }, modifier = Modifier.testTag("battery_setup")) { Text("Battery settings") }
         Text("Future optional permissions", style = MaterialTheme.typography.titleMedium)
         Text("Contacts, calls, camera, photos/files, calendar aur SMS features abhi implement nahi hain; inke permissions abhi request nahi hote. Jahan mumkin ho system picker/dialer use hoga.")
         OutlinedButton(onClick = { appSettings() }) { Text("App settings") }
@@ -230,13 +230,13 @@ fun PermissionDashboard(secureStore: SecureStore, onBack: () -> Unit) {
 }
 
 @Composable
-private fun PermissionCard(title: String, granted: Boolean, description: String, statusTag: String = "", onClick: () -> Unit) {
+private fun PermissionCard(title: String, granted: Boolean, description: String, statusTag: String = "", actionTag: String = "", onClick: () -> Unit) {
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium)
             Text(if (granted) "Allowed" else "Not allowed", modifier = Modifier.testTag(statusTag))
             Text(description)
-            OutlinedButton(onClick = onClick) { Text(if (granted) "Manage" else "Set up") }
+            OutlinedButton(onClick = onClick, modifier = Modifier.testTag(actionTag)) { Text(if (granted) "Manage" else "Set up") }
         }
     }
 }
