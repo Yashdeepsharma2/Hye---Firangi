@@ -18,7 +18,11 @@ from motor.motor_asyncio import AsyncIOMotorClient
 from pymongo import MongoClient
 from pymongo.errors import AutoReconnect, PyMongoError
 
-from app.core.security import consume_nonce, issue_nonce, hash_verification_value, verify_access_token
+from app.core.security import consume_nonce, issue_nonce, hash_verification_value, verify_access_token, create_access_token
+from app.core.active_session import SessionRevoked
+from app.core.owner_session import OwnerSessionGuard
+from app.models.owner import Owner
+from app.services.owner_logout import OwnerLogoutService, OwnerLogoutUnavailable
 from app.models.email_otp import EmailOTP
 from app.models.user import User
 from app.services.signup_verification import SignupVerificationService, VerificationUnavailable
@@ -129,6 +133,29 @@ async def signup_fixture(db, email="synthetic@example.com"):
     return email, code, secret, user_id, otp["_id"]
 
 
+async def owner_fixture(db):
+    now = datetime.now(timezone.utc)
+    email, secret, session_id = "owner@example.com", "s" * 40, str(uuid.uuid4())
+    owner = Owner(email=email, password_hash="$argon2id$v=19$exampleplaceholder", alert_email=email,
+                  is_owner=True, unlimited_quota=True, session_version=2, active_session_id=session_id,
+                  session_expires_at=now + timedelta(minutes=12), session_last_activity_at=now)
+    await db.owner_config.with_options(write_concern=WriteConcern("majority")).insert_one(owner.to_mongo())
+    token = create_access_token(email=email, role="owner", session_id=session_id,
+                                session_version=2, secret=secret, ttl_seconds=600)
+    principal = await OwnerSessionGuard(db, secret=SecretStr(secret)).validate(token)
+    return principal, token, secret
+
+
+async def owner_attempt(db, principal):
+    try:
+        await OwnerLogoutService(db).logout(principal)
+        return "acknowledged"
+    except SessionRevoked:
+        return "revoked"
+    except OwnerLogoutUnavailable:
+        return "unknown"
+
+
 async def experiment():
     client = AsyncIOMotorClient(REPLICA, tz_aware=True, serverSelectionTimeoutMS=12000,
                                 connectTimeoutMS=3000, socketTimeoutMS=15000, retryWrites=True)
@@ -147,6 +174,7 @@ async def experiment():
         assert (await limiter.check("login", ip=ip, email=email)).allowed
         assert (await limiter.check("login", ip=ip, email=email)).allowed
         assert not (await limiter.check("login", ip=ip, email=email)).allowed
+        owner_principal, owner_token, owner_secret = await owner_fixture(db)
         email_signup, code, secret, user_id, otp_id = await signup_fixture(db)
         arrived, release = asyncio.Event(), asyncio.Event()
         verification = SignupVerificationService(GateDB(db, arrived, release), None, secret=SecretStr(secret))
@@ -175,11 +203,16 @@ async def experiment():
                 return None
         jobs = [asyncio.create_task(contender()) for _ in range(30)]
         limit_jobs = [asyncio.create_task(limiter_contender()) for _ in range(12)]
+        async def owner_contender():
+            await barrier.wait()
+            return await owner_attempt(db, owner_principal)
+        owner_jobs = [asyncio.create_task(owner_contender()) for _ in range(10)]
         transition = asyncio.create_task(asyncio.to_thread(step_down, old))
         barrier.set()
         await asyncio.wait_for(transition, 40)
         results = await asyncio.wait_for(asyncio.gather(*jobs), 40)
         limit_results = await asyncio.wait_for(asyncio.gather(*limit_jobs), 40)
+        owner_results = await asyncio.wait_for(asyncio.gather(*owner_jobs), 40)
         new = await wait_for_new_primary(client, old)
         assert new != old
         release.set()
@@ -221,11 +254,37 @@ async def experiment():
         later = await consume_nonce(db, raced)
         assert sum(result is True for result in results) + int(later) <= 1
         assert await consume_nonce(db, raced) is False
+        stored_owner = await db.owner_config.find_one({"_id": "primary"})
+        assert stored_owner["is_owner"] is True
+        assert owner_results.count("acknowledged") <= 1
+        if stored_owner["active_session_id"] is None:
+            assert stored_owner["session_version"] == owner_principal.session_version + 1
+            try:
+                await OwnerSessionGuard(db, secret=SecretStr(owner_secret)).validate(owner_token)
+                raise AssertionError("Revoked owner token was accepted")
+            except SessionRevoked:
+                pass
+        else:
+            assert stored_owner["active_session_id"] == owner_principal.session_id
+            assert stored_owner["session_version"] == owner_principal.session_version
+            assert "acknowledged" not in owner_results
+        # An unavailable result is not blindly retried, regardless of later state.
         assert not any(result is True for result in limit_results)
         blocked = await limiter.check("login", ip=ip, email=email)
         assert not blocked.allowed and blocked.retry_after > 0
         assert (await limiter.check("login", ip=ip, email="other@example.com")).allowed
-        print("Nonce, limiter and gated signup verification passed a planned primary stepdown")
+        # Independent healthy-primary race: exactly one CAS may report success.
+        race_db = client["firangi_owner_race_" + uuid.uuid4().hex]
+        try:
+            principal, _, _ = await owner_fixture(race_db)
+            outcomes = await asyncio.gather(*(owner_attempt(race_db, principal) for _ in range(10)))
+            assert outcomes.count("acknowledged") == 1
+            assert outcomes.count("revoked") == 9
+            saved = await race_db.owner_config.find_one({"_id": "primary"})
+            assert saved["active_session_id"] is None and saved["session_version"] == principal.session_version + 1
+        finally:
+            await client.drop_database(race_db.name)
+        print("Nonce, limiter, signup and owner-logout checks passed a planned primary stepdown")
     finally:
         try:
             await client.drop_database(db.name)

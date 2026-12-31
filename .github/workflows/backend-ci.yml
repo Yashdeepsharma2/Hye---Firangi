@@ -118,7 +118,7 @@ jobs:
             docker run -d --rm --network host --name "firangi-failover-$port" \
               mongo:7.0.16 --replSet firangiFailover --bind_ip 127.0.0.1 --port "$port"
           done
-      - name: Run nonce, limiter and signup checks during primary failover
+      - name: Run nonce, limiter, signup and owner logout during failover
         env:
           PYTHONPATH: backend-api
           FIRANGI_DISPOSABLE_FAILOVER_CI: '1'
