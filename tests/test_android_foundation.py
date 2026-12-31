@@ -351,7 +351,7 @@ class AndroidFoundationTests(unittest.TestCase):
         self.assertIn("override fun onAccessibilityEvent(event: AccessibilityEvent?) = Unit", service)
         config = ET.parse(APP / "src/main/res/xml/accessibility_service_config.xml").getroot()
         self.assertEqual(config.get(ANDROID + "canRetrieveWindowContent"), "false")
-        self.assertNotEqual(config.get(ANDROID + "canPerformGestures"), "true")
+        self.assertEqual(config.get(ANDROID + "canPerformGestures"), "false")
         preview = src / "automation"
         combined = "\n".join(path.read_text() for path in preview.glob("*.kt"))
         for forbidden in ("android.accessibilityservice", "android.view.accessibility", "dispatchGesture(", "performAction(", "rootInActiveWindow", "getInstalledPackages(", "getLaunchIntentForPackage("):

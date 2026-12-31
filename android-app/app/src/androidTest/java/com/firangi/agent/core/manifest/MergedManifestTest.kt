@@ -49,7 +49,8 @@ class MergedManifestTest {
         try {
             while (config.next() != XmlPullParser.START_TAG && config.eventType != XmlPullParser.END_DOCUMENT) { }
             assertEquals("accessibility-service", config.name)
-            assertFalse(config.getAttributeBooleanValue("http://schemas.android.com/apk/res/android", "canRetrieveWindowContent", false))
+            assertFalse(config.getAttributeBooleanValue("http://schemas.android.com/apk/res/android", "canRetrieveWindowContent", true))
+            assertFalse(config.getAttributeBooleanValue("http://schemas.android.com/apk/res/android", "canPerformGestures", true))
         } finally { config.close() }
     }
 }

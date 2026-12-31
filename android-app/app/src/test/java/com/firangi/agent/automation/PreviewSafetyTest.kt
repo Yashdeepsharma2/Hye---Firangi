@@ -23,6 +23,16 @@ class PreviewSafetyTest {
         assertFalse(PreviewExecutor.execute(ActionReview(ActionKind.TAP, "synthetic", 0)))
     }
 
+    @Test fun previewExecutorDeniesEveryActionKindRegardlessOfCallerSuppliedReview() {
+        for (kind in ActionKind.entries) {
+            for (description in listOf("", "synthetic", "untrusted".repeat(512))) {
+                for (delay in listOf(Int.MIN_VALUE, 0, 1, Int.MAX_VALUE)) {
+                    assertFalse(PreviewExecutor.execute(ActionReview(kind, description, delay)))
+                }
+            }
+        }
+    }
+
     @Test fun sensitiveLabelsAreSuppressedButNotAGeneralPrivacyGuarantee() {
         val sensitive = button.copy(role = PreviewRole.EDITABLE, label = "fixture secret")
         val child = PreviewNode(3, 2, PreviewRect(10, 10, 20, 20), PreviewRole.TEXT, true, true, false, false, "child secret")
