@@ -1,6 +1,7 @@
 package com.firangi.agent.voice
 
 import android.Manifest
+import com.firangi.agent.ui.permissions.FeatureChannels
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -178,7 +179,7 @@ class MicSelfTestService : Service() {
         const val ACTION_START = "com.firangi.agent.mic.TEST_START"
         private const val ACTION_STOP = "com.firangi.agent.mic.TEST_STOP"
         const val EXTRA_STOP_EPOCH = "stop_epoch"
-        private const val CHANNEL = "mic_self_test"
+        private const val CHANNEL = FeatureChannels.MICROPHONE
         private const val NOTIFICATION_ID = 152
     }
 }

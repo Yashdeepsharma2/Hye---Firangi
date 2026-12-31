@@ -1,6 +1,7 @@
 package com.firangi.agent.core.capture
 
 import android.app.Activity
+import com.firangi.agent.ui.permissions.FeatureChannels
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -178,7 +179,7 @@ class ProjectionService : Service() {
         private const val ACTION_STOP = "com.firangi.agent.projection.STOP"
         const val EXTRA_RESULT = "projection_result"
         const val EXTRA_CODE = "projection_code"
-        private const val CHANNEL = "projection_session"
+        private const val CHANNEL = FeatureChannels.PROJECTION
         private const val NOTIFICATION_ID = 151
     }
 }

@@ -125,8 +125,7 @@ fun PermissionDashboard(secureStore: SecureStore, onBack: () -> Unit) {
     }
     fun appSettings() = open(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}")))
     fun notificationChannelAvailable(): Boolean {
-        val channel = context.getSystemService(NotificationManager::class.java).getNotificationChannel("projection_session")
-        return channel == null || channel.importance != NotificationManager.IMPORTANCE_NONE
+        return FeatureChannels.available(context.getSystemService(NotificationManager::class.java), FeatureChannels.PROJECTION)
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("Permission dashboard", style = MaterialTheme.typography.headlineMedium)
@@ -136,6 +135,9 @@ fun PermissionDashboard(secureStore: SecureStore, onBack: () -> Unit) {
         PermissionCard("Microphone", status.mic, "Microphone optional hai. Aapki confirmation par local mic test ya system recognition preview chal sakta hai; wake listening abhi available nahi hai.") { explanation = "mic" }
         WakeSettingsSection(secureStore, status.mic, status.notifications)
         PermissionCard("Notifications", status.notifications, "Updates aur screen-session controls ke liye notifications chahiye. Individual channels bhi check karein.") { explanation = "notifications" }
+        val notificationManager = context.getSystemService(NotificationManager::class.java)
+        Text("Screen-session channel: ${if (FeatureChannels.available(notificationManager, FeatureChannels.PROJECTION)) "available or not created" else "blocked"}")
+        Text("Microphone-test channel: ${if (FeatureChannels.available(notificationManager, FeatureChannels.MICROPHONE)) "available or not created" else "blocked"}")
         PermissionCard("Display over other apps", status.overlay, "Edge handle doosri apps ke upar dikhega; tap sirf visual wake preview hai. Voice start nahi hoti. Preview 2 minute mein band hota hai.", statusTag = "overlay_permission_status") { explanation = "overlay" }
         Text("Overlay: $overlay")
         if (!OverlaySafety.mayShow()) Text("Edge preview screen session ke dauran band rahega; notification ya neeche se stop karein.")
