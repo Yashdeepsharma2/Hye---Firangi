@@ -53,7 +53,7 @@ class AndroidFoundationTests(unittest.TestCase):
         for fragment in ("compileSdk = 35", "minSdk = 26", "targetSdk = 35", 'create("dev")',
                          'create("prod")', "isMinifyEnabled = true", "isShrinkResources = true",
                          "validateReleaseNetworkConfig", "pre.+ReleaseBuild", "pinPrimary.get() != pinBackup.get()",
-                         'assets.srcDir(generateIntegrityAsset)'):
+                         'assets.srcDir(generateIntegrityAsset)', 'name.contains("Lint")'):
             self.assertIn(fragment, build)
         jar = ROOT / "android-app/gradle/wrapper/gradle-wrapper.jar"
         self.assertEqual(hashlib.sha256(jar.read_bytes()).hexdigest(),

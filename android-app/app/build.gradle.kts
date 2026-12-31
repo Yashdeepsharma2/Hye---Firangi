@@ -88,8 +88,8 @@ android {
             // Signing is deliberately not configured in source. Release APK is unsigned until supplied externally.
         }
     }
-    // Associate the generated directory with its producing task so every
-    // consumer, including release lint models, receives an implicit dependency.
+    // The producing task is the asset source. Lint model tasks also get an
+    // explicit dependency below because AGP does not propagate this to them.
     sourceSets.getByName("main").assets.srcDir(generateIntegrityAsset)
     buildFeatures { compose = true; buildConfig = true }
     compileOptions {
@@ -157,7 +157,7 @@ val validateReleaseIntegrity = tasks.register("validateReleaseIntegrity") {
 }
 tasks.configureEach {
     if (name.matches(Regex("pre.+ReleaseBuild"))) dependsOn(validateReleaseNetworkConfig, validateReleaseIntegrity)
-    if (name.matches(Regex("merge.+Assets"))) dependsOn(generateIntegrityAsset)
+    if (name.matches(Regex("merge.+Assets")) || name.contains("Lint")) dependsOn(generateIntegrityAsset)
 }
 
 kapt { correctErrorTypes = true }
