@@ -99,6 +99,12 @@ class SessionClientNetworkTest {
         assertEquals(BuildConfig.VERSION_CODE.toLong(), store.invalidAppVersion())
         client.restore()
         assertEquals(SessionState.Locked, client.state)
+        // A new client instance consults the persisted lock before any network call.
+        val reopened = SessionClient(store, server.url("/").toString(), OkHttpClient())
+        assertEquals(0, reopened.publicCall("/auth/login", JSONObject(), tokenRole = "user").status)
+        assertEquals(SessionState.Locked, reopened.state)
+        reopened.restore()
+        assertEquals(SessionState.Locked, reopened.state)
         assertEquals(2, server.requestCount)
     }
 
