@@ -49,6 +49,20 @@ class SessionTransferService:
                 "email_verified": True, "is_banned": False, "session_version": user.session_version,
                 "active_session_id": user.active_session_id}
 
+    @staticmethod
+    def _identity_types() -> list[dict[str, Any]]:
+        # Scalar equality in MongoDB also matches array elements. The password-
+        # authenticated snapshot can become stale before the transaction starts.
+        return [
+            {"$eq": [{"$type": "$email"}, "string"]},
+            {"$eq": [{"$type": "$password_hash"}, "string"]},
+            {"$eq": [{"$type": "$email_verified"}, "bool"]},
+            {"$eq": [{"$type": "$is_banned"}, "bool"]},
+            {"$in": [{"$type": "$session_version"}, ["int", "long"]]},
+            {"$eq": [{"$type": "$active_session_id"}, "string"]},
+            {"$eq": [{"$type": "$session_expires_at"}, "date"]},
+        ]
+
     async def _run_transaction(self, callback: Any) -> Any:
         async def execute() -> Any:
             async with await self._db.client.start_session() as session:
@@ -73,6 +87,7 @@ class SessionTransferService:
         async def transition(session: Any) -> tuple[str, datetime, str] | None:
             current = await self._db["users"].find_one_and_update({
                 **identity, "$expr": {"$and": [
+                    *self._identity_types(),
                     {"$gt": ["$session_expires_at", "$$NOW"]},
                     *idle_live(USER_IDLE_MS),
                     {"$in": [{"$type": "$transfer_otp_sent_at"}, ["missing", "null", "date"]]},
@@ -144,7 +159,8 @@ class SessionTransferService:
         async def transition(session: Any) -> bool:
             now = datetime.now(timezone.utc)
             current = await self._db["users"].find_one({
-                **identity, "$expr": {"$and": [{"$gt": ["$session_expires_at", "$$NOW"]}, *idle_live(USER_IDLE_MS)]},
+                **identity, "$expr": {"$and": [*self._identity_types(),
+                    {"$gt": ["$session_expires_at", "$$NOW"]}, *idle_live(USER_IDLE_MS)]},
             }, session=session)
             if current is None:
                 return False

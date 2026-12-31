@@ -1304,3 +1304,38 @@ def test_live_reset_cooldown_rejects_malformed_bson_eligibility(field, value):
         finally:
             await service.close()
     run_scenario(scenario)
+
+
+@pytest.mark.parametrize("field", ["email", "password_hash", "email_verified", "is_banned",
+                                   "session_version", "active_session_id", "session_expires_at"])
+def test_live_stale_transfer_snapshot_rejects_array_identity_fields(field):
+    """Mongo scalar equality can match arrays; neither start nor confirmation may do so."""
+    from app.models.user import User
+    from test_login import user_record
+    from test_session_transfer import service
+    from test_signup_verification import FakeQueue
+
+    async def scenario(db):
+        await create_indexes(db)
+        user = user_record(active_session_id=str(uuid.uuid4()), session_version=3,
+                           session_expires_at=datetime.now(timezone.utc) + timedelta(minutes=20),
+                           session_started_at=datetime.now(timezone.utc), session_phone_label="My phone")
+        await db.users.insert_one(user)
+        snapshot = User.model_validate(user)
+        queue = FakeQueue()
+        worker = service(db, queue)
+        await db.users.update_one({"_id": user["_id"]}, {"$set": {field: [user[field]]}})
+        await worker.start(snapshot)
+        assert not queue.jobs and await db.email_otps.count_documents({}) == 0
+        await db.users.update_one({"_id": user["_id"]}, {"$set": {field: user[field]}})
+        await worker.start(snapshot)
+        assert len(queue.jobs) == 1
+        code = queue.jobs[0]["values"]["otp"]
+        await db.users.update_one({"_id": user["_id"]}, {"$set": {field: [user[field]]}})
+        assert await worker.confirm(snapshot, otp=code, phone_label="Other phone") is None
+        otp = await db.email_otps.find_one({"purpose": "session_transfer"})
+        assert otp["attempts"] == 0 and otp.get("used_at") is None and len(queue.jobs) == 1
+        await db.users.update_one({"_id": user["_id"]}, {"$set": {field: user[field]}})
+        assert await worker.confirm(snapshot, otp=code, phone_label="Other phone") is not None
+        assert len(queue.jobs) == 2
+    run_scenario(scenario)
