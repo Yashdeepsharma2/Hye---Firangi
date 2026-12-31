@@ -64,7 +64,8 @@ if __name__ == "__main__":
     try:
         inspect(Path(sys.argv[1]), sys.argv[2], sys.argv[3], Path(sys.argv[4]))
     except ValueError as exc:
-        raise SystemExit("Synthetic APK inspection failed: " + str(exc)[:200]) from None
+        print("::error title=Synthetic APK inspection::" + str(exc)[:200].replace("%", "%25"))
+        raise SystemExit(1) from None
     except (OSError, zipfile.BadZipFile):
         raise SystemExit("Synthetic APK inspection failed") from None
     print("::notice title=Synthetic APK::DEX/asset consistency, R8 obfuscation, JNI names and four ELF headers checked; no authenticity claim")

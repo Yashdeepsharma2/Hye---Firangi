@@ -49,7 +49,8 @@ if __name__ == "__main__":
     try:
         inspect(Path(sys.argv[1]))
     except ValueError as exc:
-        raise SystemExit("Synthetic manifest inspection failed: " + str(exc)[:200]) from None
+        print("::error title=Synthetic manifest inspection::" + str(exc)[:200].replace("%", "%25"))
+        raise SystemExit(1) from None
     except (OSError, ET.ParseError):
         raise SystemExit("Synthetic manifest inspection failed") from None
     print("::notice title=Synthetic merged manifest::Selected package, backup, cleartext, permission and component boundaries checked; not a full review")
