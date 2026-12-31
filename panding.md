@@ -4,11 +4,11 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 
 ## Numbered pending tasks — main checklist
 
-**Total: 820 individual tasks**: 198 completed aur 622 pending, 100 phases aur 5 shared categories mein. Partial code, mocks, drafts ya plans ko completion mat samjho. Ek task tabhi check/remove karo jab uska implementation aur zaroori verification poora ho; task numbers stable rakho.
+**Total: 820 individual tasks**: 200 completed aur 620 pending, 100 phases aur 5 shared categories mein. Partial code, mocks, drafts ya plans ko completion mat samjho. Ek task tabhi check/remove karo jab uska implementation aur zaroori verification poora ho; task numbers stable rakho.
 
 **Current catalog progress:** Default-off authenticated read-only backend catalog was tested against disposable Mongo on [push #52985868909](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52985868909). Android read-only UI, loading/error and initial accessibility semantics passed synthetic TLS emulator checks in [manual #52986285288](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52986285288): 77 cases, zero failures or skips. Tests do not connect the app to a live deployed server. Seed plans remain inactive; actual prices, deployment, checkout and quota enforcement remain pending.
 
-**Current Android verification:** Manual [#52963982417](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52963982417), `a82a8f1`, passed backend/source, disposable Mongo, one planned election, container and API 35 emulator: **70 cases, zero skips**, including 12 required `SessionClientNetworkTest` cases. Synthetic TLS and injected commit failure are not production backend, actual Keystore failure, real process-death or physical-device evidence.
+**Current Android verification:** Manual [#52991599890](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52991599890), `8b6910f`, passed backend/source, disposable Mongo, one planned election, container and API 35 emulator: **86 cases, zero failures or skips**, including 8 profile UI tests and Android ICU digit grouping. Synthetic TLS and injected failures are not production backend, real process-death, actual TalkBack or physical-device evidence.
 
 **Current gateway verification:** Local real-SDK/synthetic-loopback timeout/error/response tests pass; full backend **941 passed / 97 skipped**, source **45 passed**, pip check passed. Gateway remains disconnected and no real provider or user data was contacted. Hosted push [#52963756031](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52963756031) passed backend and disposable Mongo; Android/container/failover were not run on that push. Actual provider behavior and charge reconciliation remain pending.
 
@@ -376,8 +376,8 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [ ] **Task 214:** Profile editing migration aur design review karao.
 - [ ] **Task 215:** Profile edit concurrency aur failover replica par test karo.
 - [ ] **Task 216:** Live authentication aur database integration verify karo. *Issued synthetic user/owner tokens, authenticated HTTP and two-account profile isolation were tested against disposable Mongo in push #52992628530; deployed TLS/signup-login/mail integration remains pending.*
-- [ ] **Task 217:** Android profile lifecycle aur privacy test karo. *Synthetic TLS/Compose tests for clear, pause, late response and reopen added; hosted verification pending. No secure erasure or physical-device claim.*
-- [ ] **Task 218:** Android role isolation aur accessibility test karo. *Owner/user navigation, server-guard and enlarged-font semantics tests added; hosted verification, TalkBack and physical-device review pending.*
+- [x] **Task 217:** Android profile lifecycle aur privacy test karo. *API 35 emulator synthetic TLS/Compose tests verified explicit loading, clear, pause/disposal, navigation and suppression of late responses, run #52991599890. Secure erasure, process death, screenshots and physical-device privacy remain unproven.*
+- [x] **Task 218:** Android role isolation aur accessibility test karo. *Owner/user home navigation, 2x-font headings/controls/live-region semantics passed synthetic emulator #52991599890; owner-token rejection and user isolation passed disposable Mongo HTTP #52992628530. Human TalkBack, translations and physical-device review remain pending.*
 - [ ] **Task 219:** Full navigation aur back-stack complete/test karo.
 - [ ] **Task 220:** App localization complete/test karo.
 - [ ] **Task 221:** TLS/auth/mail end-to-end test karo.
