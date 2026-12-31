@@ -61,7 +61,7 @@ class ApiNetworkProxyTest {
             }
             val connect = server.takeRequest(5, TimeUnit.SECONDS)!!
             assertEquals("CONNECT", connect.method)
-            assertEquals("$host:443", connect.path)
+            assertEquals("CONNECT $host:443 HTTP/1.1", connect.requestLine)
             assertEquals(null, connect.getHeader("Authorization"))
             val protected = server.takeRequest(5, TimeUnit.SECONDS)!!
             assertEquals("/auth/session", protected.path)
