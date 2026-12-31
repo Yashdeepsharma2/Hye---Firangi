@@ -157,7 +157,7 @@ val validateReleaseIntegrity = tasks.register("validateReleaseIntegrity") {
 }
 tasks.configureEach {
     if (name.matches(Regex("pre.+ReleaseBuild"))) dependsOn(validateReleaseNetworkConfig, validateReleaseIntegrity)
-    if (name.matches(Regex("merge.+Assets")) || name.contains("Lint")) dependsOn(generateIntegrityAsset)
+    if (name.matches(Regex("merge.+Assets")) || name.contains("lint", ignoreCase = true)) dependsOn(generateIntegrityAsset)
 }
 
 kapt { correctErrorTypes = true }
