@@ -4,9 +4,9 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 
 ## Numbered pending tasks — main checklist
 
-**Total: 820 individual tasks**: 195 completed aur 625 pending, 100 phases aur 5 shared categories mein. Partial code, mocks, drafts ya plans ko completion mat samjho. Ek task tabhi check/remove karo jab uska implementation aur zaroori verification poora ho; task numbers stable rakho.
+**Total: 820 individual tasks**: 197 completed aur 623 pending, 100 phases aur 5 shared categories mein. Partial code, mocks, drafts ya plans ko completion mat samjho. Ek task tabhi check/remove karo jab uska implementation aur zaroori verification poora ho; task numbers stable rakho.
 
-**Current catalog progress:** Default-off authenticated read-only backend catalog was tested against disposable Mongo on [push #52985868909](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52985868909). Android read-only UI, loading/error and accessibility instrumentation are under verification in [manual #52986285288](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52986285288). Seed plans remain inactive; actual prices, deployment, checkout and quota enforcement remain pending.
+**Current catalog progress:** Default-off authenticated read-only backend catalog was tested against disposable Mongo on [push #52985868909](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52985868909). Android read-only UI, loading/error and initial accessibility semantics passed synthetic TLS emulator checks in [manual #52986285288](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52986285288): 77 cases, zero failures or skips. Tests do not connect the app to a live deployed server. Seed plans remain inactive; actual prices, deployment, checkout and quota enforcement remain pending.
 
 **Current Android verification:** Manual [#52963982417](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52963982417), `a82a8f1`, passed backend/source, disposable Mongo, one planned election, container and API 35 emulator: **70 cases, zero skips**, including 12 required `SessionClientNetworkTest` cases. Synthetic TLS and injected commit failure are not production backend, actual Keystore failure, real process-death or physical-device evidence.
 
@@ -929,14 +929,14 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 
 ### Phase 86 — Plans UI
 
-- [ ] **Task 605:** Plans UI ko real server catalog se connect karo. *Code added for explicit authenticated read-only catalog, separate examples and fail-closed response validation; synthetic TLS emulator verification pending. No checkout, entitlement or live deployment.*
+- [x] **Task 605:** Plans UI ko real server catalog se connect karo. *User can explicitly load authenticated `/plans` separately from examples; response validation, auth headers and revoked-session behavior passed synthetic TLS emulator tests, backend separately passed disposable Mongo. No deployed end-to-end server, checkout or entitlement.*
 - [ ] **Task 606:** Account quota UI implement karo.
 - [ ] **Task 607:** Account expiry UI implement karo.
 - [ ] **Task 608:** UPI aur UTR UI implement karo.
 - [ ] **Task 609:** Redemption UI implement karo.
 - [ ] **Task 610:** Purchase history UI implement karo.
-- [ ] **Task 611:** Plans loading aur error states implement karo. *Loading, empty, unavailable, malformed and rate-limit UI states added; hosted synthetic emulator tests pending.*
-- [ ] **Task 612:** Plans UI accessibility test karo. *Catalog headings, live-region status and enlarged-font semantics test source added; emulator result, independent TalkBack/human and physical-device review pending.*
+- [x] **Task 611:** Plans loading aur error states implement karo. *Loading, empty, unavailable, malformed and rate-limit states passed hosted synthetic TLS emulator tests; actual deployment and production UX remain unverified.*
+- [ ] **Task 612:** Plans UI accessibility test karo. *Catalog headings, live-region status and enlarged-font semantics passed emulator tests; independent TalkBack/human, localization and physical-device review pending.*
 
 ### Phase 87 — Expiry
 
