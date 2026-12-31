@@ -52,7 +52,8 @@ class AndroidFoundationTests(unittest.TestCase):
         build = (APP / "build.gradle.kts").read_text()
         for fragment in ("compileSdk = 35", "minSdk = 26", "targetSdk = 35", 'create("dev")',
                          'create("prod")', "isMinifyEnabled = true", "isShrinkResources = true",
-                         "validateReleaseNetworkConfig", "pre.+ReleaseBuild", "pinPrimary.get() != pinBackup.get()"):
+                         "validateReleaseNetworkConfig", "pre.+ReleaseBuild", "pinPrimary.get() != pinBackup.get()",
+                         'assets.srcDir(generateIntegrityAsset)'):
             self.assertIn(fragment, build)
         jar = ROOT / "android-app/gradle/wrapper/gradle-wrapper.jar"
         self.assertEqual(hashlib.sha256(jar.read_bytes()).hexdigest(),

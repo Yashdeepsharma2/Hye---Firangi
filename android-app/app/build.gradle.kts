@@ -88,7 +88,9 @@ android {
             // Signing is deliberately not configured in source. Release APK is unsigned until supplied externally.
         }
     }
-    sourceSets.getByName("main").assets.srcDir(integrityAssets)
+    // Associate the generated directory with its producing task so every
+    // consumer, including release lint models, receives an implicit dependency.
+    sourceSets.getByName("main").assets.srcDir(generateIntegrityAsset)
     buildFeatures { compose = true; buildConfig = true }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
