@@ -1,0 +1,119 @@
+#!/usr/bin/env bash
+# Isolated, synthetic-only prod-flavor build. No release credentials or publishing.
+set -euo pipefail
+: "${ANDROID_HOME:?Android SDK required}"
+: "${SYNTHETIC_WORK:?Disposable output directory required}"
+mkdir -p "$SYNTHETIC_WORK"
+probe=app/src/main/res/values/firangi_ci_probe.xml
+[[ ! -e "$probe" ]] || { echo 'Unexpected probe path' >&2; exit 1; }
+emulator_pid=''
+cleanup() {
+    rm -f "$probe"
+    if [[ -n "$emulator_pid" ]]; then
+        "$ANDROID_HOME/platform-tools/adb" emu kill >/dev/null 2>&1 || kill "$emulator_pid" 2>/dev/null || true
+    fi
+    rm -rf "$SYNTHETIC_WORK"
+}
+trap cleanup EXIT
+
+# Assert the existing production guard refuses empty network/integrity config.
+# Capture logs in runner temp only; never expose any supplied config or keys.
+for task in validateReleaseNetworkConfig validateReleaseIntegrity; do
+    if ./gradlew ":app:$task" --no-daemon --console=plain > "$SYNTHETIC_WORK/$task.log" 2>&1; then
+        echo "::error title=Synthetic release::Expected $task to reject missing config"
+        exit 1
+    fi
+done
+grep -q 'Release requires a valid HTTPS origin' "$SYNTHETIC_WORK/validateReleaseNetworkConfig.log"
+grep -q 'Release requires verified signer' "$SYNTHETIC_WORK/validateReleaseIntegrity.log"
+
+# A fresh throwaway key signs only this fixture. Its fixed password is not a secret.
+keytool -genkeypair -alias fixture -keyalg RSA -keysize 2048 -validity 2 -dname 'CN=Firangi Synthetic CI Only' \
+    -keystore "$SYNTHETIC_WORK/test-only.p12" -storetype PKCS12 -storepass testonly123 -keypass testonly123 >/dev/null 2>&1
+cert=$(keytool -exportcert -alias fixture -keystore "$SYNTHETIC_WORK/test-only.p12" -storepass testonly123 2>/dev/null | sha256sum | cut -d' ' -f1)
+[[ "$cert" =~ ^[0-9a-f]{64}$ ]]
+# App resources are modified only on this runner, then removed on exit. An
+# unreferenced string must be present in debug but removed in shrunken release.
+printf '%s\n' '<resources><string name="firangi_ci_unused_probe">firangi_ci_synthetic_unreferenced_value_7811</string></resources>' > "$probe"
+common=(
+    '-PfirangiApiBaseUrl=https://example.com'
+    '-PfirangiApiPinPrimary=sha256/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA='
+    '-PfirangiApiPinBackup=sha256/AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE='
+    "-PfirangiSignerSha256=$cert"
+    '-PfirangiOfficialApkUrl=https://github.com/example/project/releases/download/v1/app.apk'
+)
+zero=$(printf '%064d' 0)
+run_build() {
+    local log="$SYNTHETIC_WORK/build.log" status
+    set +e
+    ./gradlew "$@" --no-daemon --console=plain > "$log" 2>&1
+    status=$?
+    set -e
+    if [[ "$status" -ne 0 ]]; then
+        python3 tools/annotate_build_errors.py "$log"
+        exit "$status"
+    fi
+}
+run_build :app:assembleProdDebug :app:assembleProdRelease "${common[@]}" "-PfirangiDexSha256=$zero"
+unsigned=app/build/outputs/apk/prod/release/app-prod-release-unsigned.apk
+debug=app/build/outputs/apk/prod/debug/app-prod-debug.apk
+test -f "$unsigned" && test -f "$debug"
+dex=$(python3 tools/apk_evidence.py "$unsigned" | python3 -c 'import json,sys; print(json.load(sys.stdin)["dex_sha256"])')
+[[ "$dex" =~ ^[0-9a-f]{64}$ ]]
+run_build :app:assembleProdRelease "${common[@]}" "-PfirangiDexSha256=$dex"
+python3 tools/inspect_synthetic_release.py "$unsigned" "$cert" "$dex" app/build/outputs/mapping/prodRelease/mapping.txt
+
+# Shrinking check uses a synthetic unreferenced value; it says nothing about
+# every resource or runtime path. No production data is used.
+"$ANDROID_HOME/build-tools/35.0.0/aapt2" dump resources "$debug" > "$SYNTHETIC_WORK/debug-resources.txt"
+"$ANDROID_HOME/build-tools/35.0.0/aapt2" dump resources "$unsigned" > "$SYNTHETIC_WORK/release-resources.txt"
+grep -q 'firangi_ci_synthetic_unreferenced_value_7811' "$SYNTHETIC_WORK/debug-resources.txt"
+if grep -q 'firangi_ci_synthetic_unreferenced_value_7811' "$SYNTHETIC_WORK/release-resources.txt"; then
+    echo '::error title=Synthetic release::Unused probe survived resource shrinking'
+    exit 1
+fi
+python3 tools/inspect_synthetic_manifest.py app/build/intermediates/merged_manifests/prodRelease/processProdReleaseManifest/AndroidManifest.xml
+
+"$ANDROID_HOME/build-tools/35.0.0/apksigner" sign --ks "$SYNTHETIC_WORK/test-only.p12" --ks-key-alias fixture \
+    --ks-pass pass:testonly123 --key-pass pass:testonly123 --out "$SYNTHETIC_WORK/synthetic.apk" "$unsigned"
+"$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$SYNTHETIC_WORK/synthetic.apk" > "$SYNTHETIC_WORK/signature.txt"
+grep -qi "Signer #1 certificate SHA-256 digest: $cert" "$SYNTHETIC_WORK/signature.txt"
+python3 tools/inspect_synthetic_release.py "$SYNTHETIC_WORK/synthetic.apk" "$cert" "$dex" app/build/outputs/mapping/prodRelease/mapping.txt
+
+# Install solely on a fresh x86_64 API-35 CI emulator and verify a normal app
+# screen appears rather than integrity lockout. Test app makes no API call.
+test -e /dev/kvm
+sudo chmod a+rw /dev/kvm
+export ANDROID_AVD_HOME="$SYNTHETIC_WORK/avds"
+mkdir -p "$ANDROID_AVD_HOME"
+printf 'no\n' | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --force --name firangi-release-ci \
+    --package 'system-images;android-35;google_apis;x86_64' --path "$ANDROID_AVD_HOME/firangi-release-ci.avd" >/dev/null
+"$ANDROID_HOME/emulator/emulator" -avd firangi-release-ci -no-window -no-audio -no-boot-anim -no-snapshot \
+    -no-metrics -camera-back none -camera-front none -gpu swiftshader_indirect -accel on > "$SYNTHETIC_WORK/emulator.log" 2>&1 &
+emulator_pid=$!
+adb="$ANDROID_HOME/platform-tools/adb"
+timeout 180 "$adb" wait-for-device
+for i in $(seq 1 180); do
+    [[ "$("$adb" shell getprop sys.boot_completed | tr -d '\r')" == 1 ]] && break
+    sleep 1
+done
+[[ "$("$adb" shell getprop sys.boot_completed | tr -d '\r')" == 1 ]]
+"$adb" shell settings put global window_animation_scale 0
+"$adb" shell settings put global transition_animation_scale 0
+"$adb" install "$SYNTHETIC_WORK/synthetic.apk" >/dev/null
+"$adb" shell am start -W -n com.firangi.agent/.MainActivity > "$SYNTHETIC_WORK/start.txt"
+grep -q 'Status: ok' "$SYNTHETIC_WORK/start.txt"
+found=false
+for i in $(seq 1 30); do
+    "$adb" shell uiautomator dump /sdcard/firangi-ui.xml >/dev/null 2>&1 || true
+    "$adb" shell cat /sdcard/firangi-ui.xml > "$SYNTHETIC_WORK/ui.xml" 2>/dev/null || true
+    if grep -q 'text="Sign in"' "$SYNTHETIC_WORK/ui.xml"; then found=true; break; fi
+    if grep -q 'text="App verification unavailable"' "$SYNTHETIC_WORK/ui.xml"; then
+        echo '::error title=Synthetic release::Fixture reached integrity lockout instead of sign-in'
+        break
+    fi
+    sleep 2
+done
+[[ "$found" == true ]] || { echo '::error title=Synthetic release::Sign-in screen not observed'; exit 1; }
+"$adb" uninstall com.firangi.agent >/dev/null
+printf '%s\n' '::notice title=Synthetic release fixture::Two-pass test-key APK, R8/native mapping, resource canary, selected manifest boundaries and API 35 sign-in passed. Not a real release, attestation or production/device proof.'

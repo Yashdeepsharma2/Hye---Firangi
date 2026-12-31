@@ -19,6 +19,11 @@ jobs:
     if: ${{ github.event_name == 'workflow_dispatch' }}
     uses: ./.github/workflows/android-manual-checks.yml
 
+  android-synthetic-release:
+    # Explicit manual verification only; ephemeral test key, no publishing.
+    if: ${{ github.event_name == 'workflow_dispatch' }}
+    uses: ./.github/workflows/android-synthetic-release-check.yml
+
   container-smoke:
     # Disposable development configuration only; no external secrets/accounts.
     if: ${{ github.event_name == 'workflow_dispatch' }}
