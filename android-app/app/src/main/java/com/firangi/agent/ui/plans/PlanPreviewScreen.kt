@@ -12,7 +12,9 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.firangi.agent.core.session.SessionClient
 import kotlinx.coroutines.launch
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 
@@ -63,12 +65,14 @@ fun PlanPreviewScreen(client: SessionClient? = null, onSessionChanged: () -> Uni
                     }
                 }
             }) { Text(if (busy) t("Loading…", "लोड हो रहा है…") else t("Load server catalog", "सर्वर सूची देखें")) }
-            when (catalogMessage) {
-                "rate" -> Text(t("Too many requests; please wait.", "बहुत अधिक अनुरोध हैं; कृपया प्रतीक्षा करें।"))
-                "unavailable" -> Text(t("Server catalog unavailable.", "सर्वर सूची उपलब्ध नहीं है।"))
-                "invalid" -> Text(t("Invalid catalog response.", "सर्वर सूची का उत्तर अमान्य है।"))
-                "empty" -> Text(t("No plans are currently listed.", "अभी कोई प्लान सूचीबद्ध नहीं है।"))
+            val message = when (catalogMessage) {
+                "rate" -> t("Too many requests; please wait.", "बहुत अधिक अनुरोध हैं; कृपया प्रतीक्षा करें।")
+                "unavailable" -> t("Server catalog unavailable.", "सर्वर सूची उपलब्ध नहीं है।")
+                "invalid" -> t("Invalid catalog response.", "सर्वर सूची का उत्तर अमान्य है।")
+                "empty" -> t("No plans are currently listed.", "अभी कोई प्लान सूचीबद्ध नहीं है।")
+                else -> ""
             }
+            if (message.isNotEmpty()) Text(message, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             catalog?.forEach { plan ->
                 Card(Modifier.fillMaxWidth().testTag("server_plan_${plan.id}")) {
                     Column(Modifier.padding(16.dp)) {

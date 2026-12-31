@@ -2,6 +2,15 @@ package com.firangi.agent.ui.plans
 
 import android.content.Context
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
@@ -125,6 +134,23 @@ class PlanCatalogUiTest {
         assertEquals(SessionState.SignedOut, client.state)
         assertNull(runBlocking { store.session() })
         assertEquals(2, server.requestCount)
+    }
+
+    @Test fun catalogControlsAndStatusHaveSemanticsAtLargeFont() {
+        server.enqueue(MockResponse().setResponseCode(503))
+        compose.setContent {
+            val original = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(original.density, 2f)) {
+                MaterialTheme { PlanPreviewScreen(client = client, onSessionChanged = { changed.set(true) }, onBack = {}) }
+            }
+        }
+        compose.onNodeWithText("Server catalog (read only)").performScrollTo()
+            .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
+        compose.onNodeWithTag("catalog_load").performScrollTo().assertIsDisplayed().assertHasClickAction().performClick()
+        compose.waitUntil(15_000) { compose.onAllNodesWithText("Server catalog unavailable.").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Server catalog unavailable.").performScrollTo()
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
+        compose.onNodeWithText("Do not send payment or enter an activation code.", substring = true).performScrollTo().assertIsDisplayed()
     }
 
     @Test fun parserRejectsUnsafeOrMisleadingCatalogValues() {
