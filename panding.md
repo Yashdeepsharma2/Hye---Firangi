@@ -4,7 +4,9 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 
 ## Numbered pending tasks — main checklist
 
-**Total: 820 individual tasks**: 173 completed aur 647 pending, 100 phases aur 5 shared categories mein. Partial code, mocks, drafts ya plans ko completion mat samjho. Ek task tabhi check/remove karo jab uska implementation aur zaroori verification poora ho; task numbers stable rakho.
+**Total: 820 individual tasks**: 175 completed aur 645 pending, 100 phases aur 5 shared categories mein. Partial code, mocks, drafts ya plans ko completion mat samjho. Ek task tabhi check/remove karo jab uska implementation aur zaroori verification poora ho; task numbers stable rakho.
+
+**Newer verification:** Manual [#52937267872](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52937267872), `f2c6785`, passed backend/source, disposable single-node Mongo, planned failover, container and Android debug/JVM/API 35 emulator (55 cases, zero skips). Synthetic gesture and UI/transport tests are not physical-device, OEM or real-provider evidence. Newer changes remain under verification.
 
 **Latest full verification:** [Manual run #52936940187](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52936940187), commit `3ac0967`, passed backend/source, disposable single-node Mongo, planned failover, container and Android debug/JVM/API 35 emulator (52 cases, no skips). Newer changes are not covered by this run; physical devices, actual provider delivery, production security/privacy review and releases remain pending.
 
@@ -203,7 +205,7 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [x] **Task 113:** Live logout aur transfer races test karo. *Replica par simultaneous logout/transfer ke dono accepted outcomes aur old-token rejection verify hue. Run #52812995194.*
 - [x] **Task 114:** Live logout aur cleanup races test karo. *Gated replica test mein cleanup/logout dono orderings ne session ek baar revoke kiya.*
 - [x] **Task 115:** Logout ke baad stale token rejection test karo. *Replica logout ke baad purana token guard ne reject kiya. Run #52812995194.*
-- [ ] **Task 116:** Offline local sign-out UX complete karo. *Progress: Local-forget confirmation aur server-revocation warning UI add hui; synthetic Compose/TLS test likha, hosted rerun aur physical device verification pending.*
+- [x] **Task 116:** Offline local sign-out UX complete karo. *Confirmation, cancellation, local credential removal aur unconfirmed-server warning synthetic TLS/Compose ke saath API 35 emulator par test hue. Run #52937267872; real-device role tests aur reconciliation alag pending.*
 - [ ] **Task 117:** Uncertain server revocation recovery UX complete karo. *Progress: One-shot request aur offline local clear pehle emulator par test hue; role-aware warning aur user transfer guidance source/test add hue. Hosted UI rerun, reliable reconciliation aur real-device/provider recovery pending.*
 - [x] **Task 118:** Owner logout replica race aur failover test karo. *Three-node planned election par concurrent owner logout, persisted state aur stale token check; healthy elected primary par independent 10-way race mein ek success. Run #52899658549; partitions/crash pending.*
 - [ ] **Task 119:** Role-specific Android logout device par test karo.
@@ -455,7 +457,7 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 
 - [x] **Task 291:** Edge handle touch target test karo. *API 35 emulator measurement ne minimum 48dp width/height verify ki. Run #52935998081; OEM/touch usability alag pending.*
 - [x] **Task 292:** Edge handle accessibility target test karo. *API 35 emulator par click/focus, description aur move action semantics/callbacks verify hue. Run #52935998081; human TalkBack aur physical-device review alag pending.*
-- [ ] **Task 293:** Edge handle drag aur snap test karo. *Synthetic MotionEvent se view callbacks aur nearest-edge geometry ka instrumentation add hua; hosted result aur real-device gestures pending.*
+- [x] **Task 293:** Edge handle drag aur snap test karo. *API 35 emulator par synthetic MotionEvents ne view drag/release callbacks aur nearest-edge geometry exercise ki. Run #52937163164; actual WindowManager touch, insets aur OEM device gestures alag pending.*
 - [ ] **Task 294:** Edge handle gestures aur OEM behavior test karo.
 - [ ] **Task 295:** Edge handle ko real wake/task state se connect karo.
 
