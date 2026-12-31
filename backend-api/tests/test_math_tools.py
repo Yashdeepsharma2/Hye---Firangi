@@ -279,9 +279,29 @@ def test_general_questions_and_unsupported_expressions_do_not_become_answers(cli
         "kind": "arithmetic", "language": language, "expression": expression,
     })
     assert response.status_code == 400
-    assert "answer" not in response.json() and "spoken_text" not in response.json()
-    assert expression not in response.text
+    payload = response.json()
+    assert set(payload) == {"error"}
+    assert set(payload["error"]) == {"code", "message", "request_id"}
+    assert payload["error"]["code"] == "BAD_REQUEST"
+    assert payload["error"]["message"] == "The request could not be processed."
+    # A generated UUID may coincidentally contain short expressions such as
+    # "1e3"; check its format/header rather than treating it as echoed input.
+    import uuid
+    request_id = payload["error"]["request_id"]
+    assert str(uuid.UUID(request_id, version=4)) == request_id
+    assert response.headers["x-request-id"] == request_id
     assert response.headers["cache-control"] == "no-store"
+
+
+def test_short_expression_can_coincide_with_generated_request_id(client_and_limiter, monkeypatch):
+    import uuid
+    monkeypatch.setattr("app.core.errors.uuid.uuid4", lambda: uuid.UUID("1e300000-0000-4000-8000-000000000000"))
+    response = client_and_limiter[0].post("/tools/math", json={
+        "kind": "arithmetic", "language": "en", "expression": "1e3",
+    })
+    assert response.status_code == 400
+    assert response.json() == {"error": {"code": "BAD_REQUEST", "message": "The request could not be processed.",
+                                          "request_id": "1e300000-0000-4000-8000-000000000000"}}
 
 
 @pytest.mark.parametrize("payload", [
