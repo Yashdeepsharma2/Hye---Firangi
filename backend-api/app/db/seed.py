@@ -30,6 +30,8 @@ class SeedSettings(BaseSettings):
     model_config = SettingsConfigDict(env_file=ENV_FILE, env_file_encoding="utf-8",
                                       extra="ignore", case_sensitive=False, hide_input_in_errors=True)
     mongo_uri: SecretStr = SecretStr("mongodb://127.0.0.1:27017/firangi")
+    # Independent explicit confirmation of the URI database, required by CLI.
+    seed_target_database: str = ""
     owner_email: str = ""
     owner_initial_password: SecretStr = SecretStr("")
     owner_alert_email: str = ""
@@ -182,10 +184,39 @@ async def seed_database(db: Any, config: SeedSettings) -> SeedResult:
     return SeedResult(owner_created, settings_created, release_created, plans_created)
 
 
+def _validate_seed_target(config: SeedSettings) -> None:
+    """Require an explicit, matching target database before creating indexes.
+
+    A confirmation is not proof of operator identity or correct deployment; it
+    only prevents accidental fallback to the default MongoDB database. Limit
+    bootstrap names to an unambiguous ASCII subset and reject internal DBs.
+    """
+    if "mongo_uri" not in config.model_fields_set:
+        raise SeedError("Explicit MONGO_URI and SEED_TARGET_DATABASE are required")
+    uri = config.mongo_uri.get_secret_value()
+    try:
+        parsed = urlsplit(uri)
+        if (uri != uri.strip() or parsed.scheme not in ("mongodb", "mongodb+srv")
+                or not parsed.netloc or parsed.fragment or parsed.username == "" or parsed.password == ""):
+            raise ValueError
+        # Do not decode, normalize or guess a database name. Reject ambiguous
+        # percent escapes and multiple path segments rather than choosing one.
+        if not re.fullmatch(r"/[A-Za-z][A-Za-z0-9_-]{0,47}", parsed.path):
+            raise ValueError
+        database = parsed.path[1:]
+        if database.lower() in {"admin", "config", "local"}:
+            raise ValueError
+        if database != config.seed_target_database:
+            raise ValueError
+    except ValueError:
+        raise SeedError("MONGO_URI must name the explicitly confirmed SEED_TARGET_DATABASE") from None
+
+
 async def _run(config: SeedSettings) -> SeedResult:
     # Check configuration before connecting; the initial password is only
     # required when there is no existing owner.
     _validate_settings(config)
+    _validate_seed_target(config)
     mongo = MongoDatabase(config.mongo_uri.get_secret_value())
     try:
         await mongo.connect()  # Also creates indexes before any bootstrap write.

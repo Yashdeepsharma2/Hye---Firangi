@@ -330,3 +330,43 @@ def test_live_seed_is_idempotent_on_isolated_database():
             finally:
                 client.close()
     run(exercise())
+
+
+@pytest.mark.parametrize("uri,target", [
+    ("mongodb://localhost:27017/other", "firangi"),
+    ("mongodb://localhost:27017/", "firangi"),
+    ("mongodb://localhost:27017", "firangi"),
+    ("mongodb://localhost:27017/admin", "admin"),
+    ("mongodb://localhost:27017/Config", "Config"),
+    ("mongodb://localhost:27017/local", "local"),
+    ("mongodb://localhost:27017/firangi/extra", "firangi"),
+    ("mongodb://localhost:27017/fir%61ngi", "firangi"),
+    ("mongodb://localhost:27017/firangi#fragment", "firangi"),
+    ("https://localhost:27017/firangi", "firangi"),
+    ("mongodb://localhost:27017/firangi", ""),
+    ("mongodb://localhost:27017/firangi", "Firangi"),
+])
+def test_seed_target_rejects_ambiguous_or_mismatched_uri(uri, target):
+    from app.db.seed import _validate_seed_target
+    with pytest.raises(SeedError) as error:
+        _validate_seed_target(config(mongo_uri=uri, seed_target_database=target))
+    assert uri not in str(error.value)
+
+
+def test_seed_target_requires_explicit_uri_and_accepts_exact_named_database():
+    from app.db.seed import _validate_seed_target
+    with pytest.raises(SeedError):
+        _validate_seed_target(config(seed_target_database="firangi"))
+    _validate_seed_target(config(mongo_uri="mongodb://localhost:27017/firangi?replicaSet=rs0",
+                                 seed_target_database="firangi"))
+    _validate_seed_target(config(mongo_uri="mongodb+srv://user:password@cluster.example/firangi",
+                                 seed_target_database="firangi"))
+
+
+def test_seed_preflight_rejects_before_constructing_mongo_client(monkeypatch):
+    from app.db.seed import _run
+    def forbidden(*args, **kwargs):
+        raise AssertionError("must not construct MongoDB client before target confirmation")
+    monkeypatch.setattr("app.db.seed.MongoDatabase", forbidden)
+    with pytest.raises(SeedError):
+        run(_run(config(mongo_uri="mongodb://localhost:27017/other", seed_target_database="firangi")))

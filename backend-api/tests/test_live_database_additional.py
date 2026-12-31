@@ -650,3 +650,23 @@ def test_live_lost_transfer_response_recovers_after_cooldown(monkeypatch):
         finally:
             await login.close()
     run_scenario(scenario)
+
+
+def test_live_seed_preflight_and_owner_bootstrap_rerun():
+    from urllib.parse import urlsplit, urlunsplit
+    from app.db.seed import _run
+
+    async def scenario(db):
+        parts = urlsplit(os.environ["MONGO_REPLICA_TEST_URI"])
+        uri = urlunsplit((parts.scheme, parts.netloc, "/" + db.name, parts.query, ""))
+        settings = config(mongo_uri=uri, seed_target_database=db.name)
+        first = await _run(settings)
+        assert first.owner_created and first.settings_created and first.release_created and first.plans_created == 4
+        owner = await db.owner_config.find_one({"_id": "primary"})
+        assert owner and owner["is_owner"] is True
+        second = await _run(config(mongo_uri=uri, seed_target_database=db.name, owner_initial_password=""))
+        assert not second.owner_created and not second.settings_created and not second.release_created
+        assert second.plans_created == 0
+        assert (await db.owner_config.find_one({"_id": "primary"}))["password_hash"] == owner["password_hash"]
+        assert await db.owner_config.count_documents({}) == 1
+    run_scenario(scenario)
