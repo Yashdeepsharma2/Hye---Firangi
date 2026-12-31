@@ -28,9 +28,11 @@ class FeedbackPlayer(private val context: Context) {
             val audio = context.getSystemService(AudioManager::class.java)
             // Conservative preview policy: suppress both in silent/vibrate mode.
             // OS DND, notification stream volume and haptic settings still apply.
-            if (audio.ringerMode != AudioManager.RINGER_MODE_NORMAL) return
-            if (haptic) view?.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-            if (!sound || audio.getStreamVolume(AudioManager.STREAM_NOTIFICATION) <= 0) return
+            val allowed = FeedbackPolicy.decide(sound, haptic,
+                audio.ringerMode == AudioManager.RINGER_MODE_NORMAL,
+                if (sound) audio.getStreamVolume(AudioManager.STREAM_NOTIFICATION) else 0)
+            if (allowed.haptic) view?.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+            if (!allowed.sound) return
             stop()
             val player = ToneGenerator(AudioManager.STREAM_NOTIFICATION, 35)
             tone = player
