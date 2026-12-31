@@ -63,6 +63,8 @@ if __name__ == "__main__":
         raise SystemExit("Expected APK, synthetic certificate digest, DEX digest and R8 mapping")
     try:
         inspect(Path(sys.argv[1]), sys.argv[2], sys.argv[3], Path(sys.argv[4]))
-    except (OSError, ValueError, zipfile.BadZipFile):
+    except ValueError as exc:
+        raise SystemExit("Synthetic APK inspection failed: " + str(exc)[:200]) from None
+    except (OSError, zipfile.BadZipFile):
         raise SystemExit("Synthetic APK inspection failed") from None
     print("::notice title=Synthetic APK::DEX/asset consistency, R8 obfuscation, JNI names and four ELF headers checked; no authenticity claim")

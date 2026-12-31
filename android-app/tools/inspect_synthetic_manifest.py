@@ -48,6 +48,8 @@ if __name__ == "__main__":
         raise SystemExit("Expected merged synthetic manifest")
     try:
         inspect(Path(sys.argv[1]))
-    except (OSError, ValueError, ET.ParseError):
+    except ValueError as exc:
+        raise SystemExit("Synthetic manifest inspection failed: " + str(exc)[:200]) from None
+    except (OSError, ET.ParseError):
         raise SystemExit("Synthetic manifest inspection failed") from None
     print("::notice title=Synthetic merged manifest::Selected package, backup, cleartext, permission and component boundaries checked; not a full review")
