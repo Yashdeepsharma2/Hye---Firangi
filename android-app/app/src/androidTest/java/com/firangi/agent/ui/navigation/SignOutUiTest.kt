@@ -2,6 +2,7 @@ package com.firangi.agent.ui.navigation
 
 import android.content.Context
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -59,7 +60,7 @@ class SignOutUiTest {
     @Test fun unavailableSessionRequiresConfirmationBeforeLocalForget() {
         server.enqueue(MockResponse().setResponseCode(503))
         launch()
-        compose.waitUntil(15_000) { server.requestCount == 1 }
+        compose.waitUntil(15_000) { compose.onAllNodesWithText("Forget local session").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("Forget local session").performClick()
         compose.onNodeWithText("This removes the local session only.", substring = true).assertExists()
         compose.onNodeWithText("Cancel").performClick()
@@ -75,9 +76,9 @@ class SignOutUiTest {
         server.enqueue(MockResponse().setResponseCode(200).setBody("""{"active":true}"""))
         server.enqueue(MockResponse().setResponseCode(503))
         launch()
-        compose.waitUntil(15_000) { server.requestCount >= 1 }
+        compose.waitUntil(15_000) { compose.onAllNodesWithText("Sign out").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("Sign out").performScrollTo().performClick()
-        compose.waitUntil(15_000) { server.requestCount == 2 }
+        compose.waitUntil(15_000) { compose.onAllNodesWithText("Local sign-out only. Server sign-out was not confirmed.", substring = true).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("Local sign-out only. Server sign-out was not confirmed.", substring = true).assertExists()
         assertNull(runBlocking { store.session() })
         assertEquals(2, server.requestCount)
