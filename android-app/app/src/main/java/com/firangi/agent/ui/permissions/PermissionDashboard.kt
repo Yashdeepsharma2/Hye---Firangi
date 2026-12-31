@@ -46,7 +46,8 @@ import com.firangi.agent.overlay.OverlayStatus
 import kotlinx.coroutines.delay
 
 private data class PermissionSnapshot(val mic: Boolean, val notifications: Boolean, val overlay: Boolean,
-                                      val accessibility: Boolean, val listener: Boolean, val batteryExempt: Boolean)
+                                      val accessibility: Boolean, val listener: Boolean, val batteryExempt: Boolean,
+                                      val projectionChannel: Boolean, val microphoneChannel: Boolean)
 
 @Composable
 fun PermissionDashboard(secureStore: SecureStore, onBack: () -> Unit) {
@@ -74,7 +75,9 @@ fun PermissionDashboard(secureStore: SecureStore, onBack: () -> Unit) {
                 (Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED),
             Settings.canDrawOverlays(context), accessibility,
             context.packageName in NotificationManagerCompat.getEnabledListenerPackages(context),
-            context.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(context.packageName))
+            context.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(context.packageName),
+            FeatureChannels.available(context.getSystemService(NotificationManager::class.java), FeatureChannels.PROJECTION),
+            FeatureChannels.available(context.getSystemService(NotificationManager::class.java), FeatureChannels.MICROPHONE))
     }
     var status by remember { mutableStateOf(readStatus()) }
     fun refresh() {
@@ -84,12 +87,14 @@ fun PermissionDashboard(secureStore: SecureStore, onBack: () -> Unit) {
             if (status.notifications && !now.notifications) "notifications" else null,
             if (status.overlay && !now.overlay) "overlay" else null,
             if (status.accessibility && !now.accessibility) "accessibility" else null,
-            if (status.listener && !now.listener) "notification access" else null)
+            if (status.listener && !now.listener) "notification access" else null,
+            if (status.projectionChannel && !now.projectionChannel) "screen-session channel" else null,
+            if (status.microphoneChannel && !now.microphoneChannel) "microphone-test channel" else null)
         if (lost.isNotEmpty()) warning = "Permission badli ya revoke hui: ${lost.joinToString()}. Related feature ruk sakta hai."
         if (!now.overlay) context.stopService(Intent(context, OverlayService::class.java))
         if (!now.listener) OtpWindow.cancel()
-        if (!now.notifications) context.stopService(Intent(context, ProjectionService::class.java))
-        if (!now.notifications || !now.mic) context.stopService(Intent(context, MicSelfTestService::class.java))
+        if (!now.notifications || !now.projectionChannel) context.stopService(Intent(context, ProjectionService::class.java))
+        if (!now.notifications || !now.microphoneChannel || !now.mic) context.stopService(Intent(context, MicSelfTestService::class.java))
         status = now
     }
     val request = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { refresh() }
@@ -135,9 +140,8 @@ fun PermissionDashboard(secureStore: SecureStore, onBack: () -> Unit) {
         PermissionCard("Microphone", status.mic, "Microphone optional hai. Aapki confirmation par local mic test ya system recognition preview chal sakta hai; wake listening abhi available nahi hai.") { explanation = "mic" }
         WakeSettingsSection(secureStore, status.mic, status.notifications)
         PermissionCard("Notifications", status.notifications, "Updates aur screen-session controls ke liye notifications chahiye. Individual channels bhi check karein.") { explanation = "notifications" }
-        val notificationManager = context.getSystemService(NotificationManager::class.java)
-        Text("Screen-session channel: ${if (FeatureChannels.available(notificationManager, FeatureChannels.PROJECTION)) "available or not created" else "blocked"}")
-        Text("Microphone-test channel: ${if (FeatureChannels.available(notificationManager, FeatureChannels.MICROPHONE)) "available or not created" else "blocked"}")
+        Text("Screen-session channel: ${if (status.projectionChannel) "available or not created" else "blocked"}")
+        Text("Microphone-test channel: ${if (status.microphoneChannel) "available or not created" else "blocked"}")
         PermissionCard("Display over other apps", status.overlay, "Edge handle doosri apps ke upar dikhega; tap sirf visual wake preview hai. Voice start nahi hoti. Preview 2 minute mein band hota hai.", statusTag = "overlay_permission_status") { explanation = "overlay" }
         Text("Overlay: $overlay")
         if (!OverlaySafety.mayShow()) Text("Edge preview screen session ke dauran band rahega; notification ya neeche se stop karein.")
