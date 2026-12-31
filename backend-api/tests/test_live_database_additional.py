@@ -1339,3 +1339,70 @@ def test_live_stale_transfer_snapshot_rejects_array_identity_fields(field):
         assert await worker.confirm(snapshot, otp=code, phone_label="Other phone") is not None
         assert len(queue.jobs) == 2
     run_scenario(scenario)
+
+
+@pytest.mark.parametrize("flow", ["signup", "reset", "transfer", "owner"])
+def test_live_otp_cooldown_shared_across_service_instances(flow):
+    """Two in-process workers, real replica transactions, fake queue and artificially aged time."""
+    from app.models.owner import Owner
+    from app.models.user import User
+    from test_login import EMAIL, user_record
+    from test_owner_login import make_service as owner_service, owner_record
+    from test_password_reset import svc as reset_service
+    from test_session_transfer import service as transfer_service
+    from test_signup_resend import make_service as resend_service
+    from test_signup_verification import FakeQueue, records
+
+    async def scenario(db):
+        await create_indexes(db)
+        queue = FakeQueue()
+        closeables = []
+        if flow == "signup":
+            user, _ = records()
+            now = datetime.now(timezone.utc)
+            user.update(created_at=now - timedelta(minutes=2),
+                        signup_otp_sent_at=now - timedelta(minutes=2),
+                        unverified_expires_at=now + timedelta(hours=1))
+            await db.users.insert_one(user)
+            workers = [resend_service(db, queue), resend_service(db, queue)]
+            async def attempt(worker): await worker.resend(email=EMAIL)
+            collection, identity, timestamp, generation = db.users, {"_id": user["_id"]}, "signup_otp_sent_at", "signup_otp_generation"
+        elif flow == "reset":
+            user = user_record()
+            await db.users.insert_one(user)
+            workers = [reset_service(db, queue), reset_service(db, queue)]
+            closeables = workers
+            async def attempt(worker): await worker.request(email=EMAIL)
+            collection, identity, timestamp, generation = db.users, {"_id": user["_id"]}, "reset_otp_sent_at", "reset_otp_generation"
+        elif flow == "transfer":
+            user = user_record(active_session_id=str(uuid.uuid4()), session_version=3,
+                               session_expires_at=datetime.now(timezone.utc) + timedelta(minutes=20),
+                               session_started_at=datetime.now(timezone.utc), session_phone_label="My phone")
+            await db.users.insert_one(user)
+            snapshot = User.model_validate(user)
+            workers = [transfer_service(db, queue), transfer_service(db, queue)]
+            async def attempt(worker): await worker.start(snapshot)
+            collection, identity, timestamp, generation = db.users, {"_id": user["_id"]}, "transfer_otp_sent_at", "transfer_otp_generation"
+        else:
+            owner = owner_record(twofa=True)
+            await db.owner_config.insert_one(owner)
+            workers = [owner_service(db, queue), owner_service(db, queue)]
+            closeables = workers
+            async def attempt(worker):
+                # Independent workers each authenticate an equivalent current snapshot.
+                await worker.login(Owner.model_validate(await db.owner_config.find_one({"_id": "primary"})))
+            collection, identity, timestamp, generation = db.owner_config, {"_id": "primary"}, "owner_otp_sent_at", "owner_otp_generation"
+        try:
+            await asyncio.gather(*(attempt(workers[index % 2]) for index in range(6)))
+            assert len(queue.jobs) == 1 and await db.email_otps.count_documents({}) == 1
+            assert (await collection.find_one(identity))[generation] == 1
+            await attempt(workers[0])
+            assert len(queue.jobs) == 1
+            await collection.update_one(identity, [{"$set": {timestamp: {"$subtract": ["$$NOW", 61000]}}}])
+            await asyncio.gather(*(attempt(workers[index % 2]) for index in range(6)))
+            assert len(queue.jobs) == 2 and await db.email_otps.count_documents({}) == 2
+            assert (await collection.find_one(identity))[generation] == 2
+        finally:
+            for worker in closeables:
+                await worker.close()
+    run_scenario(scenario)
