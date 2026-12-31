@@ -1466,3 +1466,45 @@ def test_live_catalog_corrupt_public_document_fails_closed():
         await db.plans.delete_many({})
         assert await PlanCatalog(db).list_public(principal(active_record())) == []
     run_scenario(scenario)
+
+
+def test_live_examples_do_not_unlock_agent_or_create_billing_records():
+    """Disposable DB + in-process HTTP; caller claims are not real payment or quota."""
+    import httpx
+    from pydantic import SecretStr
+    from app.config import Settings
+    from app.core.active_session import ActiveSessionGuard
+    from app.core.rate_limiter import RateLimiter
+    from app.main import create_app
+    from app.services.billing_preview import QuotaEstimate, QuotaLimits, QuotaUsage, preview_quota
+    from app.services.ledger_preview import ExampleRow, ExampleStatus, summarize_examples
+    from test_active_session import active_record, token_for
+    from test_login import SECRET
+
+    async def scenario(db):
+        await create_indexes(db)
+        user = active_record()
+        await db.users.insert_one(user)
+        before = await db.users.find_one({"_id": user["_id"]})
+        result = preview_quota(QuotaLimits(9, 9, 9, 9), QuotaUsage(0, 0, 0), QuotaEstimate(1, 1, 1, 1), same_period=True)
+        summary = summarize_examples((ExampleRow(ExampleStatus.APPROVED, 100),), supplied_cost_paise=0)
+        app = create_app(Settings(_env_file=None))
+        app.state.active_session_guard = ActiveSessionGuard(db, secret=SecretStr(SECRET))
+        app.state.rate_limiter = RateLimiter(db, secret=SECRET)
+        transport = httpx.ASGITransport(app=app, client=("127.0.0.1", 1234))
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+            headers = {"Authorization": "Bearer " + token_for(user)}
+            data = {"quota_preview": result.value, "approved_amount_paise": summary.approved_amount_paise,
+                    "payment_verified": True, "owner": True}
+            for path in ("/agent/chat", "/agent/step"):
+                response = await client.post(path, headers=headers, json=data)
+                assert response.status_code == 503 and response.json()["error"]["code"] == "AGENT_GUARDS_UNAVAILABLE"
+            for path in ("/billing/orders", "/billing/redeem", "/owner/orders/example/approve"):
+                assert (await client.post(path, headers=headers, json=data)).status_code == 404
+        for collection in ("plan_orders", "activation_codes", "agent_usage", "usage_logs"):
+            assert await db[collection].count_documents({}) == 0
+        after = await db.users.find_one({"_id": user["_id"]})
+        before.pop("session_last_activity_at", None)
+        after.pop("session_last_activity_at", None)
+        assert before == after
+    run_scenario(scenario)
