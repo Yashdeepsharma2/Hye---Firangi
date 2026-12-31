@@ -18,6 +18,10 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.firangi.agent.core.session.SessionClient
@@ -134,6 +138,37 @@ class PlanCatalogUiTest {
         assertEquals(SessionState.SignedOut, client.state)
         assertNull(runBlocking { store.session() })
         assertEquals(2, server.requestCount)
+    }
+
+    @Test fun pausedScreenDiscardsLateCatalogResponse() {
+        class Owner : LifecycleOwner {
+            val registry = LifecycleRegistry(this)
+            override val lifecycle: Lifecycle get() = registry
+        }
+        val owner = Owner()
+        compose.runOnIdle {
+            owner.registry.handleLifecycleEvent(Lifecycle.Event.ON_CREATE)
+            owner.registry.handleLifecycleEvent(Lifecycle.Event.ON_START)
+            owner.registry.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
+        }
+        server.enqueue(MockResponse().setResponseCode(200)
+            .setBody("""{"plans":[{"plan_id":"late","name":"Late Plan","price_inr":5,"billing_interval":"month"}],"purchase_available":false,"quota_enforced":false}""")
+            .setBodyDelay(2, TimeUnit.SECONDS))
+        server.enqueue(MockResponse().setResponseCode(200).setBody("""{"active":true}"""))
+        compose.setContent {
+            CompositionLocalProvider(LocalLifecycleOwner provides owner) {
+                MaterialTheme { PlanPreviewScreen(client = client, onBack = {}) }
+            }
+        }
+        compose.onNodeWithTag("catalog_load").performScrollTo().performClick()
+        compose.waitUntil(15_000) { server.requestCount >= 2 }
+        compose.runOnIdle { owner.registry.handleLifecycleEvent(Lifecycle.Event.ON_PAUSE) }
+        // SessionClient serializes requests, so this completes only after the delayed response.
+        assertEquals(200, runBlocking { client.protectedCall("/auth/session") }.status)
+        compose.runOnIdle { owner.registry.handleLifecycleEvent(Lifecycle.Event.ON_RESUME) }
+        compose.onNodeWithTag("server_plan_late").assertDoesNotExist()
+        compose.onNodeWithTag("catalog_load").performScrollTo().assertHasClickAction()
+        assertEquals(3, server.requestCount)
     }
 
     @Test fun catalogControlsAndStatusHaveSemanticsAtLargeFont() {

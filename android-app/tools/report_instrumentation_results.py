@@ -17,7 +17,7 @@ REQUIRED_CLASSES = {
     "com.firangi.agent.core.notifications.NotificationListenerLifecycleTest": 1,
     "com.firangi.agent.core.safety.ForegroundShortcutTest": 1,
     "com.firangi.agent.core.session.SessionClientNetworkTest": 12,
-    "com.firangi.agent.ui.plans.PlanCatalogUiTest": 6,
+    "com.firangi.agent.ui.plans.PlanCatalogUiTest": 7,
     "com.firangi.agent.overlay.OverlayTaskRemovalTest": 2,
     "com.firangi.agent.overlay.AvatarPreviewAccessibilityTest": 1,
     "com.firangi.agent.ui.permissions.RealSettingsReturnTest": 1,
