@@ -4,7 +4,9 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 
 ## Numbered pending tasks — main checklist
 
-**Total: 820 individual tasks**: 171 completed aur 649 pending, 100 phases aur 5 shared categories mein. Partial code, mocks, drafts ya plans ko completion mat samjho. Ek task tabhi check/remove karo jab uska implementation aur zaroori verification poora ho; task numbers stable rakho.
+**Total: 820 individual tasks**: 173 completed aur 647 pending, 100 phases aur 5 shared categories mein. Partial code, mocks, drafts ya plans ko completion mat samjho. Ek task tabhi check/remove karo jab uska implementation aur zaroori verification poora ho; task numbers stable rakho.
+
+**Latest full verification:** [Manual run #52936940187](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52936940187), commit `3ac0967`, passed backend/source, disposable single-node Mongo, planned failover, container and Android debug/JVM/API 35 emulator (52 cases, no skips). Newer changes are not covered by this run; physical devices, actual provider delivery, production security/privacy review and releases remain pending.
 
 **Latest partial evidence:** Run [#52936597090](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52936597090) had 51 emulator cases, zero skips and one failure (`FeedbackControlsTest`, activity-context issue subsequently fixed). Its other cases included four overlay-permission tests and three synthetic TLS/Compose sign-out/conflict tests; the overall run is not a pass. New internal reviews cover OTP sender/memory limits, integrity-event retention, and deferred permissions; they are not independent/legal approval. Latest Android, added manifest restrictions and live integrity-event schema tests need hosted reruns. Local source checks **42 passed**.
 
@@ -511,7 +513,7 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 
 - [ ] **Task 328:** Task events ko feedback se connect karo.
 - [ ] **Task 329:** Wake events ko feedback se connect karo.
-- [ ] **Task 330:** Sound aur haptic opt-in settings implement karo. *Independent opt-in controls default off, old combined preference silently migrate nahi hoti; synthetic preference/Compose tests add hue. Hosted rerun aur actual device feedback pending.*
+- [x] **Task 330:** Sound aur haptic opt-in settings implement karo. *Independent default-off controls, legacy preference reset aur synthetic preference/Compose tests API 35 emulator par pass hue. Run #52936940187; real hardware/DND behavior alag pending.*
 - [ ] **Task 331:** DND aur ringer behavior test karo. *Local ringer gate ke JVM decision tests add hue; actual OS DND/ringer aur hardware test pending.*
 - [ ] **Task 332:** Volume behavior test karo. *Zero-volume sound gate ke JVM decision tests add hue; actual stream/device volume test pending.*
 - [ ] **Task 333:** Feedback accessibility real device par test karo.
@@ -522,7 +524,7 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [ ] **Task 335:** Voice jobs ko cancellation registry se integrate karo. *Code progress: Calculator-answer speech aur one-shot recognition ke liye cooperative stop hooks source mein hain; general voice jobs aur real-device reliability pending hai.*
 - [ ] **Task 336:** Automation jobs ko cancellation registry se integrate karo.
 - [ ] **Task 337:** Network jobs ko cancellation registry se integrate karo.
-- [ ] **Task 338:** Emergency-stop races test karo. *Code progress: JVM registry registration/stop races aur synthetic concurrent EmergencyStop instrumentation add hui; latest emulator result aur real in-flight actions pending.*
+- [x] **Task 338:** Emergency-stop races test karo. *Concurrent registry registration/stop JVM tests aur 8 concurrent EmergencyStop calls, callback-once aur injected service-stop failure checks API 35 emulator par pass hue. Run #52936940187; real in-flight actions/device reliability alag pending.*
 - [ ] **Task 339:** In-flight actions ke stop behavior verify karo.
 - [ ] **Task 340:** User-visible stop reliability verify karo.
 - [ ] **Task 341:** Shake shortcut ke OS restrictions review karo.
