@@ -113,9 +113,23 @@ def test_live_ttl_monitor_removes_expired_records_and_preserves_live_records():
         }
         for collection, records in documents.items():
             await db[collection].insert_many(records)
+        # Exercise the actual disconnected usage writer and its real TTL index;
+        # age one record explicitly so the test does not wait thirty days.
+        from bson import ObjectId
+        from app.services.usage_accounting import UsageCounts, UsageStore, make_usage_event
+        usage = UsageStore(db)
+        expired_usage = make_usage_event(request_id=uuid.uuid4(), user_id=ObjectId(), model="synthetic-model",
+                                         latency_ms=1, counts=UsageCounts(10, 2, 1))
+        future_usage = make_usage_event(request_id=uuid.uuid4(), user_id=ObjectId(), model="synthetic-model",
+                                        latency_ms=1, counts=None)
+        await usage.record(expired_usage)
+        await usage.record(future_usage)
+        await db.agent_usage.update_one({"_id": str(expired_usage.request_id)}, {"$set": {"expires_at": past}})
         deadline = asyncio.get_running_loop().time() + 150
         while True:
             remaining = [name for name in documents if await db[name].find_one({"_id": "expired"}) is not None]
+            if await db.agent_usage.find_one({"_id": str(expired_usage.request_id)}) is not None:
+                remaining.append("agent_usage")
             if not remaining:
                 break
             if asyncio.get_running_loop().time() >= deadline:
@@ -124,6 +138,7 @@ def test_live_ttl_monitor_removes_expired_records_and_preserves_live_records():
         for name in documents:
             assert await db[name].find_one({"_id": "future"}) is not None
         assert await db.users.find_one({"_id": "verified"}) is not None
+        assert await db.agent_usage.find_one({"_id": str(future_usage.request_id)}) == future_usage.document()
     run_scenario(scenario)
 
 
@@ -751,4 +766,81 @@ def test_live_owner_http_password_rate_limit_and_elapsed_window_recovery():
                 assert verify_access_token(recovered.json()["access_token"], secret=SECRET)["role"] == "owner"
         finally:
             await app.state.owner_login.close()
+    run_scenario(scenario)
+
+
+def test_live_usage_writer_roundtrip_concurrent_duplicates_and_conflicts():
+    """One-node Mongo integration for a disconnected prototype, not actual provider usage."""
+    from dataclasses import replace
+    from decimal import Decimal
+    from bson import ObjectId
+    from app.services.usage_accounting import (PriceSchedule, UsageCounts, UsageStore,
+                                                UsageUnavailable, make_usage_event)
+    async def scenario(db):
+        await create_indexes(db)
+        user = ObjectId()
+        event = make_usage_event(request_id=uuid.uuid4(), user_id=user, model="synthetic-model", latency_ms=42,
+            counts=UsageCounts(1_000_000, 500_000, 250_000),
+            pricing=PriceSchedule("synthetic-v1", Decimal("1.25"), Decimal("2")))
+        store = UsageStore(db)
+        await asyncio.gather(*(store.record(event) for _ in range(20)))
+        assert await db.agent_usage.count_documents({}) == 1
+        document = await db.agent_usage.find_one({"_id": str(event.request_id)})
+        assert document == event.document()
+        assert document["usage_status"] == "reported" and document["estimated_cost_inr"] == "2.750000"
+        assert not {"prompt", "output", "api_key", "email"}.intersection(document)
+        for conflicting in (replace(event, latency_ms=43), replace(event, user_id=ObjectId()),
+                            replace(event, counts=UsageCounts(1, 2, 3))):
+            with pytest.raises(UsageUnavailable):
+                await store.record(conflicting)
+        assert await db.agent_usage.find_one({"_id": str(event.request_id)}) == document
+        unknown = make_usage_event(request_id=uuid.uuid4(), user_id=user, model="synthetic-model", latency_ms=7,
+                                   counts=None)
+        await store.record(unknown)
+        assert await db.agent_usage.find_one({"_id": str(unknown.request_id)}) == unknown.document()
+        assert unknown.document()["usage_status"] == "unknown"
+        assert unknown.document()["estimated_cost_inr"] is None
+    run_scenario(scenario)
+
+
+def test_live_usage_unknown_write_recovers_only_with_identical_event():
+    """Simulate lost response after an actual majority write, not a network/failover drill."""
+    from dataclasses import replace
+    from bson import ObjectId
+    from app.services.usage_accounting import UsageCounts, UsageStore, UsageUnavailable, make_usage_event
+
+    class LoseInsertResponse:
+        def __init__(self, real):
+            self.real = real
+            self.calls = 0
+        def with_options(self, **kwargs):
+            self.real = self.real.with_options(**kwargs)
+            return self
+        async def insert_one(self, document):
+            self.calls += 1
+            await self.real.insert_one(document)
+            raise TimeoutError("synthetic lost write response")
+        def __getattr__(self, key):
+            return getattr(self.real, key)
+
+    class WrappedDB:
+        def __init__(self, db):
+            self.collection = LoseInsertResponse(db.agent_usage)
+        def __getitem__(self, name):
+            assert name == "agent_usage"
+            return self.collection
+
+    async def scenario(db):
+        await create_indexes(db)
+        event = make_usage_event(request_id=uuid.uuid4(), user_id=ObjectId(), model="synthetic-model", latency_ms=7,
+                                 counts=UsageCounts(4, 2, 1))
+        wrapped = WrappedDB(db)
+        with pytest.raises(UsageUnavailable) as error:
+            await UsageStore(wrapped).record(event)
+        assert "synthetic" not in str(error.value) and wrapped.collection.calls == 1
+        assert await db.agent_usage.find_one({"_id": str(event.request_id)}) == event.document()
+        with pytest.raises(UsageUnavailable):
+            await UsageStore(db).record(replace(event, latency_ms=8))
+        await UsageStore(db).record(event)
+        assert await db.agent_usage.count_documents({}) == 1
     run_scenario(scenario)
