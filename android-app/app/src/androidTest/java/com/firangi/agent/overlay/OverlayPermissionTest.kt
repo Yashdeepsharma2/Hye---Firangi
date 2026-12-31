@@ -78,4 +78,17 @@ class OverlayPermissionTest {
         assertFalse(Settings.canDrawOverlays(context))
         waitUntil { OverlayStatus.state.value == "Overlay permission unavailable" }
     }
+    @Test(timeout = 155_000L) fun activePreviewStopsAfterItsTwoMinuteTimeout() {
+        mode("allow")
+        assertTrue(Settings.canDrawOverlays(context))
+        context.startService(Intent(context, OverlayService::class.java))
+        waitUntil { OverlayStatus.state.value == "Edge preview active (up to 2 minutes)" }
+        val started = SystemClock.uptimeMillis()
+        val deadline = started + 140_000L
+        while (OverlayStatus.state.value == "Edge preview active (up to 2 minutes)" &&
+            SystemClock.uptimeMillis() < deadline) SystemClock.sleep(200)
+        val elapsed = SystemClock.uptimeMillis() - started
+        assertTrue("Preview stopped before the timeout", elapsed >= 115_000L)
+        assertTrue("Preview did not stop after its timeout", OverlayStatus.state.value == "Stopped")
+    }
 }
