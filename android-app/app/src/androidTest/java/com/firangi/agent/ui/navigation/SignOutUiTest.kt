@@ -70,6 +70,7 @@ class SignOutUiTest {
         assertEquals("synthetic-token" to "user", runBlocking { store.session() })
         compose.onNodeWithText("Forget local session").performClick()
         compose.onNodeWithText("Forget on this device").performClick()
+        compose.waitUntil(15_000) { compose.onAllNodesWithText("Local session removed.", substring = true).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("Local session removed.", substring = true).assertExists()
         assertNull(runBlocking { store.session() })
         assertEquals(1, server.requestCount)
@@ -106,8 +107,8 @@ class SignOutUiTest {
         compose.waitUntil(15_000) { compose.onAllNodesWithText("Session already active").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("Request code").performClick()
         compose.waitUntil(15_000) { compose.onAllNodesWithText("Transfer session").fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithText("Password").performTextInput("third password")
-        compose.onNodeWithText("Six-digit code").performTextInput("123456")
+        compose.onNodeWithText("Password").performScrollTo().performTextInput("third password")
+        compose.onNodeWithText("Six-digit code").performScrollTo().performTextInput("123456")
         compose.onNodeWithText("Confirm").performScrollTo().performClick()
         compose.waitUntil(15_000) { compose.onAllNodesWithText("Welcome").fetchSemanticsNodes().isNotEmpty() }
         val login1 = server.takeRequest(5, TimeUnit.SECONDS)!!
