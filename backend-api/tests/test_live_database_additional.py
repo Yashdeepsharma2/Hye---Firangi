@@ -251,3 +251,127 @@ def test_live_expired_password_reset_code_cannot_change_password(monkeypatch):
         finally:
             await service.close()
     run_scenario(scenario)
+
+
+def test_live_legacy_signup_bson_verification_and_resend(monkeypatch):
+    from test_signup_verification import EMAIL, OTP, records, service as verifier
+    from test_signup_resend import NEW_OTP, make_service
+    from test_signup_verification import FakeQueue
+
+    monkeypatch.setattr("app.services.signup_resend.generate_otp", lambda: NEW_OTP)
+
+    async def scenario(db):
+        await create_indexes(db)
+        now = datetime.now(timezone.utc)
+        user, otp = records()
+        user.pop("signup_otp_generation", None)
+        user.pop("signup_otp_sent_at", None)
+        otp.pop("signup_generation", None)
+        user.update(created_at=now - timedelta(minutes=2), unverified_expires_at=now + timedelta(hours=1))
+        otp.update(created_at=now - timedelta(minutes=1), expires_at=now + timedelta(minutes=5))
+        await db.users.insert_one(user)
+        await db.email_otps.insert_one(otp)
+        assert await verifier(db).verify(email=EMAIL, otp=OTP) is not None
+        await db.users.delete_many({})
+        await db.email_otps.delete_many({})
+        await db.users.insert_one(user)
+        await db.email_otps.insert_one(otp)
+        queue = FakeQueue()
+        await make_service(db, queue).resend(email=EMAIL)
+        saved = await db.users.find_one({"_id": user["_id"]})
+        assert saved["signup_otp_generation"] == 1 and len(queue.jobs) == 1
+        assert await verifier(db).verify(email=EMAIL, otp=OTP) is None
+        assert await verifier(db).verify(email=EMAIL, otp=NEW_OTP) is not None
+    run_scenario(scenario)
+
+
+def test_live_http_password_and_otp_transfer_with_real_replica(monkeypatch):
+    import httpx
+    from pydantic import SecretStr
+    from app.config import Settings
+    from app.core.active_session import ActiveSessionGuard, SessionRevoked
+    from app.core.security import create_access_token
+    from app.main import create_app
+    from app.services.login import LoginService
+    from test_login import EMAIL, PASSWORD, SECRET
+    from test_session_transfer import CODE, active_db, service
+    from test_signup_verification import FakeQueue
+    from test_session_transfer import FakeLimiter
+
+    monkeypatch.setattr("app.services.session_transfer.generate_otp", lambda: CODE)
+
+    async def scenario(db):
+        await create_indexes(db)
+        user = active_db().docs["users"][0]
+        await db.users.insert_one(user)
+        old_token = create_access_token(email=EMAIL, role="user", session_id=user["active_session_id"],
+                                        session_version=user["session_version"], secret=SECRET)
+        queue = FakeQueue()
+        app = create_app(Settings(_env_file=None))
+        app.state.rate_limiter = FakeLimiter()
+        app.state.login_service = LoginService(db, secret=SecretStr(SECRET))
+        app.state.session_transfer = service(db, queue)
+        transport = httpx.ASGITransport(app=app, client=("127.0.0.1", 1234))
+        try:
+            async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+                wrong = {"email": EMAIL, "password": "wrong"}
+                correct = {"email": EMAIL, "password": PASSWORD}
+                assert (await client.post("/auth/session/transfer/request", json=wrong)).status_code == 401
+                assert not queue.jobs and await db.email_otps.count_documents({}) == 0
+                assert (await client.post("/auth/session/transfer/request", json=correct)).status_code == 202
+                assert len(queue.jobs) == 1
+                body = {**correct, "otp": CODE, "phone_label": "My phone"}
+                response = await client.post("/auth/session/transfer/confirm", json=body)
+                assert response.status_code == 200 and response.headers["cache-control"] == "no-store"
+                new_token = response.json()["access_token"]
+                guard = ActiveSessionGuard(db, secret=SecretStr(SECRET))
+                await guard.validate(new_token)
+                with pytest.raises(SessionRevoked):
+                    await guard.validate(old_token)
+                assert (await client.post("/auth/session/transfer/confirm", json=body)).status_code == 400
+        finally:
+            await app.state.login_service.close()
+    run_scenario(scenario)
+
+
+def test_live_shared_otp_send_budget_across_http_routes(monkeypatch):
+    import httpx
+    from pydantic import SecretStr
+    from app.config import Settings
+    from app.core.rate_limiter import RateLimiter
+    from app.main import create_app
+    from app.services.login import LoginService
+    from test_login import EMAIL, PASSWORD, SECRET
+    from test_password_reset import svc as reset_service
+    from test_session_transfer import CODE, active_db, service as transfer_service
+    from test_signup_resend import make_service as resend_service
+    from test_signup_verification import FakeQueue
+
+    monkeypatch.setattr("app.services.password_reset.generate_otp", lambda: CODE)
+    monkeypatch.setattr("app.services.session_transfer.generate_otp", lambda: CODE)
+
+    async def scenario(db):
+        await create_indexes(db)
+        await db.users.insert_one(active_db().docs["users"][0])
+        queue = FakeQueue()
+        app = create_app(Settings(_env_file=None))
+        app.state.rate_limiter = RateLimiter(db, secret=SECRET)
+        app.state.login_service = LoginService(db, secret=SecretStr(SECRET))
+        app.state.signup_resend = resend_service(db, queue)
+        app.state.password_reset = reset_service(db, queue)
+        app.state.session_transfer = transfer_service(db, queue)
+        transport = httpx.ASGITransport(app=app, client=("127.0.0.1", 1234))
+        try:
+            async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+                assert (await client.post("/auth/signup/resend", json={"email": EMAIL})).status_code == 202
+                assert (await client.post("/auth/password/reset/request", json={"email": EMAIL})).status_code == 202
+                assert (await client.post("/auth/session/transfer/request", json={"email": EMAIL, "password": PASSWORD})).status_code == 202
+                before = len(queue.jobs)
+                denied = await client.post("/auth/signup/resend", json={"email": EMAIL})
+                assert denied.status_code == 429 and int(denied.headers["retry-after"]) > 0
+                assert len(queue.jobs) == before == 2
+                assert await db.email_otps.count_documents({}) == 2
+        finally:
+            await app.state.login_service.close()
+            await app.state.password_reset.close()
+    run_scenario(scenario)
