@@ -83,13 +83,14 @@ class PlanCatalogUiTest {
     }
 
     @Test fun authenticatedCatalogIsClearlySeparateFromExamplesAndCannotPurchase() {
-        server.enqueue(MockResponse().setResponseCode(200).setBody("""{"plans":[{"plan_id":"synthetic","name":"Synthetic Server Plan","price_inr":345,"billing_interval":"month"}],"purchase_available":false,"quota_enforced":false}"""))
+        server.enqueue(MockResponse().setResponseCode(200).setBody("""{"plans":[{"plan_id":"synthetic","name":"Synthetic Server Plan","price_inr":345,"billing_interval":"month"},{"plan_id":"large","name":"Large Example","price_inr":123456789,"billing_interval":"month"}],"purchase_available":false,"quota_enforced":false}"""))
         launch()
         assertEquals(1, server.requestCount) // No catalog request before explicit tap.
         compose.onNodeWithTag("catalog_load").performScrollTo().performClick()
         compose.waitUntil(15_000) { compose.onAllNodesWithTag("server_plan_synthetic").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("Synthetic Server Plan").assertExists()
         compose.onNodeWithText("Server-listed: ₹345 / month").assertExists()
+        compose.onNodeWithText("Server-listed: ₹12,34,56,789 / month").assertExists()
         compose.onNodeWithText("Server prices are informational only.", substring = true).assertExists()
         compose.onNodeWithText("Planning preview only — not for sale.", substring = true).performScrollTo().assertExists()
         val restore = server.takeRequest(5, TimeUnit.SECONDS)!!

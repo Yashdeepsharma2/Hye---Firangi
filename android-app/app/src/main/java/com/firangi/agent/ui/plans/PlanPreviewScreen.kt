@@ -11,6 +11,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.firangi.agent.core.session.SessionClient
+import com.firangi.agent.ui.format.IndianNumberFormat
 import kotlinx.coroutines.launch
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
@@ -77,7 +78,7 @@ fun PlanPreviewScreen(client: SessionClient? = null, onSessionChanged: () -> Uni
                 Card(Modifier.fillMaxWidth().testTag("server_plan_${plan.id}")) {
                     Column(Modifier.padding(16.dp)) {
                         Text(plan.name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
-                        Text(t("Server-listed: ₹${plan.priceRupees} / month", "सर्वर सूची: ₹${plan.priceRupees} / महीना"))
+                        Text(t("Server-listed: ${IndianNumberFormat.rupees(plan.priceRupees)} / month", "सर्वर सूची: ${IndianNumberFormat.rupees(plan.priceRupees)} / महीना"))
                     }
                 }
             }
@@ -94,7 +95,7 @@ fun PlanPreviewScreen(client: SessionClient? = null, onSessionChanged: () -> Uni
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(name, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
-                    Text(t("Example: ₹${plan.priceRupees} / month", "उदाहरण: ₹${plan.priceRupees} / महीना"))
+                    Text(t("Example: ${IndianNumberFormat.rupees(plan.priceRupees.toLong())} / month", "उदाहरण: ${IndianNumberFormat.rupees(plan.priceRupees.toLong())} / महीना"))
                     Text(t("Planning limits: ${plan.tasks} tasks / month; ${plan.steps} steps / task",
                         "योजना की उदाहरण सीमाएँ: ${plan.tasks} कार्य / महीना; ${plan.steps} चरण / कार्य"))
                     Text(t("No entitlement or expiry information available.", "अधिकार या समाप्ति की जानकारी उपलब्ध नहीं है।"))
