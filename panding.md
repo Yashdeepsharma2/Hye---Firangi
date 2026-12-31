@@ -4,11 +4,13 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 
 ## Numbered pending tasks — main checklist
 
-**Total: 820 individual tasks**: 124 completed aur 696 pending, 100 phases aur 5 shared categories mein. Partial code, mocks, drafts ya plans ko completion mat samjho. Ek task tabhi check/remove karo jab uska implementation aur zaroori verification poora ho; task numbers stable rakho.
+**Total: 820 individual tasks**: 126 completed aur 694 pending, 100 phases aur 5 shared categories mein. Partial code, mocks, drafts ya plans ko completion mat samjho. Ek task tabhi check/remove karo jab uska implementation aur zaroori verification poora ho; task numbers stable rakho.
 
 **Dependencies:** Real accounts, sensitive data, secrets aur payments tab tak use na karo jab tak relevant security, consent, infrastructure aur release blockers close na hon. Agent endpoints fail-closed hain; billing/activation previews working paid flows nahi hain. Mock, scripted-wire aur host checks live replica, provider ya Android device tests nahi hain.
 
-**Latest verification:** Hosted manual [run 52886318915](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52886318915), `77341b1`, passed backend/source, disposable single-node MongoDB replica (no skips), container smoke including actual proxy-header flag, debug Gradle/JVM and API 35 emulator instrumentation. Emulator network tests used local TLS and a synthetic CA; no real provider, production TLS pins, multi-node failover or physical devices were tested.
+**Latest verification (current work):** Hosted push [run 52887812065](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52887812065), `c47cac7`, passed backend/source aur disposable single-node replica checks (no skips). Local backend 896 passed / 54 skipped, source 38 passed. SMTP tests use actual client against a scripted local STARTTLS server, not real Brevo/inbox; calculator tests use fake authentication and limiter. Android network retry change compiled/JVM-tested in manual run [52887575030](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52887575030), but emulator instrumentation was still running when recorded; production TLS and device testing remain pending.
+
+**Previous verification:** Hosted manual [run 52886318915](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52886318915), `77341b1`, passed backend/source, disposable single-node MongoDB replica (no skips), container smoke including actual proxy-header flag, debug Gradle/JVM and API 35 emulator instrumentation. Emulator network tests used local TLS and a synthetic CA; no real provider, production TLS pins, multi-node failover or physical devices were tested.
 
 **Previous database verification:** Hosted [run 52879872911](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52879872911) on `d07eeff` passed backend/source and all disposable single-node MongoDB replica tests with no skips. It exercised TTL cleanup, OTP expiry/deletion races, legacy signup BSON, shared auth send limits, transfer HTTP, and gated cleanup/login/logout/reset interleavings. Local backend 858 passed, 49 skipped (live integrations unavailable), 9 warnings; source tests 37 passed. This push did not run Android/container smoke. It does not prove multi-node failover, real email/provider delivery, production readiness or physical-device behavior. Node 20 Actions deprecation warning remains.
 
@@ -61,7 +63,7 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [ ] **Task 27:** DKIM configure karo.
 - [ ] **Task 28:** Real inbox delivery test karo.
 - [ ] **Task 29:** Bounce aur rejection behavior test karo.
-- [ ] **Task 30:** Mail retry aur uncertain delivery behavior verify karo.
+- [x] **Task 30:** Mail retry aur uncertain delivery behavior verify karo. *Actual SMTP client aur local scripted STARTTLS server par acceptance, temporary/permanent DATA rejection, lost response, bounded retry aur TLS failure test hue; real Brevo/inbox delivery alag pending. Run #52887812065.*
 - [ ] **Task 31:** Durable mail outbox implement karo.
 - [ ] **Task 32:** Mail recovery procedure implement/test karo.
 
@@ -184,7 +186,7 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [x] **Task 114:** Live logout aur cleanup races test karo. *Gated replica test mein cleanup/logout dono orderings ne session ek baar revoke kiya.*
 - [x] **Task 115:** Logout ke baad stale token rejection test karo. *Replica logout ke baad purana token guard ne reject kiya. Run #52812995194.*
 - [ ] **Task 116:** Offline local sign-out UX complete karo. *Progress: API 35 emulator par uncertain network logout ke baad local secure storage clear tested; user-facing UX aur real device pending.*
-- [ ] **Task 117:** Uncertain server revocation recovery UX complete karo. *Progress: Simulated network disconnect par local sign-out hua aur server revocation ka success claim nahi hua; recovery UX pending.*
+- [ ] **Task 117:** Uncertain server revocation recovery UX complete karo. *Progress: Network client mein automatic connection-failure replay disable kiya; emulator par logout disconnect ka exact request count test add hua, hosted instrumentation running; recovery UX pending.*
 - [ ] **Task 118:** Owner logout replica race aur failover test karo.
 - [ ] **Task 119:** Role-specific Android logout device par test karo.
 
@@ -261,7 +263,7 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [ ] **Task 170:** Backup SPKI pin independently verify karo.
 - [ ] **Task 171:** Wrong host aur wrong pin device par test karo.
 - [ ] **Task 172:** Proxy aur redirect behavior test karo.
-- [ ] **Task 173:** TLS outage recovery test karo.
+- [ ] **Task 173:** TLS outage recovery test karo. *Progress: Emulator ke synthetic TLS handshake failure aur explicit recovery ke tests add hue; hosted instrumentation abhi running hai, real origin/pins aur device verify nahi hue.*
 - [ ] **Task 174:** Pin rotation test karo.
 - [ ] **Task 175:** Emergency pin recovery test karo.
 
@@ -694,7 +696,7 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [ ] **Task 471:** Supported calculator operations independently validate karo.
 - [ ] **Task 472:** Hindi explanations independently validate karo. *Code progress: Arithmetic, linear, percentage, GST aur EMI explanation strings ke Hindi source changes likhe; independent validation baaki hai.*
 - [ ] **Task 473:** English explanations independently validate karo. *Code progress: Arithmetic, linear, percentage, GST aur EMI explanation strings ke English source changes likhe; independent validation baaki hai.*
-- [ ] **Task 474:** Unsupported aur general-question handling test karo.
+- [x] **Task 474:** Unsupported aur general-question handling test karo. *Authenticated calculator HTTP tests ne English/Hindi general questions, unsupported operators aur invalid schemas reject kiye, input echo aur answer fallback ke bina; fake auth/limiter. Run #52887812065.*
 - [ ] **Task 475:** GST accuracy aur disclaimer independently review karo. *Code progress: GST method aur rounding explanations add ki hain; financial/tax accuracy aur disclaimer review baaki hai.*
 - [ ] **Task 476:** EMI accuracy aur disclaimer independently review karo. *Code progress: EMI term aur assumptions explanations add ki hain; financial accuracy aur disclaimer review baaki hai.*
 
