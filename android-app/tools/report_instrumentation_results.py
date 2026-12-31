@@ -18,7 +18,7 @@ REQUIRED_CLASSES = {
     "com.firangi.agent.core.safety.ForegroundShortcutTest": 1,
     "com.firangi.agent.core.session.SessionClientNetworkTest": 12,
     "com.firangi.agent.ui.plans.PlanCatalogUiTest": 7,
-    "com.firangi.agent.ui.profile.ProfileUiTest": 6,
+    "com.firangi.agent.ui.profile.ProfileUiTest": 8,
     "com.firangi.agent.ui.format.IndianNumberFormatInstrumentedTest": 1,
     "com.firangi.agent.overlay.OverlayTaskRemovalTest": 2,
     "com.firangi.agent.overlay.AvatarPreviewAccessibilityTest": 1,

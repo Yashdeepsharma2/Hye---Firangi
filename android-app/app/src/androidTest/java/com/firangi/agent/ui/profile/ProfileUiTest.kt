@@ -172,6 +172,37 @@ class ProfileUiTest {
         compose.onNodeWithText("Back").performScrollTo().assertHasClickAction()
     }
 
+    @Test fun clearWhileRequestIsInFlightPreventsLateDisplay() {
+        server.enqueue(MockResponse().setResponseCode(200).setBody(profile).setBodyDelay(2, TimeUnit.SECONDS))
+        server.enqueue(MockResponse().setResponseCode(200).setBody("""{"active":true}"""))
+        launch()
+        compose.onNodeWithText("Load details").performScrollTo().performClick()
+        compose.waitUntil(15_000) { server.requestCount >= 2 }
+        compose.onNodeWithText("Clear").performScrollTo().performClick()
+        // SessionClient serializes requests, so the probe ends after the delayed response.
+        assertEquals(200, runBlocking { client.protectedCall("/auth/session") }.status)
+        compose.waitForIdle()
+        compose.onNodeWithText("Example Name", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("example@example.test", substring = true).assertDoesNotExist()
+        assertEquals(3, server.requestCount)
+    }
+
+    @Test fun userCanNavigateAwayAndReopenWithoutRetainingProfile() {
+        server.enqueue(MockResponse().setResponseCode(200).setBody("""{"active":true}"""))
+        server.enqueue(MockResponse().setResponseCode(200).setBody(profile))
+        compose.setContent { MaterialTheme { AppShell(client, store, debug = true, onLocked = {}) } }
+        waitFor("Welcome")
+        compose.onNodeWithText("Account details").performScrollTo().performClick()
+        assertEquals(2, server.requestCount) // Navigation does not itself fetch profile.
+        compose.onNodeWithText("Load details").performScrollTo().performClick()
+        waitFor("Example Name")
+        compose.onNodeWithText("Back").performScrollTo().performClick()
+        compose.onNodeWithText("Account details").performScrollTo().performClick()
+        compose.onNodeWithText("Example Name", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Load details").assertExists()
+        assertEquals(3, server.requestCount)
+    }
+
     @Test fun ownerHomeDoesNotOfferUserProfileOrLoadIt() {
         runBlocking { store.saveSession("synthetic-owner-token", "owner") }
         client = SessionClient(store, server.url("/").toString(), transport)
