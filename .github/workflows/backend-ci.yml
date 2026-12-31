@@ -89,6 +89,13 @@ jobs:
             exit 1
           fi
           echo "::notice title=Pulled MongoDB image digest::$digest"
+          docker pull mongo:7
+          compose_digest="$(docker image inspect mongo:7 --format '{{index .RepoDigests 0}}')"
+          if ! [[ "$compose_digest" =~ ^mongo@sha256:[a-f0-9]{64}$ ]]; then
+            echo 'Missing expected Compose MongoDB image digest' >&2
+            exit 1
+          fi
+          echo "::notice title=Compose MongoDB image digest::$compose_digest"
       - name: Run backend tests including live replica-set tests
         env:
           PYTHONPATH: backend-api
