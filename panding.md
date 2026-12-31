@@ -6,6 +6,8 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 
 **Total: 820 individual tasks**: 190 completed aur 630 pending, 100 phases aur 5 shared categories mein. Partial code, mocks, drafts ya plans ko completion mat samjho. Ek task tabhi check/remove karo jab uska implementation aur zaroori verification poora ho; task numbers stable rakho.
 
+**Current mail-budget progress (partial):** `7221baf` adds operator-configured shared Mongo hourly/daily SMTP attempt budgets, including retries and fail-closed behavior; `074d3cf` adds a planned-election synthetic test. Local backend 918 passed / 68 skipped (live DB unavailable), source 45 passed, pip check passed. Hosted [#52952629486](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52952629486) is running; check its outcome before treating live tests as passed. Task 55 remains open: this controls only workers sharing one database, not all provider-account traffic; actual provider quota, external senders, monitoring and production configuration remain unverified. Details and starvation/availability caveats: `docs/MAIL_SEND_BUDGET.md`.
+
 **Latest completed verification:** Manual [#52947720639](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52947720639), `10fc96d`, passed backend, disposable Mongo, planned election, container and Android debug/JVM/API 35 emulator: 68 cases, zero skips; required lifecycle/consent/accessibility classes were present. Local backend 914 passed / 67 skipped, source 45 passed. These are not physical-device, real provider, production or release evidence.
 
 **Earlier completed verification:** Manual [#52946636471](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52946636471), `5348bb3`, passed backend, disposable Mongo, planned election, container and debug/JVM/API 35 emulator: 68 cases, no skips. Listener regrant and activity task removal/orientation use a disposable emulator; they do not prove physical-device, compositor, provider or production behavior.
@@ -136,7 +138,7 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [x] **Task 52:** Rate limiter failover test karo. *Majority-write limiter par full bucket, concurrent requests aur nayi primary par continued block test hua. Run #52899658549; ek planned election, nontransactional IP/email buckets aur production load/partition testing pending.*
 - [x] **Task 53:** Trusted proxy aur client IP behavior test karo. *Uvicorn loopback tests ne disabled, untrusted aur trusted proxy peer behavior verify kiya; hosted container smoke ne running process ka proxy-header flag verify kiya. Run #52886318915; deployed proxy configuration separately pending.*
 - [ ] **Task 54:** Har future endpoint ke liye rate-limit coverage decide karo.
-- [ ] **Task 55:** Provider-wide send budget implement karo.
+- [ ] **Task 55:** Provider-wide send budget implement karo. *Partial: shared-database per-attempt hourly/daily guard for configured SMTP and retries implemented; provider-account-wide scope, external sender coordination, actual quota and production verification pending. Hosted synthetic tests currently running; see `docs/MAIL_SEND_BUDGET.md`.*
 - [ ] **Task 56:** Edge abuse controls implement karo.
 - [ ] **Task 57:** Relevant endpoint cooldowns cover karo.
 
