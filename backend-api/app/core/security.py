@@ -17,6 +17,7 @@ from typing import Any, Literal
 import jwt
 from argon2 import PasswordHasher, Type
 from argon2.exceptions import InvalidHashError, VerificationError
+from pymongo.write_concern import WriteConcern
 
 from app.db.mongo import normalize_email
 
@@ -157,11 +158,13 @@ async def issue_nonce(db: Any, *, ttl_seconds: int = 60) -> str:
         raise ValueError("Nonce TTL must be between 1 and 300 seconds")
     nonce = secrets.token_urlsafe(32)
     now = datetime.now(timezone.utc)
-    await db["security_nonces"].insert_one({
+    result = await db["security_nonces"].with_options(write_concern=WriteConcern("majority")).insert_one({
         "_id": hashlib.sha256(nonce.encode("ascii")).hexdigest(),
         "created_at": now,
         "expires_at": now + timedelta(seconds=ttl_seconds),
     })
+    if not result.acknowledged:
+        raise RuntimeError("Nonce issuance unavailable")
     return nonce
 
 
@@ -170,7 +173,7 @@ async def consume_nonce(db: Any, nonce: str) -> bool:
     if not isinstance(nonce, str) or not _NONCE_RE.fullmatch(nonce):
         return False
     digest = hashlib.sha256(nonce.encode("ascii")).hexdigest()
-    result = await db["security_nonces"].find_one_and_delete({
+    result = await db["security_nonces"].with_options(write_concern=WriteConcern("majority")).find_one_and_delete({
         "_id": digest, "expires_at": {"$gt": datetime.now(timezone.utc)},
     })
     return result is not None
