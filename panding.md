@@ -4,11 +4,13 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 
 ## Numbered pending tasks — main checklist
 
-**Total: 820 individual tasks**: 130 completed aur 690 pending, 100 phases aur 5 shared categories mein. Partial code, mocks, drafts ya plans ko completion mat samjho. Ek task tabhi check/remove karo jab uska implementation aur zaroori verification poora ho; task numbers stable rakho.
+**Total: 820 individual tasks**: 141 completed aur 679 pending, 100 phases aur 5 shared categories mein. Partial code, mocks, drafts ya plans ko completion mat samjho. Ek task tabhi check/remove karo jab uska implementation aur zaroori verification poora ho; task numbers stable rakho.
 
 **Dependencies:** Real accounts, sensitive data, secrets aur payments tab tak use na karo jab tak relevant security, consent, infrastructure aur release blockers close na hon. Agent endpoints fail-closed hain; billing/activation previews working paid flows nahi hain. Mock, scripted-wire aur host checks live replica, provider ya Android device tests nahi hain.
 
-**Latest verification (current work):** Hosted manual [run 52890380706](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52890380706), `a3a9c53`, passed backend/source, disposable single-node replica without skips, container smoke aur Android debug/JVM/API 35 emulator. Synthetic proxy/CA aur fake mail use hue; no real providers, production pins, physical devices ya multi-node failover. Local backend 899 passed, 56 skipped; source 38 passed. Earlier manual runs #52889415261 and #52889670664 failed a CONNECT assertion; corrected before this passing run.
+**Latest verification (current work):** Hosted manual [run 52899658549](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52899658549) passed backend/source, disposable single-node MongoDB, container smoke aur three-node planned-stepdown failover jobs; Android debug/JVM job was still running at this update. Failover covered nonce, limiter, signup verification, login, reset, owner logout aur integrity challenges in one controlled election; uncertain outcomes were not assumed to fail. It does not establish partition/crash/rollback, provider, production or physical-device behavior. Local backend **907 passed, 59 skipped**, source **38 passed**; `pip check`, compileall aur diff check passed. Android accessibility disablement was separately verified by successful manual run #52898320637.
+
+**Previous verification:** Hosted manual [run 52890380706](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52890380706), `a3a9c53`, passed backend/source, disposable single-node replica without skips, container smoke aur Android debug/JVM/API 35 emulator. Synthetic proxy/CA aur fake mail use hue; no real providers, production pins, physical devices ya multi-node failover. Local backend 899 passed, 56 skipped; source 38 passed. Earlier manual runs #52889415261 and #52889670664 failed a CONNECT assertion; corrected before this passing run.
 
 **Previous verification:** Hosted push [run 52887812065](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52887812065), `c47cac7`, passed backend/source aur disposable single-node replica checks (no skips). Local backend 896 passed / 54 skipped, source 38 passed. SMTP tests use actual client against a scripted local STARTTLS server, not real Brevo/inbox; calculator tests use fake authentication and limiter. Manual run [52887575030](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52887575030) on `5d687a4` also passed backend, single-node replica, container, Android debug/JVM and API 35 emulator; synthetic TLS only, production TLS and physical-device testing remain pending.
 
@@ -53,7 +55,7 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 
 - [x] **Task 19:** Live nonce expiry test karo. *Expired nonce ko TTL cleanup se pehle bhi live database par reject kiya. Run #52805785559.*
 - [x] **Task 20:** Live nonce single-use concurrency test karo. *Ek live nonce ke 20 concurrent consumers mein exactly ek successful hua. Run #52805785559.*
-- [ ] **Task 21:** Nonce race aur failover test karo.
+- [x] **Task 21:** Nonce race aur failover test karo. *Disposable three-node replica par planned stepdown mein concurrent nonce consumers aur election ke baad single-use state test hua; unknown outcomes unknown rahe. Run #52899658549; partitions/crash/production durability alag pending.*
 - [ ] **Task 22:** Security configuration verify karo.
 - [ ] **Task 23:** Secret rotation procedure verify karo.
 - [ ] **Task 24:** Sensitive endpoints ki independent security review karao.
@@ -99,7 +101,7 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 ### Phase 09 — Rate limiting
 
 - [x] **Task 51:** Live concurrent MongoDB rate-limit pipeline test karo. *20 concurrent requests ke live MongoDB rate-limit test mein configured do allowed the. Run #52805785559.*
-- [ ] **Task 52:** Rate limiter failover test karo.
+- [x] **Task 52:** Rate limiter failover test karo. *Majority-write limiter par full bucket, concurrent requests aur nayi primary par continued block test hua. Run #52899658549; ek planned election, nontransactional IP/email buckets aur production load/partition testing pending.*
 - [x] **Task 53:** Trusted proxy aur client IP behavior test karo. *Uvicorn loopback tests ne disabled, untrusted aur trusted proxy peer behavior verify kiya; hosted container smoke ne running process ka proxy-header flag verify kiya. Run #52886318915; deployed proxy configuration separately pending.*
 - [ ] **Task 54:** Har future endpoint ke liye rate-limit coverage decide karo.
 - [ ] **Task 55:** Provider-wide send budget implement karo.
@@ -135,7 +137,7 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [x] **Task 76:** Replica set par email verification transaction verify karo. *Live replica verification transaction mein user verified aur OTP consumed hua. Run #52805785559.*
 - [x] **Task 77:** Replica set par first-session creation verify karo. *Replica transaction ke successful token ko live ActiveSessionGuard aur stored session se verify kiya. Run #52812995194.*
 - [x] **Task 78:** OTP TTL race test karo. *Gated live transaction mein OTP expiry aur simulated deletion read/write ke beech test hue; actual TTL monitor separate test mein chala.*
-- [ ] **Task 79:** Verification failover test karo.
+- [x] **Task 79:** Verification failover test karo. *Gated signup verification transaction ko planned stepdown par aur independent naya verification elected primary par test kiya; returned token/OTP/session state aur uncertain outcome inspect hua. Run #52899658549; real mail aur crash/partition pending.*
 - [x] **Task 80:** Duplicate confirmation test karo. *Live replica par paanch concurrent verification confirmations mein sirf ek token mila. Run #52805785559.*
 - [x] **Task 81:** Lost verification response recovery test karo. *Lost verification response simulate karke password-authenticated transfer se naya session aur old-token revocation replica par test hua; fake mail, UX pending. Run #52885376407.*
 
@@ -157,7 +159,7 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [x] **Task 92:** Session expiry boundary test karo. *Live replica par server time se future session accepted aur past session rejected; tests near boundary include scheduling margin. Run #52812995194.*
 - [x] **Task 93:** Session idle boundary test karo. *Live replica par 30-minute idle limit ke dono taraf server-time values test ki; scheduling margin use hua. Run #52812995194.*
 - [ ] **Task 94:** Login conflict UX complete aur test karo.
-- [ ] **Task 95:** Login failover test karo.
+- [x] **Task 95:** Login failover test karo. *Gated login session issuance ko planned election par aur separate fresh login elected primary par test kiya; unknown write ko failed nahi maana. Run #52899658549; other failure modes aur recovery pending.*
 - [ ] **Task 96:** Login recovery test karo.
 
 ### Phase 15 — Session transfer
@@ -189,7 +191,7 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [x] **Task 115:** Logout ke baad stale token rejection test karo. *Replica logout ke baad purana token guard ne reject kiya. Run #52812995194.*
 - [ ] **Task 116:** Offline local sign-out UX complete karo. *Progress: API 35 emulator par uncertain network logout ke baad local secure storage clear tested; user-facing UX aur real device pending.*
 - [ ] **Task 117:** Uncertain server revocation recovery UX complete karo. *Progress: Connection-failure retry disable aur SessionClient POST body one-shot ki; API 35 emulator par disconnect aur Retry-After zero ke baad no replay/local logout test hue. Reconciliation aur recovery UX pending. Run #52890380706.*
-- [ ] **Task 118:** Owner logout replica race aur failover test karo.
+- [x] **Task 118:** Owner logout replica race aur failover test karo. *Three-node planned election par concurrent owner logout, persisted state aur stale token check; healthy elected primary par independent 10-way race mein ek success. Run #52899658549; partitions/crash pending.*
 - [ ] **Task 119:** Role-specific Android logout device par test karo.
 
 ### Phase 18 — Password reset
@@ -199,7 +201,7 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [x] **Task 122:** Reset replay prevention test karo. *Replica par successful password reset OTP replay reject hua, version dobara nahi badha. Run #52812995194.*
 - [x] **Task 123:** Reset ke baad session revocation test karo. *Replica password reset ke baad purana active session guard ne reject kiya. Run #52812995194.*
 - [x] **Task 124:** Reset OTP TTL behavior test karo. *Live reset OTP expiry rejection aur asynchronous TTL monitor deletion/future retention verify hua.*
-- [ ] **Task 125:** Reset failover test karo.
+- [x] **Task 125:** Reset failover test karo. *Gated reset transaction ko planned stepdown par snapshot se password/OTP/session consistency check ki; nayi primary par separate reset aur replay rejection verified. Run #52899658549; real delivery aur other failures pending.*
 - [x] **Task 126:** Reset rate limiting verify karo. *In-process HTTP par real Mongo email send/verify budgets aur 429 Retry-After test hue; reset handler test double, live provider pending.*
 - [ ] **Task 127:** Reset mail delivery test karo.
 - [ ] **Task 128:** Password reset ki security review karao.
@@ -300,7 +302,7 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [ ] **Task 193:** Android integrity reporting integration complete karo.
 - [ ] **Task 194:** Actual signed release metadata verify karo.
 - [x] **Task 195:** Integrity nonce races live test karo. *Single-node replica par ek integrity challenge ke concurrent checks mein ek successful aur baaki rejected hue; multi-node failover pending. Run #52812995194.*
-- [ ] **Task 196:** Integrity failover live test karo.
+- [x] **Task 196:** Integrity failover live test karo. *Session-bound integrity challenge consumption ka concurrent race aur pre/post-election replay/untouched checks disposable three-node replica par run hue. Run #52899658549; self-reported metadata attestation nahi hai aur partitions/crash pending.*
 - [ ] **Task 197:** Independent attestation policy verify karo.
 - [x] **Task 198:** Ensure self-reported metadata alone se access grant na ho. *Real replica + in-process HTTP par matching integrity report attested=false raha, bina session agent deny hua, valid session par agent disabled raha aur revoked session reject hua. Run #52885376407.*
 
@@ -663,7 +665,7 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [ ] **Task 445:** Agent cost reservation aur reconciliation implement/test karo.
 - [ ] **Task 446:** Agent input validation implement/test karo. *Code progress: Disconnected input model mein control/bidi/invalid Unicode checks add hue; active endpoint integration aur complete validation tests pending hain.*
 - [ ] **Task 447:** Safe agent execution implement/test karo.
-- [ ] **Task 448:** Sab prerequisites verify hone tak agent endpoints fail-closed rakho.
+- [x] **Task 448:** Sab prerequisites verify hone tak agent endpoints fail-closed rakho. *Dono agent routes configured synthetic keys aur forged headers ke saath bhi authenticated/rate-limited hone ke baad 503 fail closed rahe; body/provider access nahi hua. Run #52898269827. Future enabling ke liye prerequisites aur independent review abhi pending.*
 
 ### Phase 66 — Context
 
@@ -750,7 +752,7 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [ ] **Task 508:** Allowed packages enforce/test karo.
 - [ ] **Task 509:** Action race handling test karo.
 - [ ] **Task 510:** Stop aur cancellation safety prove karo.
-- [ ] **Task 511:** Safety proof se pehle executor disabled rakho.
+- [x] **Task 511:** Safety proof se pehle executor disabled rakho. *Accessibility manifest mein window retrieval aur gesture capability disabled; preview executor all action types deny karta hai. Source tests aur Android debug/JVM build run #52898320637 passed; future executor enablement aur safety proof pending.*
 
 ### Phase 74 — Text/apps
 
@@ -1002,8 +1004,8 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [ ] **Task 694:** Real Brevo integration coverage implement/run karo.
 - [ ] **Task 695:** Provider integration coverage implement/run karo.
 - [ ] **Task 696:** Authentication races test karo. *Hosted single-node replica test user session replacement, ban aur idle-before-touch exercise karta hai; broader auth races pending hain.*
-- [ ] **Task 697:** Session transfer races test karo. *Hosted replica test session replacement-before-touch exercise karta hai; real transfer transaction races pending hain.*
-- [ ] **Task 698:** Integrity races test karo.
+- [x] **Task 697:** Session transfer races test karo. *Single-node disposable replica par concurrent transfer confirmations, logout/transfer race aur reset/transfer race tests run hue; fake mail, limited schedules aur failover alag pending. Run #52899658549.*
+- [x] **Task 698:** Integrity races test karo. *Single-node replica par concurrent integrity nonce checks aur disposable three-node planned-election challenge race run hue. Run #52899658549; metadata attestation nahi aur other failure modes pending.*
 - [ ] **Task 699:** Approval aur redemption coverage implement/run karo.
 - [ ] **Task 700:** Quota coverage implement/run karo.
 - [ ] **Task 701:** Owner bypass policy tests implement/run karo.
