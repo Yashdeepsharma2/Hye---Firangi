@@ -67,6 +67,12 @@ class MicrophoneConsentUiTest {
         compose.onNodeWithText("Firangi will access the microphone", substring = true).assertExists()
         compose.onNodeWithText("Cancel").performClick()
         assertTrue(calls.isEmpty())
+        compose.runOnIdle { ForegroundPresence.activityResumed = false }
+        compose.onNodeWithText("Start 10-second local mic test").performScrollTo().performClick()
+        compose.onNodeWithText("Start test").performClick()
+        compose.onNodeWithText("Test needs a visible app and granted permissions.").assertExists()
+        assertTrue(calls.isEmpty())
+        compose.runOnIdle { ForegroundPresence.activityResumed = true }
         compose.onNodeWithText("Start 10-second local mic test").performScrollTo().performClick()
         compose.onNodeWithText("Start test").performClick()
         compose.runOnIdle {
