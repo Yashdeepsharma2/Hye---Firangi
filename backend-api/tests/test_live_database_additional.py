@@ -863,3 +863,42 @@ def test_live_usage_duplicate_guard_does_not_survive_record_deletion():
         await store.record(event)
         assert await db.agent_usage.find_one({"_id": str(event.request_id)}) == event.document()
     run_scenario(scenario)
+
+
+def test_live_integrity_alert_throttling_per_subject_and_global():
+    """Real Mongo buckets, fake queue: no claims about SMTP or deployed abuse controls."""
+    from dataclasses import replace
+    from bson import ObjectId
+    from test_signup_verification import FakeQueue
+
+    async def scenario(db):
+        await create_indexes(db)
+        await db.owner_config.insert_one({"_id": "primary", "alert_email": "alerts@example.com"})
+        queue = FakeQueue()
+        svc = service(db, queue)
+        subjects = [replace(principal(), user_id=ObjectId(), email=f"person{i}@example.com") for i in range(6)]
+
+        async def reject(user):
+            with pytest.raises(IntegrityRejected):
+                await svc.check(user, evidence("x" * 43))
+
+        await reject(subjects[0])
+        await reject(subjects[0])
+        assert len(queue.jobs) == 0
+        # Simulate several app workers sharing MongoDB. Only one alert for the subject.
+        await asyncio.gather(*(reject(subjects[0]) for _ in range(8)))
+        assert len(queue.jobs) == 1
+        for user in subjects[1:]:
+            for _ in range(3):
+                await reject(user)
+        assert len(queue.jobs) == 5  # one subject was denied by the global hourly bucket
+        assert all(job["template"] == "integrity_warning" for job in queue.jobs)
+        assert all("person" not in repr(job) and "x" * 43 not in repr(job) for job in queue.jobs)
+        assert await db.tamper_events.count_documents({}) == 25
+        # Age limiter events artificially; this tests sliding-window recovery,
+        # not actual one-hour wall-clock behavior or external delivery.
+        old = datetime.now(timezone.utc) - timedelta(hours=2)
+        await db.rate_limit_windows.update_many({}, {"$set": {"events": [old]}})
+        await reject(subjects[0])
+        assert len(queue.jobs) == 6
+    run_scenario(scenario)
