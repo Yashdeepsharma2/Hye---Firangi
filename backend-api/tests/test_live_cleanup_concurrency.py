@@ -204,30 +204,66 @@ def test_live_logout_and_cleanup_interleavings_do_not_double_revoke():
     from app.core.active_session import SessionRevoked
     from app.services.logout import LogoutService
 
+    class PauseLogoutCollection:
+        def __init__(self, collection, gate):
+            self.collection, self.gate = collection, gate
+        def with_options(self, **options):
+            return PauseLogoutCollection(self.collection.with_options(**options), self.gate)
+        async def update_one(self, *args, **kwargs):
+            self.gate.arrived.set()
+            await self.gate.release.wait()
+            return await self.collection.update_one(*args, **kwargs)
+
+    class PauseLogoutDatabase:
+        def __init__(self, db, gate):
+            self.db, self.gate = db, gate
+        def __getitem__(self, name):
+            return PauseLogoutCollection(self.db[name], self.gate)
+
     async def scenario(db):
         doc = user_doc(session_last_activity_at=datetime.now(timezone.utc))
         await db.users.insert_one(doc)
         guard = ActiveSessionGuard(db, secret=SecretStr(SECRET))
         principal = await guard.validate(token_for(doc))
-        # When logout wins while live, later cleanup cannot increment again.
-        await LogoutService(db).logout(principal)
-        await SessionCleanup(db).run_once()
-        saved = await db.users.find_one({"_id": doc["_id"]})
-        assert saved["active_session_id"] is None
-        assert saved["session_version"] == doc["session_version"] + 1
-        # In the opposite ordering, cleanup wins after idle expiry; the stale
-        # principal must not revoke again, even if presented after the write.
+        gate = TouchGate()
+        cleanup = asyncio.create_task(SessionCleanup(GatedDatabase(db, gate)).run_once())
+        try:
+            await asyncio.wait_for(gate.arrived.wait(), timeout=8)
+            # Cleanup is already in flight; logout wins while the session is live.
+            await LogoutService(db).logout(principal)
+            gate.release.set()
+            await asyncio.wait_for(cleanup, timeout=8)
+            saved = await db.users.find_one({"_id": doc["_id"]})
+            assert saved["active_session_id"] is None
+            assert saved["session_version"] == doc["session_version"] + 1
+        finally:
+            gate.release.set()
+            if not cleanup.done():
+                cleanup.cancel()
+                await asyncio.gather(cleanup, return_exceptions=True)
+
         await db.users.delete_many({})
         await db.users.insert_one(doc)
         principal = await guard.validate(token_for(doc))
-        await db.users.update_one({"_id": doc["_id"]}, {"$set": {
-            "session_last_activity_at": datetime.now(timezone.utc) - timedelta(minutes=31)}})
-        await SessionCleanup(db).run_once()
-        with pytest.raises(SessionRevoked):
-            await LogoutService(db).logout(principal)
-        saved = await db.users.find_one({"_id": doc["_id"]})
-        assert saved["active_session_id"] is None
-        assert saved["session_version"] == doc["session_version"] + 1
+        gate = TouchGate()
+        logout = asyncio.create_task(LogoutService(PauseLogoutDatabase(db, gate)).logout(principal))
+        try:
+            await asyncio.wait_for(gate.arrived.wait(), timeout=8)
+            # Expiry and cleanup win while logout is paused before its write.
+            await db.users.update_one({"_id": doc["_id"]}, {"$set": {
+                "session_last_activity_at": datetime.now(timezone.utc) - timedelta(minutes=31)}})
+            await SessionCleanup(db).run_once()
+            gate.release.set()
+            with pytest.raises(SessionRevoked):
+                await asyncio.wait_for(logout, timeout=8)
+            saved = await db.users.find_one({"_id": doc["_id"]})
+            assert saved["active_session_id"] is None
+            assert saved["session_version"] == doc["session_version"] + 1
+        finally:
+            gate.release.set()
+            if not logout.done():
+                logout.cancel()
+                await asyncio.gather(logout, return_exceptions=True)
     run_scenario(scenario)
 
 
@@ -315,5 +351,63 @@ def test_live_password_reset_and_transfer_concurrent_commits(monkeypatch):
                 with pytest.raises(SessionRevoked):
                     await guard.validate(transfer_token)
         finally:
+            await reset.close()
+    run_scenario(scenario)
+
+
+def test_live_login_commit_during_reset_is_revoked_by_reset(monkeypatch):
+    from app.core.active_session import SessionRevoked
+    from app.services.login import LoginService
+    from test_login import EMAIL, PASSWORD
+    from test_password_reset import CODE, NEW, db_with_user, svc as reset_service
+    from test_signup_verification import FakeQueue
+
+    monkeypatch.setattr("app.services.password_reset.generate_otp", lambda: CODE)
+
+    class PauseOtpCollection:
+        def __init__(self, collection, gate):
+            self.collection, self.gate = collection, gate
+        def __getattr__(self, name):
+            return getattr(self.collection, name)
+        async def update_one(self, *args, **kwargs):
+            if not self.gate.arrived.is_set():
+                self.gate.arrived.set()
+                await self.gate.release.wait()
+            return await self.collection.update_one(*args, **kwargs)
+
+    class PauseResetDatabase:
+        def __init__(self, db, gate):
+            self.db, self.gate, self.client = db, gate, db.client
+        def __getitem__(self, name):
+            return PauseOtpCollection(self.db[name], self.gate) if name == "email_otps" else self.db[name]
+
+    async def scenario(db):
+        doc = db_with_user().docs["users"][0]
+        doc.update(active_session_id=None, session_expires_at=None, session_last_activity_at=None,
+                   session_started_at=None, session_phone_label=None)
+        await db.users.insert_one(doc)
+        gate = TouchGate()
+        reset = reset_service(PauseResetDatabase(db, gate), FakeQueue())
+        login = LoginService(db, secret=SecretStr(SECRET))
+        task = None
+        try:
+            await reset.request(email=EMAIL)
+            task = asyncio.create_task(reset.confirm(email=EMAIL, otp=CODE, new_password=NEW))
+            await asyncio.wait_for(gate.arrived.wait(), timeout=8)
+            token = await login.login(email=EMAIL, password=PASSWORD, phone_label="My phone")
+            gate.release.set()
+            assert await asyncio.wait_for(task, timeout=8)
+            saved = await db.users.find_one({"_id": doc["_id"]})
+            assert saved["active_session_id"] is None
+            with pytest.raises(SessionRevoked):
+                await ActiveSessionGuard(db, secret=SecretStr(SECRET)).validate(token)
+            new_token = await login.login(email=EMAIL, password=NEW, phone_label="My phone")
+            await ActiveSessionGuard(db, secret=SecretStr(SECRET)).validate(new_token)
+        finally:
+            gate.release.set()
+            if task is not None and not task.done():
+                task.cancel()
+                await asyncio.gather(task, return_exceptions=True)
+            await login.close()
             await reset.close()
     run_scenario(scenario)
