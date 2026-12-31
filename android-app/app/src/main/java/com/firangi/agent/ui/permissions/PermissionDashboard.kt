@@ -25,6 +25,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
@@ -134,7 +137,7 @@ fun PermissionDashboard(secureStore: SecureStore, onBack: () -> Unit) {
         return FeatureChannels.available(context.getSystemService(NotificationManager::class.java), FeatureChannels.PROJECTION)
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Permission dashboard", style = MaterialTheme.typography.headlineMedium)
+        Text("Permission dashboard", modifier = Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineMedium)
         Text("Permissions optional hain. Sirf zaroorat par allow karein; app bina permission ke bhi chal sakti hai.")
         if (warning.isNotEmpty()) { Text(warning, color = MaterialTheme.colorScheme.error); TextButton(onClick = { warning = "" }) { Text("Dismiss warning") } }
         if (error.isNotEmpty()) { Text(error, color = MaterialTheme.colorScheme.error); TextButton(onClick = { error = "" }) { Text("Dismiss") } }
@@ -154,18 +157,18 @@ fun PermissionDashboard(secureStore: SecureStore, onBack: () -> Unit) {
         Button(onClick = { EmergencyStop.trigger(context) }) { Text("EMERGENCY STOP") }
         Text("Stop preview, mic test, speech previews, projection aur OTP task band karne ki koshish karta hai. Wake listening/automation abhi implement nahi hain.")
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Switch(checked = previewSound, onCheckedChange = { previewSound = it; FeedbackPlayer.setSoundEnabled(context, it) }, modifier = Modifier.testTag("preview_sound"))
+            Switch(checked = previewSound, onCheckedChange = { previewSound = it; FeedbackPlayer.setSoundEnabled(context, it) }, modifier = Modifier.testTag("preview_sound").semantics { contentDescription = "Preview sounds" })
             Text("Preview sounds (optional, default off)")
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Switch(checked = previewHaptic, onCheckedChange = { previewHaptic = it; FeedbackPlayer.setHapticEnabled(context, it) }, modifier = Modifier.testTag("preview_haptic"))
+            Switch(checked = previewHaptic, onCheckedChange = { previewHaptic = it; FeedbackPlayer.setHapticEnabled(context, it) }, modifier = Modifier.testTag("preview_haptic").semantics { contentDescription = "Preview haptics" })
             Text("Preview haptics (optional, default off)")
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Switch(checked = volumeStop, onCheckedChange = {
                 volumeStop = it
                 context.getSharedPreferences(EmergencyStop.FILE, Context.MODE_PRIVATE).edit().putBoolean(EmergencyStop.VOLUME_ENABLED, it).apply()
-            })
+            }, modifier = Modifier.testTag("volume_stop").semantics { contentDescription = "Foreground volume-down stop shortcut" })
             Text("Optional double volume-down stop: only while Firangi is focused; volume also changes.")
         }
         PermissionCard("Accessibility setup", status.accessibility, "Setup-only service: abhi screen content nahi padhti aur actions nahi karti.", actionTag = "accessibility_setup") { explanation = "accessibility" }
@@ -241,7 +244,9 @@ private fun PermissionCard(title: String, granted: Boolean, description: String,
             Text(title, style = MaterialTheme.typography.titleMedium)
             Text(if (granted) "Allowed" else "Not allowed", modifier = Modifier.testTag(statusTag))
             Text(description)
-            OutlinedButton(onClick = onClick, modifier = Modifier.testTag(actionTag)) { Text(if (granted) "Manage" else "Set up") }
+            OutlinedButton(onClick = onClick, modifier = Modifier.testTag(actionTag).semantics {
+                contentDescription = "$title permission: ${if (granted) "manage" else "set up"}"
+            }) { Text(if (granted) "Manage" else "Set up") }
         }
     }
 }
