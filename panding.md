@@ -4,9 +4,11 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 
 ## Numbered pending tasks — main checklist
 
-**Total: 820 individual tasks**: 187 completed aur 633 pending, 100 phases aur 5 shared categories mein. Partial code, mocks, drafts ya plans ko completion mat samjho. Ek task tabhi check/remove karo jab uska implementation aur zaroori verification poora ho; task numbers stable rakho.
+**Total: 820 individual tasks**: 188 completed aur 632 pending, 100 phases aur 5 shared categories mein. Partial code, mocks, drafts ya plans ko completion mat samjho. Ek task tabhi check/remove karo jab uska implementation aur zaroori verification poora ho; task numbers stable rakho.
 
-**Latest completed verification:** Manual [#52943610983](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52943610983), `28ef359`, passed backend, disposable Mongo, planned election, container and Android debug/JVM/API 35 emulator (64 cases, no skips). Critical instrumentation classes were checked for presence. Tests use synthetic notifications, injected keys and mock TLS; no real device, provider or production proof.
+**Latest completed verification:** Manual [#52945164544](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52945164544), `bdb4cee`, passed backend, disposable Mongo, planned election, container and debug/JVM/API 35 emulator (66 cases, zero skips), including actual Settings return, shell-changed app-op and static preview semantics. Newer backend/docs changes have push CI; physical-device, human accessibility, production and provider evidence remain pending.
+
+**Earlier completed verification:** Manual [#52943610983](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52943610983), `28ef359`, passed backend, disposable Mongo, planned election, container and Android debug/JVM/API 35 emulator (64 cases, no skips). Critical instrumentation classes were checked for presence. Tests use synthetic notifications, injected keys and mock TLS; no real device, provider or production proof.
 
 **Earlier completed verification:** Manual [#52943064601](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52943064601), `af3f07a`, passed backend, disposable Mongo, planned election, container and debug/JVM/API 35 emulator: 63 cases, zero skips. Listener tests use the app’s own synthetic notification; key events are injected. No physical-device, real sender or production evidence. Newer changes have separate runs in progress.
 
@@ -383,7 +385,7 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [ ] **Task 233:** Individual notification channels verify karo. *Per-feature status/refresh aur synthetic channel instrumentation API 35 emulator par pass hue (run #52933832143); real feature-channel changes aur device/OEM verification pending.*
 - [x] **Task 234:** Permission explanations verify karo. *API 35 emulator Compose test ne seven permission explanations aur cancel actions verify kiye. Run #52935998081; human usability/legal review alag pending.*
 - [ ] **Task 235:** Permission dashboard accessibility verify karo. *Heading, switches aur permission actions ke accessible labels aur semantics test source add hue; hosted result, translation aur independent TalkBack/device review pending.*
-- [ ] **Task 236:** Settings se return behavior test karo.
+- [x] **Task 236:** Settings se return behavior test karo. *API 35 emulator par actual overlay Settings screen khola, app-op shell se badla aur Back par activity resume/status refresh verify hua. Run #52945164544; Settings UI toggle aur OEM/physical-device verification alag pending.*
 
 ### Phase 34 — Microphone/notifications
 
@@ -498,10 +500,10 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 ### Phase 46 — Status pill
 
 - [ ] **Task 311:** Status pill ko real status feed se connect karo.
-- [ ] **Task 312:** Hindi status translations verify karo.
-- [ ] **Task 313:** English status translations verify karo.
-- [ ] **Task 314:** Hinglish status translations verify karo.
-- [ ] **Task 315:** TalkBack aur live-region behavior test karo.
+- [ ] **Task 312:** Hindi status translations verify karo. *All eight static Hindi preview labels have exact JVM mapping tests in run #52945164544; live status, human language review aur actual assistive technology testing pending.*
+- [ ] **Task 313:** English status translations verify karo. *All eight static English preview labels have exact JVM mapping tests in run #52945164544; live status, human language review aur actual assistive technology testing pending.*
+- [ ] **Task 314:** Hinglish status translations verify karo. *All eight static Hinglish preview labels have exact JVM mapping tests in run #52945164544; live status, human language review aur actual assistive technology testing pending.*
+- [ ] **Task 315:** TalkBack aur live-region behavior test karo. *API 35 emulator par static demo pill ki polite live-region semantics aur language changes pass hue (run #52945164544); actual TalkBack announcements, users aur physical devices pending.*
 - [ ] **Task 316:** Status pill device UX verify karo.
 
 ### Phase 47 — Quick chat
