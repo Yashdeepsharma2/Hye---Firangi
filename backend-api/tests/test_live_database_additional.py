@@ -1016,3 +1016,88 @@ def test_live_synthetic_owner_credential_change_invalidates_old_state(monkeypatc
         finally:
             await svc.close()
     run_scenario(scenario)
+
+
+def test_live_signup_generic_responses_and_timing_samples(record_property):
+    """Compare synthetic response/timing samples, not a non-enumeration proof."""
+    import httpx
+    import statistics
+    import time
+    from pydantic import SecretStr
+    from app.config import Settings
+    from app.core.rate_limiter import Policy, RateLimiter, Rule
+    from app.main import create_app
+    from app.services.signup import SignupService
+    from test_signup import BODY, SECRET, Queue
+
+    async def scenario(db):
+        await create_indexes(db)
+        queue = Queue()
+        app = create_app(Settings(_env_file=None))
+        app.state.rate_limiter = RateLimiter(db, secret=SECRET, policies={"otp_send": Policy(Rule(100, 3600), Rule(100, 3600))})
+        app.state.signup_service = SignupService(db, queue, secret=SecretStr(SECRET))
+        transport = httpx.ASGITransport(app=app, client=("192.0.2.10", 1234))
+        new_times, duplicate_times = [], []
+        try:
+            async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+                # Establish the duplicate path before randomized paired samples.
+                assert (await client.post("/auth/signup", json=BODY)).status_code == 202
+                for i in range(8):
+                    requests = [("new", {**BODY, "email": f"new{i}@example.com"}), ("duplicate", BODY)]
+                    if i % 2: requests.reverse()
+                    for kind, body in requests:
+                        started = time.perf_counter()
+                        response = await client.post("/auth/signup", json=body)
+                        elapsed = time.perf_counter() - started
+                        assert response.status_code == 202
+                        assert response.json() == {"message": "If eligible, a verification code may be sent."}
+                        assert response.headers["cache-control"] == "no-store"
+                        (new_times if kind == "new" else duplicate_times).append(elapsed)
+            assert len(queue.jobs) == 9 and len(new_times) == len(duplicate_times) == 8
+            assert all(value > 0 for value in new_times + duplicate_times)
+            # Report only aggregate measurements; do not assert equal timing or
+            # conclude resistance to a real-world account-enumeration attack.
+            record_property("signup_new_median_ms", round(statistics.median(new_times) * 1000, 1))
+            record_property("signup_duplicate_median_ms", round(statistics.median(duplicate_times) * 1000, 1))
+        finally:
+            await app.state.signup_service.close()
+    run_scenario(scenario)
+
+
+def test_live_signup_ip_and_email_abuse_budgets():
+    """Real default MongoDB budgets and service; fake delivery, synthetic users."""
+    import httpx
+    from pydantic import SecretStr
+    from app.config import Settings
+    from app.core.rate_limiter import RateLimiter
+    from app.main import create_app
+    from app.services.signup import SignupService
+    from test_signup import BODY, SECRET, Queue
+
+    async def scenario(db):
+        await create_indexes(db)
+        queue = Queue()
+        app = create_app(Settings(_env_file=None))
+        app.state.rate_limiter = RateLimiter(db, secret=SECRET)
+        app.state.signup_service = SignupService(db, queue, secret=SecretStr(SECRET))
+        async def post(ip, email):
+            async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app, client=(ip, 1)), base_url="http://test") as client:
+                return await client.post("/auth/signup", json={**BODY, "email": email})
+        try:
+            # Three requests for one email from different IPs, then the shared
+            # email budget denies the fourth before hashing or queue submission.
+            for i in range(3):
+                assert (await post(f"198.51.100.{i+1}", "same@example.com")).status_code == 202
+            denied = await post("198.51.100.4", "same@example.com")
+            assert denied.status_code == 429 and int(denied.headers["retry-after"]) > 0
+            assert len(queue.jobs) == 1
+            # A single IP exhausting its 20-send budget across distinct accounts.
+            for i in range(20):
+                assert (await post("192.0.2.25", f"ip{i}@example.com")).status_code == 202
+            blocked = await post("192.0.2.25", "overflow@example.com")
+            assert blocked.status_code == 429 and int(blocked.headers["retry-after"]) > 0
+            assert len(queue.jobs) == 21
+            assert await db.users.count_documents({"email": "overflow@example.com"}) == 0
+        finally:
+            await app.state.signup_service.close()
+    run_scenario(scenario)
