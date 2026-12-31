@@ -22,6 +22,8 @@ docker run -d --name firangi-ci-api --network firangici_default -p 127.0.0.1:180
   -e MONGO_URI=mongodb://mongo:27017/firangi firangi-ci-backend:local
 [ "$(docker inspect --format '{{.Config.User}}' firangi-ci-api)" = '10001:10001' ]
 [ "$(docker exec firangi-ci-api id -u)" = '10001' ]
+# Verify the running server received the explicit socket-peer policy, not just Dockerfile text.
+docker exec firangi-ci-api python -c 'from pathlib import Path; assert b"--no-proxy-headers" in Path("/proc/1/cmdline").read_bytes().split(b"\0")'
 docker exec firangi-ci-api python -m pip check
 python3 - <<'PY'
 import json, time, urllib.error, urllib.request
