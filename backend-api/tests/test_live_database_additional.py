@@ -522,3 +522,131 @@ def test_live_http_integrity_report_never_grants_agent_or_revived_session():
             replay = await client.post("/integrity/check", headers=headers, json=report)
             assert replay.status_code == 401
     run_scenario(scenario)
+
+
+def test_live_lost_or_delayed_signup_mail_can_recover_through_resend(monkeypatch):
+    from pydantic import SecretStr
+    from app.models.auth import SignupRequest
+    from app.services.signup import SignupService
+    from test_signup import BODY, SECRET
+    from test_signup_resend import make_service as resend_service
+    from test_signup_verification import FakeQueue, service as verification_service
+
+    first_code, second_code = "123456", "654321"
+    monkeypatch.setattr("app.services.signup.generate_otp", lambda: first_code)
+    monkeypatch.setattr("app.services.signup_resend.generate_otp", lambda: second_code)
+
+    async def scenario(db):
+        await create_indexes(db)
+        queue = FakeQueue()
+        signup = SignupService(db, queue, secret=SecretStr(SECRET))
+        email = "asha@example.com"
+        try:
+            await signup.signup(SignupRequest(**BODY))
+            assert len(queue.jobs) == 1 and queue.jobs[0]["values"]["otp"] == first_code
+            # Simulate a lost or late first message; the queue is fake, not a mail provider.
+            await db.users.update_one({"email": email}, [{"$set": {
+                "signup_otp_sent_at": {"$dateSubtract": {"startDate": "$$NOW", "unit": "second", "amount": 61}}
+            }}])
+            await resend_service(db, queue).resend(email=email)
+            assert len(queue.jobs) == 2 and queue.jobs[1]["values"]["otp"] == second_code
+            verify = verification_service(db)
+            assert await verify.verify(email=email, otp=first_code) is None
+            token = await verify.verify(email=email, otp=second_code)
+            assert token is not None
+            saved = await db.users.find_one({"email": email})
+            assert saved["email_verified"] and saved["active_session_id"] is not None
+            assert await verify.verify(email=email, otp=first_code) is None
+        finally:
+            await signup.close()
+    run_scenario(scenario)
+
+
+def test_live_lost_verification_response_recovers_via_authenticated_transfer(monkeypatch):
+    from pydantic import SecretStr
+    from app.core.active_session import ActiveSessionGuard, SessionRevoked
+    from app.services.login import LoginService, SessionAlreadyActive
+    from test_login import EMAIL, HASH, PASSWORD, SECRET
+    from test_session_transfer import service as transfer_service
+    from test_signup_verification import OTP, FakeQueue, records, service as verification_service
+
+    new_code = "654321"
+    monkeypatch.setattr("app.services.session_transfer.generate_otp", lambda: new_code)
+
+    async def scenario(db):
+        await create_indexes(db)
+        user, otp = records()
+        now = datetime.now(timezone.utc)
+        user.update(password_hash=HASH, unverified_expires_at=now + timedelta(hours=1))
+        otp.update(created_at=now, expires_at=now + timedelta(minutes=5))
+        await db.users.insert_one(user)
+        await db.email_otps.insert_one(otp)
+        login = LoginService(db, secret=SecretStr(SECRET))
+        try:
+            verifier = verification_service(db)
+            lost_token = await verifier.verify(email=EMAIL, otp=OTP)
+            assert lost_token is not None and await verifier.verify(email=EMAIL, otp=OTP) is None
+            with pytest.raises(SessionAlreadyActive):
+                await login.login(email=EMAIL, password=PASSWORD, phone_label="My phone")
+            authenticated = await login.authenticate(email=EMAIL, password=PASSWORD)
+            queue = FakeQueue()
+            transfer = transfer_service(db, queue)
+            await transfer.start(authenticated)
+            assert len(queue.jobs) == 1 and queue.jobs[0]["values"]["otp"] == new_code
+            authenticated = await login.authenticate(email=EMAIL, password=PASSWORD)
+            recovered = await transfer.confirm(authenticated, otp=new_code, phone_label="My phone")
+            assert recovered is not None
+            guard = ActiveSessionGuard(db, secret=SecretStr(SECRET))
+            await guard.validate(recovered)
+            with pytest.raises(SessionRevoked):
+                await guard.validate(lost_token)
+        finally:
+            await login.close()
+    run_scenario(scenario)
+
+
+def test_live_lost_transfer_response_recovers_after_cooldown(monkeypatch):
+    from pydantic import SecretStr
+    from app.core.active_session import ActiveSessionGuard, SessionRevoked
+    from app.services.login import LoginService
+    from test_login import EMAIL, PASSWORD, SECRET
+    from test_session_transfer import active_db, service as transfer_service
+    from test_signup_verification import FakeQueue
+
+    first_code, second_code = "123456", "654321"
+    codes = iter([first_code, second_code])
+    monkeypatch.setattr("app.services.session_transfer.generate_otp", lambda: next(codes))
+
+    async def scenario(db):
+        await create_indexes(db)
+        user = active_db().docs["users"][0]
+        await db.users.insert_one(user)
+        login = LoginService(db, secret=SecretStr(SECRET))
+        queue = FakeQueue()
+        transfer = transfer_service(db, queue)
+        try:
+            current = await login.authenticate(email=EMAIL, password=PASSWORD)
+            await transfer.start(current)
+            current = await login.authenticate(email=EMAIL, password=PASSWORD)
+            lost = await transfer.confirm(current, otp=first_code, phone_label="My phone")
+            assert lost is not None
+            current = await login.authenticate(email=EMAIL, password=PASSWORD)
+            await transfer.start(current)
+            assert len([job for job in queue.jobs if job["template"] == "session_transfer_otp"]) == 1
+            # Advance the stored cooldown, not wall-clock time or OTP expiry.
+            await db.users.update_one({"_id": user["_id"]}, [{"$set": {
+                "transfer_otp_sent_at": {"$dateSubtract": {"startDate": "$$NOW", "unit": "second", "amount": 61}}
+            }}])
+            await transfer.start(current)
+            assert len([job for job in queue.jobs if job["template"] == "session_transfer_otp"]) == 2
+            current = await login.authenticate(email=EMAIL, password=PASSWORD)
+            assert await transfer.confirm(current, otp=first_code, phone_label="My phone") is None
+            recovered = await transfer.confirm(current, otp=second_code, phone_label="My phone")
+            assert recovered is not None
+            guard = ActiveSessionGuard(db, secret=SecretStr(SECRET))
+            await guard.validate(recovered)
+            with pytest.raises(SessionRevoked):
+                await guard.validate(lost)
+        finally:
+            await login.close()
+    run_scenario(scenario)
