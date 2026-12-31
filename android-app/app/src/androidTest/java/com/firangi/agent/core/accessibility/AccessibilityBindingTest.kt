@@ -1,6 +1,7 @@
 package com.firangi.agent.core.accessibility
 
 import android.accessibilityservice.AccessibilityServiceInfo
+import android.app.UiAutomation
 import android.content.ComponentName
 import android.content.Context
 import android.os.Build
@@ -28,7 +29,8 @@ class AccessibilityBindingTest {
     private var configured = false
 
     private fun shell(command: String) = ParcelFileDescriptor.AutoCloseInputStream(
-        InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command))
+        InstrumentationRegistry.getInstrumentation()
+            .getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES).executeShellCommand(command))
         .bufferedReader().use { it.readText().trim() }
 
     private fun write(name: String, value: String) {
@@ -38,10 +40,10 @@ class AccessibilityBindingTest {
         check(shell("settings get secure $name") == expected)
     }
 
-    private fun waitUntil(condition: () -> Boolean) {
+    private fun waitUntil(message: String, condition: () -> Boolean) {
         val deadline = SystemClock.uptimeMillis() + 12_000
         while (!condition() && SystemClock.uptimeMillis() < deadline) SystemClock.sleep(50)
-        assertTrue("Timed out waiting for accessibility binding", condition())
+        assertTrue("Timed out waiting for accessibility $message", condition())
     }
 
     @Before fun setup() {
@@ -64,13 +66,13 @@ class AccessibilityBindingTest {
         val before = if (oldServices == "null" || oldServices.isEmpty()) emptyList() else oldServices.split(":")
         write("enabled_accessibility_services", (before + component).distinct().joinToString(":"))
         write("accessibility_enabled", "1")
-        waitUntil { AccessibilitySetupStatus.connected }
+        waitUntil("connection") { AccessibilitySetupStatus.connected }
         val manager = context.getSystemService(AccessibilityManager::class.java)
         val service = manager.getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK)
             .single { ComponentName(it.resolveInfo.serviceInfo.packageName, it.resolveInfo.serviceInfo.name).flattenToString() == component }
         assertEquals(0, service.capabilities and AccessibilityServiceInfo.CAPABILITY_CAN_RETRIEVE_WINDOW_CONTENT)
         assertEquals(0, service.capabilities and AccessibilityServiceInfo.CAPABILITY_CAN_PERFORM_GESTURES)
         write("enabled_accessibility_services", before.filterNot { it == component }.joinToString(":"))
-        waitUntil { !AccessibilitySetupStatus.connected }
+        waitUntil("disconnection") { !AccessibilitySetupStatus.connected }
     }
 }
