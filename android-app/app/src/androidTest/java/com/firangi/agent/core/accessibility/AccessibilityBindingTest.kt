@@ -32,9 +32,10 @@ class AccessibilityBindingTest {
         .bufferedReader().use { it.readText().trim() }
 
     private fun write(name: String, value: String) {
-        val result = if (value == "null" || value.isEmpty()) shell("settings delete secure $name")
-                     else shell("settings put secure $name $value")
-        check(result.isEmpty())
+        if (value == "null" || value.isEmpty()) shell("settings delete secure $name")
+        else shell("settings put secure $name $value")
+        val expected = if (value.isEmpty()) "null" else value
+        check(shell("settings get secure $name") == expected)
     }
 
     private fun waitUntil(condition: () -> Boolean) {
