@@ -1553,3 +1553,61 @@ def test_live_http_profile_is_user_scoped_read_only_and_revocation_checked():
             assert first["email"] not in revoked.text and first["name"] not in revoked.text
             assert (await client.get("/auth/profile", headers=two)).status_code == 200
     run_scenario(scenario)
+
+
+def test_live_signup_login_profile_logout_http_integration():
+    """Synthetic signup/mail queue + real Mongo and in-process HTTP, not live SMTP or TLS."""
+    import httpx
+    from pydantic import SecretStr
+    from app.config import Settings
+    from app.core.active_session import ActiveSessionGuard
+    from app.core.rate_limiter import RateLimiter
+    from app.main import create_app
+    from app.services.login import LoginService
+    from app.services.logout import LogoutService
+    from app.services.signup import SignupService
+    from app.services.signup_verification import SignupVerificationService
+    from app.services.user_profile import UserProfileService
+    from test_login import SECRET
+    from test_signup import BODY
+    from test_signup_verification import FakeQueue
+
+    async def scenario(db):
+        await create_indexes(db)
+        queue = FakeQueue()
+        secret = SecretStr(SECRET)
+        signup, login = SignupService(db, queue, secret=secret), LoginService(db, secret=secret)
+        app = create_app(Settings(_env_file=None))
+        app.state.rate_limiter = RateLimiter(db, secret=SECRET)
+        app.state.signup_service = signup
+        app.state.signup_verification = SignupVerificationService(db, queue, secret=secret)
+        app.state.login_service = login
+        app.state.active_session_guard = ActiveSessionGuard(db, secret=secret)
+        app.state.user_profile_service = UserProfileService(db)
+        app.state.logout_service = LogoutService(db)
+        transport = httpx.ASGITransport(app=app, client=("127.0.0.1", 1234))
+        try:
+            async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+                accepted = await client.post("/auth/signup", json=BODY)
+                assert accepted.status_code == 202 and len(queue.jobs) == 1
+                code = queue.jobs[0]["values"]["otp"]  # Captured by a fake queue; no provider.
+                assert code not in accepted.text
+                email = BODY["email"].lower()
+                verified = await client.post("/auth/signup/verify", json={"email": email, "otp": code, "phone_label": "My phone"})
+                assert verified.status_code == 200
+                first_token = verified.json()["access_token"]
+                headers = {"Authorization": "Bearer " + first_token}
+                result = await client.get("/auth/profile", headers=headers)
+                assert result.status_code == 200 and result.json() == {"name": "Asha", "email": email, "language_pref": "hi-IN"}
+                assert result.headers["cache-control"] == "no-store" and BODY["password"] not in result.text
+                assert (await client.post("/auth/logout", headers=headers)).status_code == 204
+                assert (await client.get("/auth/profile", headers=headers)).status_code == 401
+                logged_in = await client.post("/auth/login", json={"email": email, "password": BODY["password"], "phone_label": "My phone"})
+                assert logged_in.status_code == 200
+                second = {"Authorization": "Bearer " + logged_in.json()["access_token"]}
+                assert (await client.get("/auth/profile", headers=second)).status_code == 200
+                assert (await client.get("/auth/profile", headers=headers)).status_code == 401
+        finally:
+            await signup.close()
+            await login.close()
+    run_scenario(scenario)
