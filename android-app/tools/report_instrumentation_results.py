@@ -16,6 +16,7 @@ def annotation(message):
 REQUIRED_CLASSES = {
     "com.firangi.agent.core.notifications.NotificationListenerLifecycleTest": 1,
     "com.firangi.agent.core.safety.ForegroundShortcutTest": 1,
+    "com.firangi.agent.core.session.SessionClientNetworkTest": 12,
     "com.firangi.agent.overlay.OverlayTaskRemovalTest": 2,
     "com.firangi.agent.overlay.AvatarPreviewAccessibilityTest": 1,
     "com.firangi.agent.ui.permissions.RealSettingsReturnTest": 1,
@@ -66,7 +67,7 @@ def main(directory):
                "FeatureChannelsTest", "FeedbackPreferencesTest", "FeedbackControlsTest", "SignOutUiTest",
                "NotificationListenerLifecycleTest", "ForegroundShortcutTest", "MicrophoneConsentUiTest",
                "LockoutAccessibilityTest", "PermissionAccessibilityTest", "OverlayTaskRemovalTest",
-               "AvatarPreviewAccessibilityTest", "RealSettingsReturnTest")
+               "AvatarPreviewAccessibilityTest", "RealSettingsReturnTest", "SessionClientNetworkTest")
     counts = Counter((case.get("classname") or "").rsplit(".", 1)[-1] for case in cases)
     coverage = ", ".join(f"{name}={counts[name]}" for name in tracked)
     print(f"::notice title=Emulator coverage::cases={len(cases)}, failed={len(failed)}, skipped={len(skipped)}; {coverage}")
