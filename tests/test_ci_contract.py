@@ -31,6 +31,18 @@ class CIContractTests(unittest.TestCase):
         self.assertIn('"host": "127.0.0.1:27017"', script)
         self.assertNotIn('os.environ', script)
 
+    def test_mongodb_references_are_pinned_and_used_by_jobs_and_compose(self):
+        workflow = (ROOT / ".github/workflows/backend-ci.yml").read_text()
+        compose = (ROOT / "docker-compose.yml").read_text()
+        ci = "mongo:7.0.16@sha256:c630c59342c1493d50345136df2af14a76b9e827dd5316bfabee07a0880a5f3a"
+        dev = "mongo:7@sha256:2e7d41a1f44c2298ee549ab9be485f1e09fc80864b39d55b2a738d7bd8651208"
+        self.assertIn(f"CI_MONGO_IMAGE: {ci}", workflow)
+        self.assertIn(f"DEV_MONGO_IMAGE: {dev}", workflow)
+        self.assertIn(f"image: {dev}", compose)
+        self.assertIn('"$CI_MONGO_IMAGE" --replSet rs0', workflow)
+        self.assertIn('"$CI_MONGO_IMAGE" --replSet firangiFailover', workflow)
+        self.assertIn('docker pull "$DEV_MONGO_IMAGE"', workflow)
+
     def test_ci_skip_check_rejects_empty_and_skipped_suites(self):
         import importlib.util
         import tempfile
