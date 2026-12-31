@@ -3,6 +3,7 @@ package com.firangi.agent.ui.math
 import android.content.Context
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -153,6 +154,22 @@ class MathToolsUiTest {
         compose.onNodeWithText("Answer: 4", substring = true).assertDoesNotExist()
         compose.onNodeWithText("2 + 2", substring = true).assertDoesNotExist()
         assertTrue(speech.stops > 0)
+    }
+
+    @Test fun replacingSessionClientClearsOldAccountInputAndAnswer() {
+        server.enqueue(MockResponse().setResponseCode(200).setBody(result))
+        val current = mutableStateOf(client)
+        compose.setContent {
+            MaterialTheme { MathToolsScreenContent(current.value, onBack = {}, onSessionChanged = {}, speechFactory = factory) }
+        }
+        enterAndCalculate(); waitFor("Answer: 4")
+        val next = SessionClient(store, server.url("/").toString(), transport)
+        server.enqueue(MockResponse().setResponseCode(200).setBody("""{"active":true}"""))
+        runBlocking { next.restore() }
+        compose.runOnIdle { current.value = next }
+        compose.onNodeWithText("Answer: 4", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("2 + 2", substring = true).assertDoesNotExist()
+        assertEquals(3, server.requestCount)
     }
 
     @Test fun revokedSessionClearsCredentialsAndDoesNotShowResult() {
