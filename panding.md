@@ -4,7 +4,9 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 
 ## Numbered pending tasks — main checklist
 
-**Total: 820 individual tasks**: 202 completed aur 618 pending, 100 phases aur 5 shared categories mein. Partial code, mocks, drafts ya plans ko completion mat samjho. Ek task tabhi check/remove karo jab uska implementation aur zaroori verification poora ho; task numbers stable rakho.
+**Total: 820 individual tasks**: 205 completed aur 615 pending, 100 phases aur 5 shared categories mein. Partial code, mocks, drafts ya plans ko completion mat samjho. Ek task tabhi check/remove karo jab uska implementation aur zaroori verification poora ho; task numbers stable rakho.
+
+**Current synthetic release verification:** Manual [#53032080622](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/53032080622), `2c67d6b`, passed backend/source, disposable Mongo, planned election, container, Android debug (95 emulator cases, no failures/skips), and a prod-flavor, two-pass **throwaway test-key** APK check. R8 obfuscation, one unused resource canary, selected merged-manifest boundaries, four ELF headers, JNI naming and API 35 x86_64 sign-in were checked. This is not a production build, real release key/pins, official distribution, full manifest/resource review or physical-device matrix. Earlier fixture runs exposed and fixed Gradle generated-asset/lint dependency and R8 missing annotation dependencies; fixture-diagnostic iterations also failed before this passing run. Local backend 959 passed / 103 skipped, repository checks 48 passed. Details: `docs/SYNTHETIC_ANDROID_RELEASE.md`.
 
 **Current catalog progress:** Default-off authenticated read-only backend catalog was tested against disposable Mongo on [push #52985868909](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52985868909). Android read-only UI, loading/error and initial accessibility semantics passed synthetic TLS emulator checks in [manual #52986285288](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52986285288): 77 cases, zero failures or skips. Tests do not connect the app to a live deployed server. Seed plans remain inactive; actual prices, deployment, checkout and quota enforcement remain pending.
 
@@ -279,18 +281,18 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [x] **Task 147:** Official Android NDK configure karo. *Hosted manual Android job ne NDK 27 configure kiya; debug native code emulator par chala. Run #52812995194.*
 - [x] **Task 148:** CMake aur Gradle dependencies configure karo. *Hosted manual job ne CMake 3.22.1 aur Gradle dependencies se debug build chalaya. Run #52812995194.*
 - [x] **Task 149:** Android development build chalao. *Official Gradle dev-debug app aur test APK assemble pass hue; release build alag pending. Run #52812995194.*
-- [ ] **Task 150:** Android production build chalao.
+- [ ] **Task 150:** Android production build chalao. *Progress: prod-flavor throwaway test-key fixture built in #53032080622; actual deployment configuration, official signing and production build pending.*
 - [x] **Task 151:** Official Android unit tests chalao. *Official dev-debug JVM unit tests hosted Gradle par pass hue. Run #52812995194.*
 - [x] **Task 152:** Emulator/device instrumentation tests chalao. *API 35 x86_64 disposable emulator par instrumentation suite pass hui; physical devices/OEM pending. Run #52812995194.*
 
 ### Phase 22 — Release configuration
 
-- [ ] **Task 153:** Merged Android manifest verify karo. *Progress: Installed dev-debug manifest ke selected permissions, cleartext/backup aur exported service boundaries API 35 emulator par verify hue; full release manifest review pending.*
+- [ ] **Task 153:** Merged Android manifest verify karo. *Progress: selected dev-debug and synthetic prod-release merged manifest package, permissions, backup, cleartext and component boundaries checked in #53032080622; full release manifest review pending.*
 - [ ] **Task 154:** Release branding verify karo.
 - [ ] **Task 155:** Release translations verify karo.
 - [ ] **Task 156:** Android backup aur restore verify karo.
-- [ ] **Task 157:** R8 shrinking verify karo.
-- [ ] **Task 158:** Resource shrinking verify karo.
+- [x] **Task 157:** R8 shrinking verify karo. *Synthetic prod-flavor APK R8 mapping shows obfuscated app classes; test-key APK starts on API 35 emulator. Run #53032080622. Real release and wider functional coverage pending.*
+- [x] **Task 158:** Resource shrinking verify karo. *A synthetic unused string was present in prod-debug resources and removed from prod-release by resource shrinking in #53032080622. This is one canary, not a complete resource or translation review.*
 - [ ] **Task 159:** Release signing verify karo.
 - [ ] **Task 160:** Final APK ka device behavior verify karo.
 
@@ -320,7 +322,7 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [x] **Task 176:** NDK aur CMake build verify karo. *Debug build ne NDK/CMake library build ki aur emulator JNI instrumentation pass hua; production ABI coverage pending. Run #52812995194.*
 - [ ] **Task 177:** Supported ABIs verify karo. *Debug APK contains four expected ABI ELF headers in run #52938752729; only x86_64 executed on emulator, release and real-device ABI matrix pending.*
 - [x] **Task 178:** JNI loading test karo. *Debug native library load aur JNI calls x86_64 Android emulator par pass hue. Run #52812995194.*
-- [ ] **Task 179:** Native code ki R8 packaging test karo.
+- [x] **Task 179:** Native code ki R8 packaging test karo. *Synthetic prod-release R8 mapping/DEX, four expected ELF headers and JNI symbol checked; test-key APK passed local guard and reached sign-in on API 35 x86_64 emulator in #53032080622. Other ABIs/physical devices pending.*
 - [x] **Task 180:** Native behavior emulator par test karo. *Synthetic native configuration aur mismatch behavior x86_64 emulator par test hua; independent device review pending. Run #52812995194.*
 - [ ] **Task 181:** Native behavior real device par test karo.
 
@@ -333,10 +335,10 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 
 ### Phase 27 — Local integrity guard
 
-- [ ] **Task 186:** Controlled release signer metadata verify karo.
-- [ ] **Task 187:** Controlled DEX metadata verify karo.
+- [ ] **Task 186:** Controlled release signer metadata verify karo. *Synthetic test-only key, asset and APK signature matched in #53032080622; official signing identity and controlled release remain pending.*
+- [ ] **Task 187:** Controlled DEX metadata verify karo. *Two-pass synthetic APK DEX digest matched its asset and passed emulator guard in #53032080622; actual controlled release metadata pending.*
 - [ ] **Task 188:** Split APK policy decide aur test karo.
-- [ ] **Task 189:** Release build integrity guard verify karo.
+- [ ] **Task 189:** Release build integrity guard verify karo. *A synthetic valid release-flavor fixture reached sign-in in #53032080622; negative release runtime cases, official artifact and physical devices remain pending.*
 - [ ] **Task 190:** Device par lockout behavior test karo.
 - [ ] **Task 191:** Independent trustworthy attestation design karo.
 - [x] **Task 192:** Server-side authorization policy design karo. *Role/resource, default-deny, revocation fence, consent, quota aur failure policy docs/AUTH_AND_PROVIDER_DESIGN.md mein; enforcement aur review pending.*
@@ -1091,7 +1093,7 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [x] **Task 728:** MongoDB integration CI ko fix karke rerun karo. *Hosted disposable single-node replica integration job run 52800538755 passed; multi-node failover pending.*
 - [x] **Task 729:** MongoDB image digest verify aur pin karo. *CI aur development Compose image digests hosted runner se resolve karke pin kiye; disposable single-node, three-node aur container smoke tests passed. Run #52905602935. Publisher signature/provenance, updates aur production image approval alag pending.*
 - [x] **Task 730:** Android test pipeline implement karo. *Manual debug workflow ne JVM tests aur instrumentation APK assembly pass ki; device tests aur complete automated pipeline pending hain.* *Manual debug pipeline ab app/test APK build, JVM tests aur API 35 emulator instrumentation chalati hai; physical-device matrix aur release signing alag pending. Run #52812995194.*
-- [ ] **Task 731:** Android build pipeline implement karo. *Manual official dev-debug assembly passed; production/release build, pinned toolchain aur publish pipeline pending hain.*
+- [ ] **Task 731:** Android build pipeline implement karo. *Manual dev-debug and throwaway prod-flavor test-key build checks passed #53032080622; official production signing, fully pinned toolchain and publish pipeline remain pending.*
 - [ ] **Task 732:** Android signing aur publish pipeline implement karo.
 - [ ] **Task 733:** Signing custody aur approvals restrict karo.
 - [ ] **Task 734:** Toolchain aur dependencies pin karo.
