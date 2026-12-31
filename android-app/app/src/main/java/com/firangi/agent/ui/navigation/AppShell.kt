@@ -160,6 +160,9 @@ fun AppShell(client: SessionClient, secureStore: SecureStore, debug: Boolean, on
                     update(); if (r.signal == null) message = if (r.status == 200) "Session active." else explainError(r)
                 } }) { Text("Check session") }
                 OutlinedButton(enabled = !busy, onClick = { run {
+                    // Request local cancellation before waiting for the network.
+                    // Server work already in flight may still complete.
+                    EmergencyStop.trigger(context)
                     val revoked = client.signOut(); update()
                     message = when {
                         client.state != SessionState.SignedOut -> "Sign-out could not be completed on this device. Check local session storage."

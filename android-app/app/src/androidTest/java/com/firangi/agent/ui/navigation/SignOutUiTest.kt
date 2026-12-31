@@ -11,9 +11,11 @@ import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.firangi.agent.core.session.SessionClient
+import com.firangi.agent.core.safety.StopRegistry
 import com.firangi.agent.core.storage.SecureStore
 import java.util.UUID
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
 import okhttp3.mockwebserver.MockResponse
@@ -125,5 +127,21 @@ class SignOutUiTest {
         assertEquals("123456", payload.getString("otp"))
         assertEquals("replacement-token" to "user", runBlocking { store.session() })
         assertEquals(4, server.requestCount)
+    }
+    @Test fun signOutRequestsLocalCancellationBeforeSlowServerResponds() {
+        server.enqueue(MockResponse().setResponseCode(200).setBody("""{"active":true}"""))
+        server.enqueue(MockResponse().setResponseCode(204).setHeadersDelay(3, TimeUnit.SECONDS))
+        launch()
+        compose.waitUntil(15_000) { compose.onAllNodesWithText("Sign out").fetchSemanticsNodes().isNotEmpty() }
+        val cancelled = AtomicInteger()
+        val id = StopRegistry.global.register(StopRegistry.global.snapshot()) { cancelled.incrementAndGet() }
+        try {
+            compose.onNodeWithText("Sign out").performScrollTo().performClick()
+            compose.waitUntil(2_000) { cancelled.get() == 1 }
+            // Local cancellation precedes the delayed response and cannot prove
+            // the fate of work already sent to another process or service.
+            compose.waitUntil(15_000) { compose.onAllNodesWithText("Signed out.").fetchSemanticsNodes().isNotEmpty() }
+            assertEquals(1, cancelled.get())
+        } finally { id?.let(StopRegistry.global::unregister) }
     }
 }
