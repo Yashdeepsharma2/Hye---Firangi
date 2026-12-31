@@ -4,9 +4,11 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 
 ## Numbered pending tasks — main checklist
 
-**Total: 820 individual tasks**: 188 completed aur 632 pending, 100 phases aur 5 shared categories mein. Partial code, mocks, drafts ya plans ko completion mat samjho. Ek task tabhi check/remove karo jab uska implementation aur zaroori verification poora ho; task numbers stable rakho.
+**Total: 820 individual tasks**: 190 completed aur 630 pending, 100 phases aur 5 shared categories mein. Partial code, mocks, drafts ya plans ko completion mat samjho. Ek task tabhi check/remove karo jab uska implementation aur zaroori verification poora ho; task numbers stable rakho.
 
-**Latest completed verification:** Manual [#52945164544](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52945164544), `bdb4cee`, passed backend, disposable Mongo, planned election, container and debug/JVM/API 35 emulator (66 cases, zero skips), including actual Settings return, shell-changed app-op and static preview semantics. Newer backend/docs changes have push CI; physical-device, human accessibility, production and provider evidence remain pending.
+**Latest completed verification:** Manual [#52946636471](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52946636471), `5348bb3`, passed backend, disposable Mongo, planned election, container and debug/JVM/API 35 emulator: 68 cases, no skips. Listener regrant and activity task removal/orientation use a disposable emulator; they do not prove physical-device, compositor, provider or production behavior.
+
+**Earlier completed verification:** Manual [#52945164544](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52945164544), `bdb4cee`, passed backend, disposable Mongo, planned election, container and debug/JVM/API 35 emulator (66 cases, zero skips), including actual Settings return, shell-changed app-op and static preview semantics. Newer backend/docs changes have push CI; physical-device, human accessibility, production and provider evidence remain pending.
 
 **Earlier completed verification:** Manual [#52943610983](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52943610983), `28ef359`, passed backend, disposable Mongo, planned election, container and Android debug/JVM/API 35 emulator (64 cases, no skips). Critical instrumentation classes were checked for presence. Tests use synthetic notifications, injected keys and mock TLS; no real device, provider or production proof.
 
@@ -460,9 +462,9 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [ ] **Task 284:** Overlay WindowManager lifecycle device par test karo.
 - [ ] **Task 285:** Overlay Compose lifecycle device par test karo.
 - [x] **Task 286:** Overlay close aur timeout test karo. *API 35 emulator par explicit service stop aur actual two-minute timeout test pass hua. Run #52936597090 mein zero skips aur sirf unrelated feedback UI test fail hua; OEM lifecycle testing pending.*
-- [ ] **Task 287:** Overlay rotation test karo.
+- [x] **Task 287:** Overlay rotation test karo. *API 35 emulator par active overlay service portrait → landscape → portrait changes ke baad active rahi. Run #52946636471; actual window geometry, saved position, accessibility aur OEM/device matrix alag pending.*
 - [x] **Task 288:** Overlay permission revoke test karo. *Running overlay ke liye wahi API 35 app-op revocation/stop instrumentation pass hui. Run #52933599589; physical devices alag pending.*
-- [ ] **Task 289:** Task removal ke baad overlay behavior test karo.
+- [x] **Task 289:** Task removal ke baad overlay behavior test karo. *API 35 emulator par activity se started active overlay, finishAndRemoveTask ke baad stopped report hua. Run #52946636471; OEM/physical-device aur compositor cleanup alag pending.*
 - [ ] **Task 290:** Overlay background reliability test karo.
 
 ### Phase 42 — Edge handle
