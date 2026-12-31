@@ -4,7 +4,7 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 
 ## Numbered pending tasks — main checklist
 
-**Total: 820 individual tasks**: 178 completed aur 642 pending, 100 phases aur 5 shared categories mein. Partial code, mocks, drafts ya plans ko completion mat samjho. Ek task tabhi check/remove karo jab uska implementation aur zaroori verification poora ho; task numbers stable rakho.
+**Total: 820 individual tasks**: 180 completed aur 640 pending, 100 phases aur 5 shared categories mein. Partial code, mocks, drafts ya plans ko completion mat samjho. Ek task tabhi check/remove karo jab uska implementation aur zaroori verification poora ho; task numbers stable rakho.
 
 **Latest completed verification:** Manual [#52941618623](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52941618623), `7ed0401`, passed backend, disposable Mongo, planned failover, container and Android debug/JVM/API 35 emulator (61 cases, zero skips). Storage failure is injected, not a real Keystore failure; four debug ABI ELF headers are not device/release support proof.
 
@@ -535,8 +535,8 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [x] **Task 338:** Emergency-stop races test karo. *Concurrent registry registration/stop JVM tests aur 8 concurrent EmergencyStop calls, callback-once aur injected service-stop failure checks API 35 emulator par pass hue. Run #52936940187; real in-flight actions/device reliability alag pending.*
 - [ ] **Task 339:** In-flight actions ke stop behavior verify karo.
 - [ ] **Task 340:** User-visible stop reliability verify karo.
-- [ ] **Task 341:** Shake shortcut ke OS restrictions review karo.
-- [ ] **Task 342:** Global shortcut ke OS restrictions review karo.
+- [x] **Task 341:** Shake shortcut ke OS restrictions review karo. *Internal Android documentation/source review: docs/STOP_SHORTCUT_PLATFORM_REVIEW.md. No background shake or global shortcut claimed; physical-device, accessibility and policy validation remain pending.*
+- [x] **Task 342:** Global shortcut ke OS restrictions review karo. *Internal Android documentation/source review: docs/STOP_SHORTCUT_PLATFORM_REVIEW.md. No background shake or global shortcut claimed; physical-device, accessibility and policy validation remain pending.*
 - [ ] **Task 343:** Supported shortcut behavior implement aur test karo.
 
 ### Phase 51 — Wake service
