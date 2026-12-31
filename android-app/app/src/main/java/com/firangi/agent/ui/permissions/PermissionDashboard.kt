@@ -172,7 +172,7 @@ fun PermissionDashboard(secureStore: SecureStore, onBack: () -> Unit) {
         PermissionCard("Notification access", status.listener, "System access se app notifications dekh sakti hai; neeche diya gaya task sirf aapke chune app ki nayi notification check karta hai.", actionTag = "listener_setup") { explanation = "listener" }
         OutlinedTextField(value = selectedPackage, onValueChange = { if (it.length <= 200) selectedPackage = it },
             label = { Text("Trusted app package (e.g. com.example.app)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-        Text("Optional OTP task: sirf is screen ke saamne rehne par, ek nayi matching notification, maximum 60 seconds. Code sirf yahan dikhega; auto-submit ya upload nahi hota. Package match sender ya login request ko verify nahi karta. Original app/site mein khud jaanch kar hi code use karein; kisi aur ko share na karein.")
+        Text("Optional OTP task: sirf is screen ke saamne rehne par, maximum 60 seconds tak ek nayi matching notification dekhi jayegi. Result screen par alag se lagbhag 60 seconds reh sakta hai; auto-submit ya upload nahi hota. Package match sender ya login request ko verify nahi karta. Original app/site mein khud jaanch kar hi code use karein; kisi aur ko share na karein.")
         when (val task = otp) {
             OtpState.Idle -> Text("OTP task inactive")
             is OtpState.Waiting -> Text("Waiting for a new notification from ${task.packageName}")
