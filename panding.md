@@ -592,7 +592,7 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [ ] **Task 377:** English speech recognition models verify karo.
 - [ ] **Task 378:** Hinglish speech recognition models verify karo.
 - [ ] **Task 379:** On-device recognition availability verify karo.
-- [ ] **Task 380:** Recognition provider data aur network privacy review karo.
+- [ ] **Task 380:** Recognition provider data aur network privacy review karo. *Internal source/API review docs/SPEECH_PROVIDER_REVIEW.md mein; actual provider identity, terms, network traffic aur independent privacy review pending.*
 - [ ] **Task 381:** Recognition accuracy evaluate karo.
 - [ ] **Task 382:** Recognition timeout aur cancellation test karo. *Code progress: Recognition fake checks mein invalid aur late results ke cases source mein update hue; tests run nahi hue aur real provider behavior pending hai.*
 - [ ] **Task 383:** Transcript-to-command safety validate karo. *Code progress: Recognition transcript ke liye manual review bridge aur invalid/control text rejection ka source add hua; recognizer accuracy, device behavior aur independent safety validation pending hai.*
@@ -606,7 +606,7 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [ ] **Task 388:** Indian number formatting verify karo.
 - [ ] **Task 389:** Rupee formatting verify karo.
 - [ ] **Task 390:** Math speech formatting verify karo. *Code progress: Calculator-shaped answer ke liye bounded speech-text source add hua; pronunciation aur math formatting verification pending hai.*
-- [ ] **Task 391:** TTS provider privacy aur offline behavior verify karo.
+- [ ] **Task 391:** TTS provider privacy aur offline behavior verify karo. *Source/API review docs/SPEECH_PROVIDER_REVIEW.md mein; provider-reported offline voice is not verified network isolation. Actual providers, network behavior aur devices pending.*
 - [ ] **Task 392:** TTS real device par test karo.
 
 ### Phase 58 — Barge-in
