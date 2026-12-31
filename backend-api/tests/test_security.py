@@ -114,9 +114,15 @@ def test_token_rejects_missing_claim_wrong_algorithm_and_oversized_lifetime():
 class NonceCollection:
     def __init__(self):
         self.docs = {}
+        self.options = []
+
+    def with_options(self, **kwargs):
+        self.options.append(kwargs)
+        return self
 
     async def insert_one(self, doc):
         self.docs[doc["_id"]] = doc
+        return type("Result", (), {"acknowledged": True})()
 
     async def find_one_and_delete(self, query):
         doc = self.docs.get(query["_id"])
@@ -143,6 +149,8 @@ def test_nonce_is_hashed_and_single_use():
         assert await consume_nonce(db, nonce)
         assert not await consume_nonce(db, nonce)
         assert not await consume_nonce(db, "invalid")
+        assert len(db.nonces.options) == 3
+        assert all(option["write_concern"].document == {"w": "majority"} for option in db.nonces.options)
     run(exercise())
 
 

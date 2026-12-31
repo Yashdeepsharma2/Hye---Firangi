@@ -12,7 +12,8 @@ from app.core.session_policy import OWNER_IDLE_MS, USER_IDLE_MS
 
 class SessionCleanup:
     def __init__(self, db: Any, *, interval_seconds: float = 60, batch_size: int = 25):
-        if interval_seconds <= 0 or not 1 <= batch_size <= 100:
+        if (type(interval_seconds) not in (int, float) or not 0 < interval_seconds <= 86_400
+                or type(batch_size) is not int or not 1 <= batch_size <= 100):
             raise ValueError("Invalid session cleanup configuration")
         self._db, self._interval, self._batch = db, interval_seconds, batch_size
         self._task: asyncio.Task[None] | None = None

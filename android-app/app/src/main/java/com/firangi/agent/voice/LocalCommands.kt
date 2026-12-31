@@ -7,7 +7,7 @@ enum class LocalCommand(val label: String) {
     BATTERY("Show battery level"), WIFI_SETTINGS("Open Wi-Fi settings"),
     BLUETOOTH_SETTINGS("Open Bluetooth settings"), SOUND_SETTINGS("Open sound settings"),
     DISPLAY_SETTINGS("Open display settings"), ACCESSIBILITY_SETTINGS("Open accessibility settings"),
-    NOTIFICATION_SETTINGS("Open notification settings"), LOCATION_SETTINGS("Open location settings"),
+    NOTIFICATION_SETTINGS("Open this app’s notification settings"), LOCATION_SETTINGS("Open location settings"),
     AIRPLANE_MODE_SETTINGS("Open airplane mode settings"), DEVICE_SETTINGS("Open device settings"),
     SHOW_ALARMS("Open alarms"), TIMER("Request a timer in the clock app")
 }

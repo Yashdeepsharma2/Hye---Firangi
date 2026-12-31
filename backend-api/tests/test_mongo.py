@@ -25,6 +25,10 @@ class FakeCollection:
         self.client = client
         self.name = name
 
+    def with_options(self, **kwargs):
+        assert kwargs["write_concern"].document == {"w": "majority"}
+        return self
+
     async def create_index(self, keys, **kwargs):
         if self.client.index_failure:
             raise self.client.index_failure

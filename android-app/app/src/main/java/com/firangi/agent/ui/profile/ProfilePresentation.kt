@@ -12,7 +12,8 @@ object ProfilePresentation {
         var index = 0
         while (index < value.length) {
             val char = value[index]
-            if (char.code < 32 || char.code == 127) return false
+            if (Character.isISOControl(char) || char == '\u061c' || char == '\u200e' || char == '\u200f' ||
+                char in '\u202a'..'\u202e' || char in '\u2066'..'\u2069') return false
             if (Character.isHighSurrogate(char)) {
                 if (index + 1 >= value.length || !Character.isLowSurrogate(value[index + 1])) return false
                 index += 2
@@ -23,6 +24,9 @@ object ProfilePresentation {
         }
         return true
     }
+
+    /** Isolate an already-validated value from the surrounding label's direction. */
+    internal fun displayValue(value: String): String = "\u2068$value\u2069"
 
     fun parse(name: Any?, email: Any?, language: Any?): ProfileDetails? {
         if (name !is String || email !is String || language !is String) return null

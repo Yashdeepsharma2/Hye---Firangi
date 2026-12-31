@@ -23,3 +23,10 @@ After a committed request the OTP is submitted to the bounded, in-memory Brevo q
 ## Tests
 
 `PYTHONPATH=backend-api .venv/bin/pytest -q backend-api/tests/test_session_transfer.py` covers mocked authentication, OTP binding, expiry, attempts, concurrent confirmation, rollback, cancellation and queue failures. `MONGO_REPLICA_TEST_URI` enables a test that creates and drops a random database on an **isolated transaction-capable test deployment**. Fakes do not prove MongoDB conflict retry, failover, TTL race, unknown commit or delivery behavior. Live replica-set concurrency/failover, end-to-end Brevo inbox/alert delivery, deployment proxy, live Phase 16 authorization/revocation tests and integration into future protected routes are still required.
+
+
+### Disposable-replica follow-up
+
+Hosted [run 52879872911](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52879872911) passed a real single-node replica transfer via in-process HTTP, password verification and synthetic queued OTP, including old-token rejection and replay rejection. One concurrent transfer/reset scheduling also passed; this is not exhaustive race coverage, multi-node failover, real mail or network transport verification.
+
+A disposable single-node replica test in hosted run 52885376407 also simulated loss of a committed transfer response, verified the immediate cooldown, and recovered after a fresh password authentication and a new synthetic queued OTP. It checked the lost token was revoked. The test advances a stored test timestamp and does not establish real inbox delivery, app UX, failover or recovery of every uncertain outcome.

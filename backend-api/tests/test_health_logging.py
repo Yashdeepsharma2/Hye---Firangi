@@ -117,6 +117,10 @@ def test_health_uses_latest_published_release_not_drafts(monkeypatch):
     FakeDatabase(settings={"maintenance": 1}),
     FakeDatabase(releases=[{**published(), "min_required_version": True}]),
     FakeDatabase(releases=[{**published(), "expected_cert_sha256": None}]),
+    FakeDatabase(releases=[{**published(), "github_release_apk_url":
+                            "https://github.com/example/repo/releases/download/v5/app.apk?token=" + CANARY}]),
+    FakeDatabase(releases=[{**published(), "github_release_apk_url":
+                            "https://@github.com/example/repo/releases/download/v5/app.apk"}]),
     FakeDatabase(releases=[{**published(), "min_required_version": 6}]),
     FakeDatabase(failure=True),
 ])

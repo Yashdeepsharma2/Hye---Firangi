@@ -1,7 +1,7 @@
 """Untrusted model proposals only. Validation does not authorize or execute actions."""
 from typing import Annotated, Literal, Union
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, TypeAdapter, field_validator
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, StringConstraints, TypeAdapter
 
 from app.core.safe_text import ensure_safe_unicode
 
@@ -9,14 +9,16 @@ from app.core.safe_text import ensure_safe_unicode
 class StrictObject(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True, hide_input_in_errors=True, frozen=True)
 
-    @field_validator("*", mode="before")
-    @classmethod
-    def check_text_boundaries(cls, value: object) -> object:
-        return ensure_safe_unicode(value) if isinstance(value, str) else value
+
+def _safe_text(value: object) -> object:
+    # Run before whitespace normalization, without touching Pydantic's union discriminators.
+    return ensure_safe_unicode(value) if isinstance(value, str) else value
 
 
-ShortText = Annotated[str, StringConstraints(strict=True, min_length=1, max_length=500, strip_whitespace=True)]
-LongText = Annotated[str, StringConstraints(strict=True, min_length=1, max_length=2000, strip_whitespace=True)]
+ShortText = Annotated[str, StringConstraints(strict=True, min_length=1, max_length=500, strip_whitespace=True),
+                      BeforeValidator(_safe_text)]
+LongText = Annotated[str, StringConstraints(strict=True, min_length=1, max_length=2000, strip_whitespace=True),
+                     BeforeValidator(_safe_text)]
 NodeId = Annotated[str, StringConstraints(strict=True, min_length=1, max_length=80, pattern=r"^[A-Za-z0-9_.:-]+$")]
 PackageName = Annotated[str, StringConstraints(strict=True, max_length=200, pattern=r"^[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)+$")]
 Coord = Annotated[int, Field(strict=True, ge=0, le=10000)]

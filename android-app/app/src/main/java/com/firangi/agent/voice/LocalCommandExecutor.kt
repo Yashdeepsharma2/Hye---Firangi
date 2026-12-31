@@ -28,7 +28,7 @@ object LocalCommandExecutor {
             LocalCommand.SOUND_SETTINGS -> Intent(Settings.ACTION_SOUND_SETTINGS)
             LocalCommand.DISPLAY_SETTINGS -> Intent(Settings.ACTION_DISPLAY_SETTINGS)
             LocalCommand.ACCESSIBILITY_SETTINGS -> Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
-            LocalCommand.NOTIFICATION_SETTINGS -> Intent(Settings.ACTION_NOTIFICATION_SETTINGS)
+            LocalCommand.NOTIFICATION_SETTINGS -> Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
             LocalCommand.LOCATION_SETTINGS -> Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)
             LocalCommand.AIRPLANE_MODE_SETTINGS -> Intent(Settings.ACTION_AIRPLANE_MODE_SETTINGS)
             LocalCommand.DEVICE_SETTINGS -> Intent(Settings.ACTION_SETTINGS)

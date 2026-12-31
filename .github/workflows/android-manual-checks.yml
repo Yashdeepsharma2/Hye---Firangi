@@ -1,0 +1,101 @@
+name: Android debug checks (manual, not a release)
+
+# Intentionally not triggered by push or pull_request; run only after the owner
+# decides verification may start. It does not configure release signing or publish.
+# The Android plugin normally signs debug APKs with a temporary debug key.
+on:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  debug-build-and-unit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Check out source without retained credentials
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Use runner JDK 17 and Android SDK
+        shell: bash
+        run: |
+          test -n "${JAVA_HOME_17_X64:-}"
+          test -n "${ANDROID_HOME:-}"
+          test -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
+          echo "$JAVA_HOME_17_X64/bin" >> "$GITHUB_PATH"
+      - name: Install required Android SDK packages
+        shell: bash
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            'platforms;android-35' 'build-tools;35.0.0' 'cmake;3.22.1' 'ndk;27.0.12077973' </dev/null
+      - name: Assemble debug app and test APK; run local unit tests
+        working-directory: android-app
+        shell: bash
+        env:
+          GRADLE_USER_HOME: ${{ runner.temp }}/firangi-gradle
+        run: |
+          # Expose only compiler/error lines as check annotations: some environments
+          # cannot retrieve Actions log archives. No build secrets are supplied.
+          set +e
+          ./gradlew :app:assembleDevDebug :app:assembleDevDebugAndroidTest :app:testDevDebugUnitTest :app:testReleaseUrlValidation --no-daemon --console=plain 2>&1 | tee "$RUNNER_TEMP/android-build.log"
+          status=${PIPESTATUS[0]}
+          set -e
+          if [ "$status" -ne 0 ]; then
+            python3 ../android-app/tools/annotate_build_errors.py "$RUNNER_TEMP/android-build.log"
+          fi
+          exit "$status"
+      - name: Install Android emulator and synthetic test image
+        shell: bash
+        run: |
+          test -e /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            'emulator' 'system-images;android-35;google_apis;x86_64' </dev/null
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/firangi-avds"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
+          printf 'no\n' | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd \
+            --force --name firangi-ci --package 'system-images;android-35;google_apis;x86_64' \
+            --path "$ANDROID_AVD_HOME/firangi-ci.avd"
+          test -f "$ANDROID_AVD_HOME/firangi-ci.ini"
+          test -f "$ANDROID_AVD_HOME/firangi-ci.avd/config.ini"
+      - name: Run instrumentation tests on disposable emulator
+        working-directory: android-app
+        shell: bash
+        timeout-minutes: 25
+        env:
+          GRADLE_USER_HOME: ${{ runner.temp }}/firangi-gradle
+        run: |
+          "$ANDROID_HOME/emulator/emulator" -avd firangi-ci -no-window -no-audio -no-boot-anim \
+            -no-snapshot -no-metrics -camera-back none -camera-front none -gpu swiftshader_indirect \
+            -accel on > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          emulator_pid=$!
+          trap '"$ANDROID_HOME/platform-tools/adb" emu kill >/dev/null 2>&1 || kill "$emulator_pid" 2>/dev/null || true' EXIT
+          report_boot_failure() {
+            python3 tools/report_emulator_boot.py "$RUNNER_TEMP/emulator.log"
+          }
+          if ! timeout 180 "$ANDROID_HOME/platform-tools/adb" wait-for-device; then
+            report_boot_failure
+            exit 1
+          fi
+          for i in $(seq 1 180); do
+            if [ "$("$ANDROID_HOME/platform-tools/adb" shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; then break; fi
+            sleep 1
+          done
+          if [ "$("$ANDROID_HOME/platform-tools/adb" shell getprop sys.boot_completed | tr -d '\r')" != 1 ]; then
+            report_boot_failure
+            exit 1
+          fi
+          "$ANDROID_HOME/platform-tools/adb" shell settings put global window_animation_scale 0
+          "$ANDROID_HOME/platform-tools/adb" shell settings put global transition_animation_scale 0
+          "$ANDROID_HOME/platform-tools/adb" shell settings put global animator_duration_scale 0
+          set +e
+          ./gradlew :app:connectedDevDebugAndroidTest --no-daemon --console=plain 2>&1 | tee "$RUNNER_TEMP/instrumentation.log"
+          status=${PIPESTATUS[0]}
+          set -e
+          python3 tools/report_instrumentation_results.py app/build/outputs/androidTest-results/connected
+          exit "$status"

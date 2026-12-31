@@ -259,3 +259,44 @@ def test_math_rejects_overflowing_json_numbers_before_validation(client_and_limi
     response = client_and_limiter[0].post("/tools/math", content=body, headers={"content-type": "application/json"})
     assert response.status_code == 400 and response.json()["error"]["code"] == "BAD_REQUEST"
     assert "2+2" not in response.text and response.headers["cache-control"] == "no-store"
+
+
+@pytest.mark.parametrize("language,expression", [
+    ("en", "What is the capital of India?"),
+    ("hi", "भारत की राजधानी क्या है?"),
+    ("en", "Explain why 2+2=4"),
+    ("hi", "दो और दो कितने होते हैं?"),
+    ("en", "sqrt(9)"),
+    ("en", "2**3"),
+    ("en", "9//2"),
+    ("en", "x+1"),
+    ("en", "2 < 3"),
+    ("en", "1e3"),
+    ("en", "१२+२"),
+])
+def test_general_questions_and_unsupported_expressions_do_not_become_answers(client_and_limiter, language, expression):
+    response = client_and_limiter[0].post("/tools/math", json={
+        "kind": "arithmetic", "language": language, "expression": expression,
+    })
+    assert response.status_code == 400
+    assert "answer" not in response.json() and "spoken_text" not in response.json()
+    assert expression not in response.text
+    assert response.headers["cache-control"] == "no-store"
+
+
+@pytest.mark.parametrize("payload", [
+    {"kind": "question", "language": "en", "question": "PRIVATE what is the weather?"},
+    {"kind": "arithmetic", "language": "en", "question": "PRIVATE what is the weather?"},
+    {"kind": "arithmetic", "language": "hi", "expression": "2+2", "question": "PRIVATE भारत?"},
+])
+def test_general_question_schema_is_rejected_before_calculator_dispatch(client_and_limiter, monkeypatch, payload):
+    import app.routes.math_tools as module
+    def unexpected(*args, **kwargs):
+        pytest.fail("invalid request reached calculator")
+    for name in ("arithmetic", "linear_equation", "percentage", "gst", "emi"):
+        monkeypatch.setattr(module.study_math, name, unexpected)
+    response = client_and_limiter[0].post("/tools/math", json=payload)
+    assert response.status_code == 422
+    assert "PRIVATE" not in response.text
+    assert "answer" not in response.json() and "spoken_text" not in response.json()
+    assert response.headers["cache-control"] == "no-store"

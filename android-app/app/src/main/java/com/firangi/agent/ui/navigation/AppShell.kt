@@ -12,6 +12,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.firangi.agent.core.safety.EmergencyStop
 import com.firangi.agent.core.storage.SecureStore
 import com.firangi.agent.core.session.ApiResult
@@ -31,6 +34,7 @@ private enum class Page { LOGIN, SIGNUP, VERIFY, RESET_REQUEST, RESET_CONFIRM, T
 fun AppShell(client: SessionClient, secureStore: SecureStore, debug: Boolean, onLocked: () -> Unit) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+    val lifecycle = LocalLifecycleOwner.current
     var session by remember { mutableStateOf<SessionState>(SessionState.Loading) }
     var page by remember { mutableStateOf(Page.LOGIN) }
     var busy by remember { mutableStateOf(false) }
@@ -43,6 +47,16 @@ fun AppShell(client: SessionClient, secureStore: SecureStore, debug: Boolean, on
     var age by remember { mutableStateOf("") }
     var mobile by remember { mutableStateOf("") }
     var owner by remember { mutableStateOf(false) }
+
+    // UI strings cannot be securely erased, and an already-sent request can
+    // still complete. Clearing here only reduces their visible/in-memory lifetime.
+    DisposableEffect(lifecycle) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_PAUSE) { password = ""; otp = "" }
+        }
+        lifecycle.lifecycle.addObserver(observer)
+        onDispose { lifecycle.lifecycle.removeObserver(observer); password = ""; otp = "" }
+    }
 
     fun update() {
         val previous = session
@@ -135,6 +149,7 @@ fun AppShell(client: SessionClient, secureStore: SecureStore, debug: Boolean, on
             }
             Page.LOGIN -> {
                 Text(if (owner) "Owner sign in" else "Sign in", style = MaterialTheme.typography.headlineMedium)
+                Text("The password and code are cleared when the app pauses. A request already sent may still complete.")
                 Input("Email", email, { email = it }, KeyboardType.Email)
                 Input("Password", password, { password = it }, password = true)
                 Button(enabled = !busy, onClick = {
@@ -197,7 +212,9 @@ fun AppShell(client: SessionClient, secureStore: SecureStore, debug: Boolean, on
             Page.TRANSFER, Page.OWNER_OTP -> {
                 val transfer = page == Page.TRANSFER
                 Text(if (transfer) "Transfer session" else "Owner verification", style = MaterialTheme.typography.headlineMedium)
-                Text(if (transfer) "Confirmation replaces the old session. Enter the emailed code." else "Enter the emailed code to continue.")
+                Text(if (transfer) "Confirmation replaces the old session. Enter the emailed code and your password." else "Enter the emailed code and your password to continue.")
+                Text("Your password is sent again for confirmation. Password and code clear on app pause; a request already sent may still complete.")
+                Input("Password", password, { password = it }, password = true)
                 Input("Six-digit code", otp, { otp = it }, KeyboardType.Number)
                 Button(enabled = !busy, onClick = { call(if (transfer) "/auth/session/transfer/confirm" else "/auth/owner/login/confirm",
                     common().put("otp", otp).apply { if (transfer) put("phone_label", "My phone") }, if (transfer) "user" else "owner") { message = explainError(it) } }) { Text("Confirm") }

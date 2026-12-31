@@ -9,9 +9,13 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okhttp3.Interceptor
+import okhttp3.OkHttpClient
+import okhttp3.MediaType
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Request
+import okhttp3.RequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
+import okio.BufferedSink
 import okhttp3.Response
 import org.json.JSONObject
 import javax.inject.Inject
@@ -19,6 +23,15 @@ import javax.inject.Singleton
 import java.util.concurrent.TimeUnit
 
 /** Tags are attached only when this client actually sends a bearer token. */
+// OkHttp can follow a 503 Retry-After: 0 even with connection retries disabled.
+// A one-shot body prevents replay of a potentially committed session mutation.
+internal class OneShotBody(private val original: RequestBody) : RequestBody() {
+    override fun contentType(): MediaType? = original.contentType()
+    override fun contentLength(): Long = original.contentLength()
+    override fun writeTo(sink: BufferedSink) = original.writeTo(sink)
+    override fun isOneShot(): Boolean = true
+}
+
 internal class ProtectedCall { var signal: Signal? = null }
 internal enum class Signal { REVOKED, INVALID_APP }
 internal class SessionInterceptor : Interceptor {
@@ -50,23 +63,41 @@ data class ApiResult(val status: Int, val body: JSONObject?, val signal: String?
 
 /** Serializes calls and persistent session transitions; no token/response is logged. */
 @Singleton
-class SessionClient @Inject constructor(private val store: SecureStore) {
+class SessionClient private constructor(
+    private val store: SecureStore,
+    private val origin: String,
+    clientFactory: () -> OkHttpClient,
+) {
+    @Inject constructor(store: SecureStore) : this(store, BuildConfig.API_BASE_URL, {
+        ApiNetwork.create(BuildConfig.API_BASE_URL, BuildConfig.API_PIN_PRIMARY, BuildConfig.API_PIN_BACKUP)
+            .newBuilder().callTimeout(30, TimeUnit.SECONDS).addInterceptor(SessionInterceptor()).build()
+    })
+
+    // Only instrumentation/debug builds may inject a local synthetic transport.
+    // Production remains bound to ApiNetwork's HTTPS origin and pins.
+    internal constructor(store: SecureStore, testOrigin: String, testClient: OkHttpClient) :
+        this(store, testOrigin, debugClient(testClient))
+
+    private companion object {
+        fun debugClient(testClient: OkHttpClient): () -> OkHttpClient {
+            check(BuildConfig.DEBUG) { "Test transport is unavailable" }
+            return { testClient.newBuilder().retryOnConnectionFailure(false).addInterceptor(SessionInterceptor()).build() }
+        }
+    }
+
     private val mutex = Mutex()
     private var credentials: Pair<String, String>? = null
     var state: SessionState = SessionState.Loading
         private set
-    private val client by lazy {
-        ApiNetwork.create(BuildConfig.API_BASE_URL, BuildConfig.API_PIN_PRIMARY, BuildConfig.API_PIN_BACKUP)
-            .newBuilder().callTimeout(30, TimeUnit.SECONDS).addInterceptor(SessionInterceptor()).build()
-    }
+    private val client by lazy(clientFactory)
 
     private fun execute(path: String, data: JSONObject?, token: String? = null): Pair<ApiResult, Signal?> {
         check(path.startsWith("/") && !path.startsWith("//") && !path.contains("?") && !path.contains("#"))
         val tag = if (token != null) ProtectedCall() else null
-        val builder = Request.Builder().url(BuildConfig.API_BASE_URL.trimEnd('/') + path)
+        val builder = Request.Builder().url(origin.trimEnd('/') + path)
             .header("Accept", "application/json").header("Cache-Control", "no-store")
         if (token != null) builder.header("Authorization", "Bearer $token").tag(ProtectedCall::class.java, tag)
-        if (data != null) builder.post(data.toString().toRequestBody("application/json; charset=utf-8".toMediaType()))
+        if (data != null) builder.post(OneShotBody(data.toString().toRequestBody("application/json; charset=utf-8".toMediaType())))
         else builder.get()
         client.newCall(builder.build()).execute().use { response ->
             val raw = response.peekBody(32_768).string()

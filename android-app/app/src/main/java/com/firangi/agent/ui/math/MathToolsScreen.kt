@@ -69,6 +69,7 @@ fun MathToolsScreen(client: SessionClient, onBack: () -> Unit, onSessionChanged:
         Text(t("Study calculator", "अध्ययन कैलकुलेटर"), style = MaterialTheme.typography.headlineMedium)
         Text(t("Submitting sends these values to the Firangi backend, not a model. Do not enter personal or secret information. Your keyboard provider may process input.", "गणना भेजने पर ये मान Firangi सर्वर को जाते हैं, किसी मॉडल को नहीं। निजी या गुप्त जानकारी न डालें। कीबोर्ड प्रदाता इनपुट को प्रोसेस कर सकता है।"))
         Text(t("GST and EMI are estimates, not financial or tax advice. Verify results independently.", "जीएसटी और ईएमआई केवल अनुमान हैं, वित्तीय या कर सलाह नहीं। परिणाम स्वतंत्र रूप से जाँचें।"))
+        Text(t("Clear removes visible values, but a submitted request may still finish on the server.", "साफ़ करने से दिखाई देने वाले मान हटते हैं, लेकिन भेजा गया अनुरोध सर्वर पर पूरा हो सकता है।"))
         Text(t("Calculation: ${operation.label}", "गणना: ${operation.labelHi}"))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             TextButton(enabled = !busy, onClick = {
@@ -127,7 +128,7 @@ fun MathToolsScreen(client: SessionClient, onBack: () -> Unit, onSessionChanged:
                     }
                 }
             }) { Text(t("Calculate", "गणना करें")) }
-            OutlinedButton(enabled = !busy, onClick = { clear() }) { Text(t("Clear", "साफ़ करें")) }
+            OutlinedButton(onClick = { clear() }) { Text(t("Clear", "साफ़ करें")) }
         }
         if (status.isNotEmpty()) Text(status, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
         if (output.isNotEmpty()) Text(output, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
@@ -157,7 +158,7 @@ fun MathToolsScreen(client: SessionClient, onBack: () -> Unit, onSessionChanged:
             }
             Text(message, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
         }
-        OutlinedButton(enabled = !busy, onClick = onBack) { Text(t("Back", "वापस")) }
+        OutlinedButton(onClick = onBack) { Text(t("Back", "वापस")) }
     }
     val confirmation = spokenResult
     if (confirmSpeech && confirmation != null) AlertDialog(

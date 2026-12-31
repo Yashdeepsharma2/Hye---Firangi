@@ -16,6 +16,7 @@ class ApiNetworkTest {
         assertThrows(IllegalStateException::class.java) { ApiNetwork.create("https://example.com/", pin1, pin1) }
         assertThrows(IllegalStateException::class.java) { ApiNetwork.create("https://example.com/", "sha256/invalid", pin2) }
         val client = ApiNetwork.create("https://example.com/", pin1, pin2)
+        assertFalse(client.retryOnConnectionFailure)
         assertFalse(client.followRedirects)
         assertFalse(client.followSslRedirects)
     }

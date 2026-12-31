@@ -1,0 +1,865 @@
+"""Additional opt-in disposable MongoDB integration checks.
+
+These run against a uniquely named temporary database, not production. They
+exercise one replica primary; no multi-node failover or provider delivery.
+"""
+import asyncio
+from datetime import datetime, timedelta, timezone
+import hashlib
+import os
+import uuid
+
+from motor.motor_asyncio import AsyncIOMotorClient
+from pymongo.errors import DuplicateKeyError, OperationFailure
+import pytest
+
+from app.core.security import consume_nonce, issue_nonce
+from app.db.mongo import INDEXES, create_indexes
+from app.db.seed import SeedError, seed_database
+from test_seed import config
+from test_integrity_gate import evidence, principal, release, service
+from app.services.integrity_check import IntegrityRejected
+
+
+pytestmark = pytest.mark.skipif(not os.getenv("MONGO_REPLICA_TEST_URI"),
+                                reason="isolated MongoDB replica required")
+
+
+def run_scenario(scenario):
+    async def wrapper():
+        client = AsyncIOMotorClient(os.environ["MONGO_REPLICA_TEST_URI"], tz_aware=True,
+                                    serverSelectionTimeoutMS=5000)
+        db = client["firangi_extra_test_" + uuid.uuid4().hex]
+        try:
+            await scenario(db)
+        finally:
+            try:
+                await client.drop_database(db.name)
+            finally:
+                client.close()
+    asyncio.run(wrapper())
+
+
+def test_live_all_configured_indexes_and_unique_constraints():
+    async def scenario(db):
+        await create_indexes(db)
+        await create_indexes(db)
+        assert set(INDEXES) <= set(await db.list_collection_names())
+        for name, expected in INDEXES.items():
+            actual = await db[name].index_information()
+            for keys, options in expected:
+                info = actual[options["name"]]
+                assert info["key"] == keys
+                for key in ("unique", "expireAfterSeconds", "partialFilterExpression"):
+                    if key in options:
+                        assert info[key] == options[key]
+        for collection, field in (("users", "email"), ("owner_config", "email"),
+                                  ("plans", "plan_id"), ("plan_orders", "order_id"),
+                                  ("activation_codes", "code_hash"), ("app_releases", "version_code")):
+            value = 7 if field == "version_code" else "synthetic-value"
+            await db[collection].insert_one({field: value})
+            with pytest.raises(DuplicateKeyError):
+                await db[collection].insert_one({field: value})
+    run_scenario(scenario)
+
+
+def test_live_conflicting_named_index_is_rejected_without_silent_replacement():
+    async def scenario(db):
+        await db.users.create_index([("other", 1)], name="users_email_unique")
+        with pytest.raises(OperationFailure):
+            await create_indexes(db)
+        info = await db.users.index_information()
+        assert info["users_email_unique"]["key"] == [("other", 1)]
+    run_scenario(scenario)
+
+
+def test_live_expired_nonce_rejected_even_before_ttl_deletion():
+    async def scenario(db):
+        await create_indexes(db)
+        nonce = await issue_nonce(db)
+        digest = hashlib.sha256(nonce.encode("ascii")).hexdigest()
+        await db.security_nonces.update_one({"_id": digest}, {"$set": {
+            "expires_at": datetime.now(timezone.utc) - timedelta(minutes=5)}})
+        assert await consume_nonce(db, nonce) is False
+        assert await consume_nonce(db, nonce) is False
+    run_scenario(scenario)
+
+
+def test_live_ttl_monitor_removes_expired_records_and_preserves_live_records():
+    async def scenario(db):
+        await create_indexes(db)
+        now = datetime.now(timezone.utc)
+        past, future = now - timedelta(minutes=5), now + timedelta(hours=1)
+        # Synthetic documents exercise the actual TTL indexes in the same
+        # monitor cycle. TTL is asynchronous and is never an auth deadline.
+        documents = {
+            "security_nonces": [
+                {"_id": "expired", "expires_at": past},
+                {"_id": "future", "expires_at": future},
+            ],
+            "email_otps": [
+                {"_id": "expired", "email": "a@example.com", "purpose": "password_reset", "expires_at": past},
+                {"_id": "future", "email": "a@example.com", "purpose": "password_reset", "expires_at": future},
+            ],
+            "tamper_events": [
+                {"_id": "expired", "created_at": past, "expires_at": past, "reason": "synthetic"},
+                {"_id": "future", "created_at": now, "expires_at": future, "reason": "synthetic"},
+            ],
+            "users": [
+                {"_id": "expired", "email": "expired@example.com", "email_verified": False, "unverified_expires_at": past},
+                {"_id": "future", "email": "future@example.com", "email_verified": False, "unverified_expires_at": future},
+                {"_id": "verified", "email": "verified@example.com", "email_verified": True, "unverified_expires_at": past},
+            ],
+        }
+        for collection, records in documents.items():
+            await db[collection].insert_many(records)
+        # Exercise the actual disconnected usage writer and its real TTL index;
+        # age one record explicitly so the test does not wait thirty days.
+        from bson import ObjectId
+        from app.services.usage_accounting import UsageCounts, UsageStore, make_usage_event
+        usage = UsageStore(db)
+        expired_usage = make_usage_event(request_id=uuid.uuid4(), user_id=ObjectId(), model="synthetic-model",
+                                         latency_ms=1, counts=UsageCounts(10, 2, 1))
+        future_usage = make_usage_event(request_id=uuid.uuid4(), user_id=ObjectId(), model="synthetic-model",
+                                        latency_ms=1, counts=None)
+        await usage.record(expired_usage)
+        await usage.record(future_usage)
+        await db.agent_usage.update_one({"_id": str(expired_usage.request_id)}, {"$set": {"expires_at": past}})
+        deadline = asyncio.get_running_loop().time() + 150
+        while True:
+            remaining = [name for name in documents if await db[name].find_one({"_id": "expired"}) is not None]
+            if await db.agent_usage.find_one({"_id": str(expired_usage.request_id)}) is not None:
+                remaining.append("agent_usage")
+            if not remaining:
+                break
+            if asyncio.get_running_loop().time() >= deadline:
+                pytest.fail("TTL monitor did not remove expired synthetic records: " + ", ".join(remaining))
+            await asyncio.sleep(2)
+        for name in documents:
+            assert await db[name].find_one({"_id": "future"}) is not None
+        assert await db.users.find_one({"_id": "verified"}) is not None
+        assert await db.agent_usage.find_one({"_id": str(future_usage.request_id)}) == future_usage.document()
+    run_scenario(scenario)
+
+
+def test_live_seed_recovers_after_partial_release_write_failure():
+    class FailingCollection:
+        def __init__(self, collection):
+            self.collection = collection
+        async def update_one(self, *args, **kwargs):
+            raise OperationFailure("synthetic release write failure")
+        def __getattr__(self, name):
+            return getattr(self.collection, name)
+
+    class FailingDB:
+        def __init__(self, db):
+            self.db = db
+        def __getitem__(self, name):
+            return FailingCollection(self.db[name]) if name == "app_releases" else self.db[name]
+
+    async def scenario(db):
+        await create_indexes(db)
+        with pytest.raises(OperationFailure):
+            await seed_database(FailingDB(db), config())
+        assert await db.owner_config.count_documents({}) == 1
+        assert await db.app_settings.count_documents({}) == 1
+        assert await db.app_releases.count_documents({}) == 0
+        first_owner = await db.owner_config.find_one({"_id": "primary"})
+        result = await seed_database(db, config(owner_initial_password=""))
+        assert not result.owner_created and not result.settings_created
+        assert result.release_created and result.plans_created == 4
+        assert (await db.owner_config.find_one({"_id": "primary"}))["password_hash"] == first_owner["password_hash"]
+        assert await db.plans.count_documents({}) == 4
+    run_scenario(scenario)
+
+
+def test_live_seed_conflict_requires_manual_repair_then_recovers():
+    async def scenario(db):
+        await create_indexes(db)
+        await db.owner_config.insert_one({"_id": "legacy", "email": "legacy@example.com"})
+        with pytest.raises(SeedError):
+            await seed_database(db, config())
+        assert await db.app_settings.count_documents({}) == 0
+        assert await db.owner_config.count_documents({}) == 1
+        # Test-only repair; operators must independently verify the real identity.
+        await db.owner_config.delete_one({"_id": "legacy"})
+        result = await seed_database(db, config())
+        assert result.owner_created and result.settings_created and result.release_created
+        assert result.plans_created == 4
+    run_scenario(scenario)
+
+
+def test_live_integrity_challenge_has_one_winner_under_concurrency():
+    async def scenario(db):
+        await create_indexes(db)
+        await db.app_releases.insert_one(release())
+        svc, user = service(db), principal()
+        nonce = await svc.challenge(user)
+        outcomes = await asyncio.gather(*(svc.check(user, evidence(nonce)) for _ in range(8)),
+                                        return_exceptions=True)
+        assert sum(outcome is None for outcome in outcomes) == 1
+        assert sum(isinstance(outcome, IntegrityRejected) for outcome in outcomes) == 7
+        assert await db.integrity_nonces.count_documents({}) == 0
+    run_scenario(scenario)
+
+
+def test_live_storage_records_bson_roundtrip():
+    import copy
+    from app.db.seed import PLAN_DEFAULTS
+    from app.models import ActivationCode, AppRelease, EmailOTP, Owner, Plan, PlanOrder, TamperEvent, TaskLog, User
+    from test_models import HASH
+
+    async def scenario(db):
+        now = datetime.now(timezone.utc).replace(microsecond=0)
+        records = (
+            User(name="Asha", age=25, mobile="+919876543210", email="a@example.com", password_hash=HASH, created_at=now),
+            Owner(email="o@example.com", alert_email="a@example.com", password_hash=HASH,
+                  is_owner=True, unlimited_quota=True, created_at=now),
+            Plan.model_validate({**copy.deepcopy(PLAN_DEFAULTS[0]), "created_at": now}),
+            PlanOrder(order_id="o1", user_email="a@example.com", buyer_name="A", buyer_mobile="9876543210",
+                      plan_id="starter", amount_inr=20, utr="1234", purchased_at=now),
+            EmailOTP(email="a@example.com", purpose="signup", otp_hash="a" * 64,
+                     created_at=now, expires_at=now + timedelta(minutes=5)),
+            ActivationCode(code_hash="a" * 64, buyer_email="a@example.com", order_id="o1", plan_id="starter", created_at=now),
+            TaskLog(user_email="a@example.com", plan_id="starter", model="flash-lite", input_tokens=1,
+                    output_tokens=1, estimated_cost_inr=0.0, latency_ms=1, created_at=now),
+            TamperEvent(reason="invalid", created_at=now),
+            AppRelease(version_code=0, version_name="0.0.0", created_at=now),
+        )
+        for record in records:
+            collection = db["synthetic_" + type(record).__name__.lower()]
+            result = await collection.insert_one(record.to_mongo())
+            raw = await collection.find_one({"_id": result.inserted_id})
+            assert raw is not None
+            restored = type(record).model_validate(raw)
+            assert restored.to_mongo() == raw
+            for field in record._mongo_sensitive_fields:
+                assert field not in restored.model_dump()
+                assert raw[field] == record.to_mongo()[field]
+    run_scenario(scenario)
+
+
+def test_live_expired_password_reset_code_cannot_change_password(monkeypatch):
+    from test_password_reset import CODE, EMAIL, NEW, db_with_user, svc
+    from test_signup_verification import FakeQueue
+    monkeypatch.setattr("app.services.password_reset.generate_otp", lambda: CODE)
+
+    async def scenario(db):
+        await create_indexes(db)
+        # Keep the expired document present to exercise the guard itself,
+        # rather than relying on the asynchronous TTL monitor to delete it.
+        await db.email_otps.drop_index("otps_expires_ttl")
+        user = db_with_user().docs["users"][0]
+        await db.users.insert_one(user)
+        service = svc(db, FakeQueue())
+        try:
+            await service.request(email=EMAIL)
+            now = datetime.now(timezone.utc)
+            await db.email_otps.update_one({"email": EMAIL, "purpose": "password_reset"},
+                {"$set": {"created_at": now - timedelta(minutes=20), "expires_at": now - timedelta(seconds=10)}})
+            assert not await service.confirm(email=EMAIL, otp=CODE, new_password=NEW)
+            otp = await db.email_otps.find_one({"email": EMAIL, "purpose": "password_reset"})
+            assert otp is not None and otp["used_at"] is None
+            actual = await db.users.find_one({"_id": user["_id"]})
+            assert actual["password_hash"] == user["password_hash"]
+            assert actual["session_version"] == user["session_version"]
+        finally:
+            await service.close()
+    run_scenario(scenario)
+
+
+def test_live_legacy_signup_bson_verification_and_resend(monkeypatch):
+    from test_signup_verification import EMAIL, OTP, records, service as verifier
+    from test_signup_resend import NEW_OTP, make_service
+    from test_signup_verification import FakeQueue
+
+    monkeypatch.setattr("app.services.signup_resend.generate_otp", lambda: NEW_OTP)
+
+    async def scenario(db):
+        await create_indexes(db)
+        now = datetime.now(timezone.utc)
+        user, otp = records()
+        user.pop("signup_otp_generation", None)
+        user.pop("signup_otp_sent_at", None)
+        otp.pop("signup_generation", None)
+        user.update(created_at=now - timedelta(minutes=2), unverified_expires_at=now + timedelta(hours=1))
+        otp.update(created_at=now - timedelta(minutes=1), expires_at=now + timedelta(minutes=5))
+        await db.users.insert_one(user)
+        await db.email_otps.insert_one(otp)
+        assert await verifier(db).verify(email=EMAIL, otp=OTP) is not None
+        await db.users.delete_many({})
+        await db.email_otps.delete_many({})
+        await db.users.insert_one(user)
+        await db.email_otps.insert_one(otp)
+        queue = FakeQueue()
+        await make_service(db, queue).resend(email=EMAIL)
+        saved = await db.users.find_one({"_id": user["_id"]})
+        assert saved["signup_otp_generation"] == 1 and len(queue.jobs) == 1
+        assert await verifier(db).verify(email=EMAIL, otp=OTP) is None
+        assert await verifier(db).verify(email=EMAIL, otp=NEW_OTP) is not None
+    run_scenario(scenario)
+
+
+def test_live_http_password_and_otp_transfer_with_real_replica(monkeypatch):
+    import httpx
+    from pydantic import SecretStr
+    from app.config import Settings
+    from app.core.active_session import ActiveSessionGuard, SessionRevoked
+    from app.core.security import create_access_token
+    from app.main import create_app
+    from app.services.login import LoginService
+    from test_login import EMAIL, PASSWORD, SECRET
+    from test_session_transfer import CODE, active_db, service
+    from test_signup_verification import FakeQueue
+    from test_session_transfer import FakeLimiter
+
+    monkeypatch.setattr("app.services.session_transfer.generate_otp", lambda: CODE)
+
+    async def scenario(db):
+        await create_indexes(db)
+        user = active_db().docs["users"][0]
+        await db.users.insert_one(user)
+        old_token = create_access_token(email=EMAIL, role="user", session_id=user["active_session_id"],
+                                        session_version=user["session_version"], secret=SECRET)
+        queue = FakeQueue()
+        app = create_app(Settings(_env_file=None))
+        app.state.rate_limiter = FakeLimiter()
+        app.state.login_service = LoginService(db, secret=SecretStr(SECRET))
+        app.state.session_transfer = service(db, queue)
+        transport = httpx.ASGITransport(app=app, client=("127.0.0.1", 1234))
+        try:
+            async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+                wrong = {"email": EMAIL, "password": "wrong"}
+                correct = {"email": EMAIL, "password": PASSWORD}
+                assert (await client.post("/auth/session/transfer/request", json=wrong)).status_code == 401
+                assert not queue.jobs and await db.email_otps.count_documents({}) == 0
+                assert (await client.post("/auth/session/transfer/request", json=correct)).status_code == 202
+                assert len(queue.jobs) == 1
+                body = {**correct, "otp": CODE, "phone_label": "My phone"}
+                response = await client.post("/auth/session/transfer/confirm", json=body)
+                assert response.status_code == 200 and response.headers["cache-control"] == "no-store"
+                new_token = response.json()["access_token"]
+                guard = ActiveSessionGuard(db, secret=SecretStr(SECRET))
+                await guard.validate(new_token)
+                with pytest.raises(SessionRevoked):
+                    await guard.validate(old_token)
+                assert (await client.post("/auth/session/transfer/confirm", json=body)).status_code == 400
+        finally:
+            await app.state.login_service.close()
+    run_scenario(scenario)
+
+
+def test_live_shared_otp_send_budget_across_http_routes(monkeypatch):
+    import httpx
+    from pydantic import SecretStr
+    from app.config import Settings
+    from app.core.rate_limiter import RateLimiter
+    from app.main import create_app
+    from app.services.login import LoginService
+    from test_login import EMAIL, PASSWORD, SECRET
+    from test_password_reset import svc as reset_service
+    from test_session_transfer import CODE, active_db, service as transfer_service
+    from test_signup_resend import make_service as resend_service
+    from test_signup_verification import FakeQueue
+
+    monkeypatch.setattr("app.services.password_reset.generate_otp", lambda: CODE)
+    monkeypatch.setattr("app.services.session_transfer.generate_otp", lambda: CODE)
+
+    async def scenario(db):
+        await create_indexes(db)
+        await db.users.insert_one(active_db().docs["users"][0])
+        queue = FakeQueue()
+        app = create_app(Settings(_env_file=None))
+        app.state.rate_limiter = RateLimiter(db, secret=SECRET)
+        app.state.login_service = LoginService(db, secret=SecretStr(SECRET))
+        app.state.signup_resend = resend_service(db, queue)
+        app.state.password_reset = reset_service(db, queue)
+        app.state.session_transfer = transfer_service(db, queue)
+        transport = httpx.ASGITransport(app=app, client=("127.0.0.1", 1234))
+        try:
+            async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+                assert (await client.post("/auth/signup/resend", json={"email": EMAIL})).status_code == 202
+                assert (await client.post("/auth/password/reset/request", json={"email": EMAIL})).status_code == 202
+                assert (await client.post("/auth/session/transfer/request", json={"email": EMAIL, "password": PASSWORD})).status_code == 202
+                before = len(queue.jobs)
+                denied = await client.post("/auth/signup/resend", json={"email": EMAIL})
+                assert denied.status_code == 429 and int(denied.headers["retry-after"]) > 0
+                assert len(queue.jobs) == before == 2
+                assert await db.email_otps.count_documents({}) == 2
+        finally:
+            await app.state.login_service.close()
+            await app.state.password_reset.close()
+    run_scenario(scenario)
+
+
+@pytest.mark.parametrize("interference", ["expire", "delete"])
+def test_live_signup_otp_expiry_or_deletion_during_verification(interference):
+    """Race after the transaction read but before its conditional OTP write."""
+    from test_signup_verification import EMAIL, OTP, records, service
+
+    class PausedCollection:
+        def __init__(self, collection, gate):
+            self.collection, self.gate = collection, gate
+        def __getattr__(self, name):
+            return getattr(self.collection, name)
+        async def update_one(self, *args, **kwargs):
+            if not self.gate["arrived"].is_set():
+                self.gate["arrived"].set()
+                await self.gate["release"].wait()
+            return await self.collection.update_one(*args, **kwargs)
+
+    class PausedDatabase:
+        def __init__(self, db, gate):
+            self.db, self.gate = db, gate
+            self.client = db.client
+        def __getitem__(self, name):
+            collection = self.db[name]
+            return PausedCollection(collection, self.gate) if name == "email_otps" else collection
+
+    async def scenario(db):
+        await create_indexes(db)
+        user, otp = records()
+        now = datetime.now(timezone.utc)
+        user["unverified_expires_at"] = now + timedelta(hours=1)
+        otp.update(created_at=now - timedelta(minutes=1), expires_at=now + timedelta(minutes=5))
+        await db.users.insert_one(user)
+        await db.email_otps.insert_one(otp)
+        gate = {"arrived": asyncio.Event(), "release": asyncio.Event()}
+        task = asyncio.create_task(service(PausedDatabase(db, gate)).verify(email=EMAIL, otp=OTP))
+        try:
+            await asyncio.wait_for(gate["arrived"].wait(), timeout=8)
+            if interference == "expire":
+                await db.email_otps.update_one({"_id": otp["_id"]}, {"$set": {"expires_at": now - timedelta(seconds=1)}})
+            else:
+                # Simulates the deletion side of the asynchronous TTL race;
+                # the actual monitor is covered by the separate TTL test.
+                await db.email_otps.delete_one({"_id": otp["_id"]})
+            gate["release"].set()
+            assert await asyncio.wait_for(task, timeout=8) is None
+            saved = await db.users.find_one({"_id": user["_id"]})
+            assert saved["email_verified"] is False and saved["active_session_id"] is None
+            assert saved["session_version"] == 0
+        finally:
+            gate["release"].set()
+            if not task.done():
+                task.cancel()
+                await asyncio.gather(task, return_exceptions=True)
+    run_scenario(scenario)
+
+
+def test_live_http_password_reset_send_and_confirm_limits():
+    import httpx
+    from app.config import Settings
+    from app.core.rate_limiter import POLICIES, RateLimiter
+    from app.main import create_app
+    from test_login import EMAIL, SECRET
+    from test_password_reset import CODE, NEW
+
+    class RecordingReset:
+        def __init__(self):
+            self.sent = 0
+            self.confirmed = 0
+        async def request(self, *, email):
+            assert email == EMAIL
+            self.sent += 1
+        async def confirm(self, *, email, otp, new_password):
+            assert email == EMAIL and otp == CODE and new_password == NEW
+            self.confirmed += 1
+            return False
+
+    async def scenario(db):
+        await create_indexes(db)
+        app = create_app(Settings(_env_file=None))
+        app.state.rate_limiter = RateLimiter(db, secret=SECRET)
+        app.state.password_reset = RecordingReset()
+        transport = httpx.ASGITransport(app=app, client=("127.0.0.1", 1234))
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+            for _ in range(POLICIES["otp_send"].email.limit):
+                assert (await client.post("/auth/password/reset/request", json={"email": EMAIL})).status_code == 202
+            denied = await client.post("/auth/password/reset/request", json={"email": EMAIL})
+            assert denied.status_code == 429 and int(denied.headers["retry-after"]) > 0
+            assert app.state.password_reset.sent == POLICIES["otp_send"].email.limit
+            body = {"email": EMAIL, "otp": CODE, "new_password": NEW}
+            for _ in range(POLICIES["otp_verify"].email.limit):
+                assert (await client.post("/auth/password/reset/confirm", json=body)).status_code == 400
+            denied = await client.post("/auth/password/reset/confirm", json=body)
+            assert denied.status_code == 429 and int(denied.headers["retry-after"]) > 0
+            assert app.state.password_reset.confirmed == POLICIES["otp_verify"].email.limit
+    run_scenario(scenario)
+
+
+def test_live_http_integrity_report_never_grants_agent_or_revived_session():
+    """A matching self-report is neither attestation nor an authorization grant."""
+    import httpx
+    from pydantic import SecretStr
+    from app.config import Settings
+    from app.core.active_session import ActiveSessionGuard
+    from app.core.rate_limiter import RateLimiter
+    from app.main import create_app
+    from test_active_session import active_record, token_for
+    from test_login import SECRET
+
+    class Trap:
+        def __getattribute__(self, name):
+            raise AssertionError("disabled agent must not invoke a provider or quota service")
+
+    async def scenario(db):
+        await create_indexes(db)
+        user = active_record()
+        await db.users.insert_one(user)
+        await db.app_releases.insert_one(release())
+        token = token_for(user)
+        app = create_app(Settings(_env_file=None))
+        app.state.active_session_guard = ActiveSessionGuard(db, secret=SecretStr(SECRET))
+        app.state.rate_limiter = RateLimiter(db, secret=SECRET)
+        app.state.integrity_service = service(db)
+        app.state.agent_gateway, app.state.quota_service = Trap(), Trap()
+        transport = httpx.ASGITransport(app=app, client=("127.0.0.1", 1234))
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+            headers = {"Authorization": "Bearer " + token}
+            result = await client.post("/integrity/challenge", headers=headers)
+            assert result.status_code == 201 and result.headers["cache-control"] == "no-store"
+            report = evidence(result.json()["nonce"]).model_dump()
+            match = await client.post("/integrity/check", headers=headers, json=report)
+            assert match.status_code == 200
+            assert match.json() == {"status": "metadata_match_unverified", "attested": False}
+            for path in ("/agent/chat", "/agent/step"):
+                # Neither matching client metadata nor the report response is a bearer grant.
+                anonymous = await client.post(path, json={"integrity": match.json(), "evidence": report})
+                assert anonymous.status_code == 401
+                denied = await client.post(path, headers=headers, json={"integrity": match.json()})
+                assert denied.status_code == 503 and denied.json()["error"]["code"] == "AGENT_GUARDS_UNAVAILABLE"
+                assert denied.headers["cache-control"] == "no-store"
+            await db.users.update_one({"_id": user["_id"]}, {"$inc": {"session_version": 1}})
+            for path in ("/agent/chat", "/agent/step"):
+                revoked = await client.post(path, headers=headers, json={"integrity": match.json()})
+                assert revoked.status_code == 401 and revoked.json()["error"]["code"] == "SESSION_REVOKED"
+            replay = await client.post("/integrity/check", headers=headers, json=report)
+            assert replay.status_code == 401
+    run_scenario(scenario)
+
+
+def test_live_lost_or_delayed_signup_mail_can_recover_through_resend(monkeypatch):
+    from pydantic import SecretStr
+    from app.models.auth import SignupRequest
+    from app.services.signup import SignupService
+    from test_signup import BODY, SECRET
+    from test_signup_resend import make_service as resend_service
+    from test_signup_verification import FakeQueue, service as verification_service
+
+    first_code, second_code = "123456", "654321"
+    monkeypatch.setattr("app.services.signup.generate_otp", lambda: first_code)
+    monkeypatch.setattr("app.services.signup_resend.generate_otp", lambda: second_code)
+
+    async def scenario(db):
+        await create_indexes(db)
+        queue = FakeQueue()
+        signup = SignupService(db, queue, secret=SecretStr(SECRET))
+        email = "asha@example.com"
+        try:
+            await signup.signup(SignupRequest(**BODY))
+            assert len(queue.jobs) == 1 and queue.jobs[0]["values"]["otp"] == first_code
+            # Simulate a lost or late first message; the queue is fake, not a mail provider.
+            await db.users.update_one({"email": email}, [{"$set": {
+                "signup_otp_sent_at": {"$dateSubtract": {"startDate": "$$NOW", "unit": "second", "amount": 61}}
+            }}])
+            await resend_service(db, queue).resend(email=email)
+            assert len(queue.jobs) == 2 and queue.jobs[1]["values"]["otp"] == second_code
+            verify = verification_service(db)
+            assert await verify.verify(email=email, otp=first_code) is None
+            token = await verify.verify(email=email, otp=second_code)
+            assert token is not None
+            saved = await db.users.find_one({"email": email})
+            assert saved["email_verified"] and saved["active_session_id"] is not None
+            assert await verify.verify(email=email, otp=first_code) is None
+        finally:
+            await signup.close()
+    run_scenario(scenario)
+
+
+def test_live_lost_verification_response_recovers_via_authenticated_transfer(monkeypatch):
+    from pydantic import SecretStr
+    from app.core.active_session import ActiveSessionGuard, SessionRevoked
+    from app.services.login import LoginService, SessionAlreadyActive
+    from test_login import EMAIL, HASH, PASSWORD, SECRET
+    from test_session_transfer import service as transfer_service
+    from test_signup_verification import OTP, FakeQueue, records, service as verification_service
+
+    new_code = "654321"
+    monkeypatch.setattr("app.services.session_transfer.generate_otp", lambda: new_code)
+
+    async def scenario(db):
+        await create_indexes(db)
+        user, otp = records()
+        now = datetime.now(timezone.utc)
+        user.update(password_hash=HASH, unverified_expires_at=now + timedelta(hours=1))
+        otp.update(created_at=now, expires_at=now + timedelta(minutes=5))
+        await db.users.insert_one(user)
+        await db.email_otps.insert_one(otp)
+        login = LoginService(db, secret=SecretStr(SECRET))
+        try:
+            verifier = verification_service(db)
+            lost_token = await verifier.verify(email=EMAIL, otp=OTP)
+            assert lost_token is not None and await verifier.verify(email=EMAIL, otp=OTP) is None
+            with pytest.raises(SessionAlreadyActive):
+                await login.login(email=EMAIL, password=PASSWORD, phone_label="My phone")
+            authenticated = await login.authenticate(email=EMAIL, password=PASSWORD)
+            queue = FakeQueue()
+            transfer = transfer_service(db, queue)
+            await transfer.start(authenticated)
+            assert len(queue.jobs) == 1 and queue.jobs[0]["values"]["otp"] == new_code
+            authenticated = await login.authenticate(email=EMAIL, password=PASSWORD)
+            recovered = await transfer.confirm(authenticated, otp=new_code, phone_label="My phone")
+            assert recovered is not None
+            guard = ActiveSessionGuard(db, secret=SecretStr(SECRET))
+            await guard.validate(recovered)
+            with pytest.raises(SessionRevoked):
+                await guard.validate(lost_token)
+        finally:
+            await login.close()
+    run_scenario(scenario)
+
+
+def test_live_lost_transfer_response_recovers_after_cooldown(monkeypatch):
+    from pydantic import SecretStr
+    from app.core.active_session import ActiveSessionGuard, SessionRevoked
+    from app.services.login import LoginService
+    from test_login import EMAIL, PASSWORD, SECRET
+    from test_session_transfer import active_db, service as transfer_service
+    from test_signup_verification import FakeQueue
+
+    first_code, second_code = "123456", "654321"
+    codes = iter([first_code, second_code])
+    monkeypatch.setattr("app.services.session_transfer.generate_otp", lambda: next(codes))
+
+    async def scenario(db):
+        await create_indexes(db)
+        user = active_db().docs["users"][0]
+        await db.users.insert_one(user)
+        login = LoginService(db, secret=SecretStr(SECRET))
+        queue = FakeQueue()
+        transfer = transfer_service(db, queue)
+        try:
+            current = await login.authenticate(email=EMAIL, password=PASSWORD)
+            await transfer.start(current)
+            current = await login.authenticate(email=EMAIL, password=PASSWORD)
+            lost = await transfer.confirm(current, otp=first_code, phone_label="My phone")
+            assert lost is not None
+            current = await login.authenticate(email=EMAIL, password=PASSWORD)
+            await transfer.start(current)
+            assert len([job for job in queue.jobs if job["template"] == "session_transfer_otp"]) == 1
+            # Advance the stored cooldown, not wall-clock time or OTP expiry.
+            await db.users.update_one({"_id": user["_id"]}, [{"$set": {
+                "transfer_otp_sent_at": {"$dateSubtract": {"startDate": "$$NOW", "unit": "second", "amount": 61}}
+            }}])
+            await transfer.start(current)
+            assert len([job for job in queue.jobs if job["template"] == "session_transfer_otp"]) == 2
+            current = await login.authenticate(email=EMAIL, password=PASSWORD)
+            assert await transfer.confirm(current, otp=first_code, phone_label="My phone") is None
+            recovered = await transfer.confirm(current, otp=second_code, phone_label="My phone")
+            assert recovered is not None
+            guard = ActiveSessionGuard(db, secret=SecretStr(SECRET))
+            await guard.validate(recovered)
+            with pytest.raises(SessionRevoked):
+                await guard.validate(lost)
+        finally:
+            await login.close()
+    run_scenario(scenario)
+
+
+def test_live_seed_preflight_and_owner_bootstrap_rerun():
+    from urllib.parse import urlsplit, urlunsplit
+    from app.db.seed import _run
+
+    async def scenario(outer_db):
+        # A shorter independent name obeys the bootstrap CLI's 48-char limit.
+        name = "firangi_boot_" + uuid.uuid4().hex
+        db = outer_db.client[name]
+        parts = urlsplit(os.environ["MONGO_REPLICA_TEST_URI"])
+        uri = urlunsplit((parts.scheme, parts.netloc, "/" + name, parts.query, ""))
+        try:
+            settings = config(mongo_uri=uri, seed_target_database=name)
+            first = await _run(settings)
+            assert first.owner_created and first.settings_created and first.release_created and first.plans_created == 4
+            owner = await db.owner_config.find_one({"_id": "primary"})
+            assert owner and owner["is_owner"] is True
+            second = await _run(config(mongo_uri=uri, seed_target_database=name, owner_initial_password=""))
+            assert not second.owner_created and not second.settings_created and not second.release_created
+            assert second.plans_created == 0
+            assert (await db.owner_config.find_one({"_id": "primary"}))["password_hash"] == owner["password_hash"]
+            assert await db.owner_config.count_documents({}) == 1
+        finally:
+            await outer_db.client.drop_database(name)
+    run_scenario(scenario)
+
+
+def test_live_owner_otp_lockout_and_new_challenge_recovery(monkeypatch):
+    """Real replica transaction; fake queue and artificial cooldown aging, not real mail."""
+    from app.core.security import verify_access_token
+    from test_owner_login import CODE, EMAIL, PASSWORD, SECRET, FakeQueue, make_service, owner_record
+
+    codes = iter([CODE, "654321"])
+    monkeypatch.setattr("app.services.owner_login.generate_otp", lambda: next(codes))
+    async def scenario(db):
+        await create_indexes(db)
+        await db.owner_config.insert_one(owner_record(twofa=True))
+        queue = FakeQueue()
+        service = make_service(db, queue)
+        try:
+            await service.login(await service.authenticate(EMAIL, PASSWORD))
+            assert len(queue.jobs) == 1 and queue.jobs[0]["values"]["otp"] == CODE
+            owner = await service.authenticate(EMAIL, PASSWORD)
+            for _ in range(5):
+                assert await service.confirm(owner, "999999") is None
+            assert await service.confirm(owner, CODE) is None
+            old = await db.email_otps.find_one({"email": EMAIL, "purpose": "owner_2fa"})
+            assert old["attempts"] == 5 and old.get("used_at") is None
+            assert (await db.owner_config.find_one({"_id": "primary"}))["active_session_id"] is None
+            # Controlled expiry simulates elapsed cooldown; does not bypass a live provider.
+            await db.owner_config.update_one({"_id": "primary"}, [{"$set": {
+                "owner_otp_sent_at": {"$subtract": ["$$NOW", 61000]}}}])
+            await service.login(await service.authenticate(EMAIL, PASSWORD))
+            assert len(queue.jobs) == 2 and queue.jobs[-1]["values"]["otp"] == "654321"
+            current = await service.authenticate(EMAIL, PASSWORD)
+            assert await service.confirm(current, CODE) is None
+            token = await service.confirm(current, "654321")
+            assert verify_access_token(token, secret=SECRET)["role"] == "owner"
+            assert await service.confirm(await service.authenticate(EMAIL, PASSWORD), "654321") is None
+        finally:
+            await service.close()
+    run_scenario(scenario)
+
+
+def test_live_owner_http_password_rate_limit_and_elapsed_window_recovery():
+    """Real owner service and Mongo limiter; simulated age rather than a 15-minute wait."""
+    import httpx
+    from app.config import Settings
+    from app.core.rate_limiter import POLICIES, RateLimiter
+    from app.core.security import verify_access_token
+    from app.main import create_app
+    from test_owner_login import EMAIL, PASSWORD, SECRET, make_service, owner_record
+
+    async def scenario(db):
+        await create_indexes(db)
+        await db.owner_config.insert_one(owner_record())
+        app = create_app(Settings(_env_file=None))
+        limiter = RateLimiter(db, secret=SECRET)
+        app.state.rate_limiter = limiter
+        app.state.owner_login = make_service(db)
+        transport = httpx.ASGITransport(app=app, client=("127.0.0.1", 1234))
+        try:
+            async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+                for _ in range(POLICIES["owner_login"].email.limit):
+                    result = await client.post("/auth/owner/login", json={"email": EMAIL, "password": "wrong password"})
+                    assert result.status_code == 401 and "wrong password" not in result.text
+                denied = await client.post("/auth/owner/login", json={"email": EMAIL, "password": PASSWORD})
+                assert denied.status_code == 429 and int(denied.headers["retry-after"]) > 0
+                assert (await db.owner_config.find_one({"_id": "primary"}))["active_session_id"] is None
+                # Simulate the event window elapsing using database server time.
+                bucket = limiter._bucket("owner_login", "email", EMAIL)
+                changed = await db.rate_limit_windows.update_one({"_id": bucket}, [{"$set": {
+                    "events": [{"$subtract": ["$$NOW", 901000]}]}}])
+                assert changed.matched_count == 1
+                recovered = await client.post("/auth/owner/login", json={"email": EMAIL, "password": PASSWORD})
+                assert recovered.status_code == 200
+                assert recovered.headers["cache-control"] == "no-store"
+                assert verify_access_token(recovered.json()["access_token"], secret=SECRET)["role"] == "owner"
+        finally:
+            await app.state.owner_login.close()
+    run_scenario(scenario)
+
+
+def test_live_usage_writer_roundtrip_concurrent_duplicates_and_conflicts():
+    """One-node Mongo integration for a disconnected prototype, not actual provider usage."""
+    from dataclasses import replace
+    from decimal import Decimal
+    from bson import ObjectId
+    from app.services.usage_accounting import (PriceSchedule, UsageCounts, UsageStore,
+                                                UsageUnavailable, make_usage_event)
+    async def scenario(db):
+        await create_indexes(db)
+        user = ObjectId()
+        event = make_usage_event(request_id=uuid.uuid4(), user_id=user, model="synthetic-model", latency_ms=42,
+            counts=UsageCounts(1_000_000, 500_000, 250_000),
+            pricing=PriceSchedule("synthetic-v1", Decimal("1.25"), Decimal("2")))
+        store = UsageStore(db)
+        await asyncio.gather(*(store.record(event) for _ in range(20)))
+        assert await db.agent_usage.count_documents({}) == 1
+        document = await db.agent_usage.find_one({"_id": str(event.request_id)})
+        assert document == event.document()
+        assert document["usage_status"] == "reported" and document["estimated_cost_inr"] == "2.750000"
+        assert not {"prompt", "output", "api_key", "email"}.intersection(document)
+        for conflicting in (replace(event, latency_ms=43), replace(event, user_id=ObjectId()),
+                            replace(event, counts=UsageCounts(1, 2, 3))):
+            with pytest.raises(UsageUnavailable):
+                await store.record(conflicting)
+        assert await db.agent_usage.find_one({"_id": str(event.request_id)}) == document
+        unknown = make_usage_event(request_id=uuid.uuid4(), user_id=user, model="synthetic-model", latency_ms=7,
+                                   counts=None)
+        await store.record(unknown)
+        assert await db.agent_usage.find_one({"_id": str(unknown.request_id)}) == unknown.document()
+        assert unknown.document()["usage_status"] == "unknown"
+        assert unknown.document()["estimated_cost_inr"] is None
+    run_scenario(scenario)
+
+
+def test_live_usage_unknown_write_recovers_only_with_identical_event():
+    """Simulate lost response after an actual majority write, not a network/failover drill."""
+    from dataclasses import replace
+    from bson import ObjectId
+    from app.services.usage_accounting import UsageCounts, UsageStore, UsageUnavailable, make_usage_event
+
+    class LoseInsertResponse:
+        def __init__(self, real):
+            self.real = real
+            self.calls = 0
+        def with_options(self, **kwargs):
+            self.real = self.real.with_options(**kwargs)
+            return self
+        async def insert_one(self, document):
+            self.calls += 1
+            await self.real.insert_one(document)
+            raise TimeoutError("synthetic lost write response")
+        def __getattr__(self, key):
+            return getattr(self.real, key)
+
+    class WrappedDB:
+        def __init__(self, db):
+            self.collection = LoseInsertResponse(db.agent_usage)
+        def __getitem__(self, name):
+            assert name == "agent_usage"
+            return self.collection
+
+    async def scenario(db):
+        await create_indexes(db)
+        event = make_usage_event(request_id=uuid.uuid4(), user_id=ObjectId(), model="synthetic-model", latency_ms=7,
+                                 counts=UsageCounts(4, 2, 1))
+        wrapped = WrappedDB(db)
+        with pytest.raises(UsageUnavailable) as error:
+            await UsageStore(wrapped).record(event)
+        assert "synthetic" not in str(error.value) and wrapped.collection.calls == 1
+        assert await db.agent_usage.find_one({"_id": str(event.request_id)}) == event.document()
+        with pytest.raises(UsageUnavailable):
+            await UsageStore(db).record(replace(event, latency_ms=8))
+        await UsageStore(db).record(event)
+        assert await db.agent_usage.count_documents({}) == 1
+    run_scenario(scenario)
+
+
+def test_live_usage_duplicate_guard_does_not_survive_record_deletion():
+    """Document the limitation: this prototype must not enforce production idempotency."""
+    from bson import ObjectId
+    from app.services.usage_accounting import UsageCounts, UsageStore, make_usage_event
+    async def scenario(db):
+        await create_indexes(db)
+        event = make_usage_event(request_id=uuid.uuid4(), user_id=ObjectId(), model="synthetic-model", latency_ms=2,
+                                 counts=UsageCounts(1, 1, 0))
+        store = UsageStore(db)
+        await store.record(event)
+        # Simulates a record disappearing after TTL/retention; no ledger or
+        # authenticated epoch prevents the same event from being accepted again.
+        result = await db.agent_usage.delete_one({"_id": str(event.request_id)})
+        assert result.deleted_count == 1
+        await store.record(event)
+        assert await db.agent_usage.find_one({"_id": str(event.request_id)}) == event.document()
+    run_scenario(scenario)

@@ -31,7 +31,7 @@ fun ProfileScreen(client: SessionClient, onBack: () -> Unit, onSessionChanged: (
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("Account details", style = MaterialTheme.typography.headlineMedium)
-        Text("Read-only account details. Load your name, email and language from the server. Details may be visible to anyone viewing the screen, screenshots or accessibility services.")
+        Text("Read-only account details. Load your name, email and language from the server. Details may be visible to anyone viewing the screen, screenshots or accessibility services. Clear hides visible details, but a request already sent may still complete.")
         Button(enabled = !busy, onClick = {
             val submittedAt = epoch
             busy = true; details = null; status = "Loading…"
@@ -53,14 +53,14 @@ fun ProfileScreen(client: SessionClient, onBack: () -> Unit, onSessionChanged: (
             }
         }) { Text(if (details == null) "Load details" else "Refresh details") }
         details?.let { profile ->
-            Text("Name: ${profile.name}")
-            Text("Email: ${profile.email}")
-            Text("Language: ${profile.language}")
+            Text("Name: ${ProfilePresentation.displayValue(profile.name)}")
+            Text("Email: ${ProfilePresentation.displayValue(profile.email)}")
+            Text("Language: ${ProfilePresentation.displayValue(profile.language)}")
         }
         if (status.isNotEmpty()) Text(status)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(enabled = !busy, onClick = { clear() }) { Text("Clear") }
-            OutlinedButton(enabled = !busy, onClick = onBack) { Text("Back") }
+            OutlinedButton(onClick = { clear() }) { Text("Clear") }
+            OutlinedButton(onClick = onBack) { Text("Back") }
         }
     }
 }

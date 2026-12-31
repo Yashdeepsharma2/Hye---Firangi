@@ -9,6 +9,30 @@ permissions:
   contents: read
 
 jobs:
+  android-debug:
+    # Only a deliberate manual run builds Android. The reusable workflow is
+    # loaded from this same revision and has no release secrets or publishing.
+    if: ${{ github.event_name == 'workflow_dispatch' }}
+    uses: ./.github/workflows/android-manual-checks.yml
+
+  container-smoke:
+    # Disposable development configuration only; no external secrets/accounts.
+    if: ${{ github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Build and smoke-test disposable containers
+        run: bash backend-api/tools/ci_container_smoke.sh
+      - name: Remove disposable containers and volume
+        if: always()
+        run: |
+          docker rm -f firangi-ci-api 2>/dev/null || true
+          docker compose -p firangici down -v --remove-orphans || true
+
   tests:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -63,8 +87,42 @@ jobs:
           MONGO_TEST_URI: mongodb://127.0.0.1:27017/?replicaSet=rs0
           MONGO_REPLICA_TEST_URI: mongodb://127.0.0.1:27017/?replicaSet=rs0
         run: |
-          python -m pytest -q backend-api/tests --junitxml=mongo-test-results.xml
+          python -m pytest -q backend-api/tests --junitxml=mongo-test-results.xml || {
+            python backend-api/tools/annotate_live_failures.py mongo-test-results.xml
+            exit 1
+          }
           python backend-api/tools/assert_no_ci_skips.py mongo-test-results.xml
       - name: Stop disposable MongoDB
         if: always()
         run: docker rm -f firangi-ci-mongo || true
+
+  failover-integration:
+    # Isolated unauthenticated loopback-only three-node set. No external data/secrets.
+    if: ${{ github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.11'
+      - name: Install test dependencies
+        run: python -m pip install -r backend-api/requirements-dev.txt
+      - name: Start disposable loopback-only replica members
+        run: |
+          for port in 27117 27118 27119; do
+            docker run -d --rm --network host --name "firangi-failover-$port" \
+              mongo:7.0.16 --replSet firangiFailover --bind_ip 127.0.0.1 --port "$port"
+          done
+      - name: Run nonce, limiter and auth checks during failover
+        env:
+          PYTHONPATH: backend-api
+          FIRANGI_DISPOSABLE_FAILOVER_CI: '1'
+        run: python backend-api/tools/ci_replica_failover.py
+      - name: Remove disposable replica members
+        if: always()
+        run: docker rm -f firangi-failover-27117 firangi-failover-27118 firangi-failover-27119 || true

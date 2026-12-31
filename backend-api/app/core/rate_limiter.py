@@ -18,6 +18,7 @@ from typing import Any, Mapping
 from fastapi import HTTPException, Request
 from pymongo import ReturnDocument
 from pymongo.errors import DuplicateKeyError
+from pymongo.write_concern import WriteConcern
 
 from app.core.email import canonical_email
 
@@ -97,7 +98,9 @@ class MongoWindowStore:
     def __init__(self, db: Any, *, timeout_seconds: float = 2.0):
         if timeout_seconds <= 0:
             raise ValueError("Invalid limiter timeout")
-        self._collection = db["rate_limit_windows"]
+        # Acknowledged limiter decisions must survive a normal primary election.
+        # Timeouts and write-concern errors remain unknown and fail closed.
+        self._collection = db["rate_limit_windows"].with_options(write_concern=WriteConcern("majority"))
         self._timeout = timeout_seconds
 
     async def hit(self, bucket: str, rule: Rule) -> Decision:

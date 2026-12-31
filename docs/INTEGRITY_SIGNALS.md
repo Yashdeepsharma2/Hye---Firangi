@@ -1,6 +1,6 @@
 # Experimental Android integrity signals and lockout (Phases 26–27, 30)
 
-**These checks are not attestation or proof of an official app.** A modified client can alter checks, assets, reported values or UI. No production Android build, NDK packaging, ABI, R8, signing, Play Integrity, device or false-positive testing has run. Do not use these checks as the sole gate for accounts, payments, secrets or owner actions.
+**These checks are not attestation or proof of an official app.** A modified client can alter checks, assets, reported values or UI. A debug native library was built and tested on an API 35 x86_64 emulator (run 52812995194). No production build, full ABI matrix, R8, release signing, Play Integrity, physical-device or false-positive review has run. Do not use these checks as the sole gate for accounts, payments, secrets or owner actions.
 
 ## What the source does
 
@@ -17,3 +17,8 @@ For a single APK, the DEX aggregate is SHA-256 over each root `classes.dex`, `cl
 Avoid the self-reference trap: the expected DEX value is generated into an **asset**, not into DEX, but final release reproducibility and asset-generation ordering have not been verified. A controlled staging/two-pass process must generate final DEX, compute the aggregate, rebuild with that asset, then verify the **final signed artifact** still has exactly the expected DEX and signer. Independently calculate its whole-APK SHA-256 after signing for server release metadata. Do not publish any bootstrap/staging artifact, and do not assume two builds are identical. A reliable release pipeline, rotation policy and official URL still need to be implemented and reviewed.
 
 Android JUnit and instrumentation tests are present but not run. Host tests compile the JNI code against a small shim and exercise digest tooling; these do not prove Android runtime behavior. See [INTEGRITY_BACKEND.md](INTEGRITY_BACKEND.md) for the separate, unattested metadata endpoint.
+
+
+## URL syntax consistency
+
+The Android runtime and release pre-build validation now use the same narrow unescaped GitHub Releases APK path shape as backend metadata: explicit owner/repository/tag/asset, HTTPS on the default port, no query, fragment, percent escapes, userinfo or backslashes. Synthetic JVM and Gradle validation tests passed in hosted run 52885376407. This is only syntax: it does **not** establish a trusted repository, approved publisher, APK signer, artifact provenance or an official release. A previously accepted URL outside the narrow shape now fails closed; review configuration before release.

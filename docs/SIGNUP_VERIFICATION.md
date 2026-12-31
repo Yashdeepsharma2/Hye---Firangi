@@ -17,3 +17,8 @@ A response timeout, client disconnect, primary failover or an unknown commit res
 ## Tests
 
 `PYTHONPATH=backend-api .venv/bin/pytest -q backend-api/tests/test_signup_verification.py` runs mocked tests. Set `MONGO_REPLICA_TEST_URI` to an **isolated transaction-capable test deployment** to run the live test; it creates and drops a randomly named database. The fake serializes transactions and models rollback but does not implement MongoDB snapshot isolation, write conflicts, retry semantics, TTL races or unknown commit results. Those require real replica-set/failover and concurrency testing. Test Brevo using a controlled inbox and do not put credentials in the repo or chat.
+
+
+## Synthetic recovery evidence
+
+Hosted single-node replica run 52885376407 simulated a lost verification response: replay was rejected, login observed an active session, and password-authenticated transfer with a synthetic queued OTP issued a replacement and revoked the lost token. A separate test simulated a lost or delayed initial email and verified resend invalidated the old code. These checks use fake mail and do not prove inbox delivery, account recovery UX, multi-node failover or all unknown outcomes.

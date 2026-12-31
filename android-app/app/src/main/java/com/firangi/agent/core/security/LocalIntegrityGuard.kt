@@ -8,7 +8,6 @@ import android.os.Debug
 import com.firangi.agent.BuildConfig
 import java.io.File
 import java.io.ByteArrayOutputStream
-import java.net.URI
 import java.security.MessageDigest
 import org.json.JSONObject
 
@@ -98,10 +97,5 @@ object LocalIntegrityGuard {
         if (bytes.size > 4096) null else officialUrl(JSONObject(bytes.toString(Charsets.UTF_8)).optString("official_url"))
     } catch (_: Exception) { null }
 
-    fun officialUrl(value: String): String? = try {
-        val url = URI(value)
-        if (value.length <= 2048 && url.scheme == "https" && url.host == "github.com" &&
-            url.port in listOf(-1, 443) && url.userInfo == null && url.query == null && url.fragment == null &&
-            url.path.contains("/releases/download/") && url.path.endsWith(".apk")) value else null
-    } catch (_: Exception) { null }
+    fun officialUrl(value: String): String? = GithubReleaseUrl.validate(value)
 }

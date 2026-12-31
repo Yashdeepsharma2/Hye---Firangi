@@ -384,6 +384,12 @@ def test_live_replica_transaction_and_concurrency():
             actual_otp = await db.email_otps.find_one({"_id": otp["_id"]})
             assert actual_user["email_verified"] and "unverified_expires_at" not in actual_user
             assert actual_otp["attempts"] == 2 and actual_otp["used_at"] is not None and len(queue.jobs) == 1
+            # Verify the returned first-session token against the actual replica.
+            from app.core.active_session import ActiveSessionGuard
+            token = next(token for token in results if token is not None)
+            session = await ActiveSessionGuard(db, secret=SecretStr(SECRET)).validate(token)
+            assert session.session_id == actual_user["active_session_id"]
+            assert session.session_version == actual_user["session_version"]
         finally:
             await client.drop_database(name)
             client.close()

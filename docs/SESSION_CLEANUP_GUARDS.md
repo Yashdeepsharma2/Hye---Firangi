@@ -28,3 +28,8 @@ Cleanup is not the authorization mechanism: guards enforce expiry synchronously 
 ### Driver-compatibility verification
 
 Owner logout no longer passes the unsupported `maxTimeMS` keyword to Motor `update_one`; its deadline is client-side only. Static tests check explicit collection-call signatures against the installed Motor version. Scripted loopback wire tests exercise the actual Motor driver for both owner and user logout, including majority-write options, result/error mapping and an owner timeout. The server responses are synthetic: these tests do not evaluate MongoDB predicates, emulate replica-set consistency, prove actual revocation or cover failover. Real isolated replica-set tests remain required.
+
+
+### Unverified follow-up source
+
+Cleanup constructor rejects malformed or excessive interval/batch parameters. Hosted disposable single-node replica run [52879872911](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52879872911) passed gated guard, cleanup/login, cleanup/logout and reset/login interleavings, plus one concurrent reset/transfer scheduling. Tests do not prove all interleavings, multi-node failover or cancellation of a request already authorized. See [SAFE_AUTHORIZATION_DESIGN.md](SAFE_AUTHORIZATION_DESIGN.md) for a proposed in-flight policy; it is not implemented.

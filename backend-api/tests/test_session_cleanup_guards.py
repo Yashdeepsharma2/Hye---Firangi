@@ -300,3 +300,12 @@ def test_lifecycle_starts_and_stops_cleanup_and_owner_guard(monkeypatch):
         assert isinstance(app.state.owner_session_guard, OwnerSessionGuard)
         assert cleanup._task is not None
     assert cleanup._task is None and app.state.owner_session_guard is None
+
+
+@pytest.mark.parametrize("interval,batch", [
+    (True, 1), (False, 1), (float("nan"), 1), (float("inf"), 1), (0, 1), (-1, 1),
+    (86_401, 1), (10**1000, 1), ("1", 1), (1, True), (1, 0), (1, 101), (1, 1.5),
+])
+def test_cleanup_rejects_unbounded_or_invalid_configuration(interval, batch):
+    with pytest.raises(ValueError):
+        SessionCleanup(DB(), interval_seconds=interval, batch_size=batch)

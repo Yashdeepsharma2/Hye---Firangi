@@ -44,3 +44,8 @@ These system intents may be handled by an installed third-party app, rejected by
 - `android-app/tools/run_voice_tools_api_check.sh`: compile-only check for selected non-Compose Android-facing sources with an injected mic-service stub and a supplied API jar. A third-party API 35 jar was used here; this is not an official SDK/Gradle/Compose/Hilt build.
 - Python source/XML tests verify limited wiring, not actual cancellation, permissions, device behavior or privacy.
 - Before real use: official build and instrumentation; provider/language-pack installation and Hindi/Hinglish recognition evaluation; offline/network observation; microphone permission denial and revocation; background/foreground/process-death and rapid restart races; OS privacy controls, audio focus/call/meeting behavior, OEM/clock apps, stop during recognition or TTS, accessibility, timer side effects, battery and thermal testing; consent, provider policies and independent privacy/safety review. A real wake model, validated command VAD, safe assistant integration, full local actions and dependable barge-in remain future work.
+
+
+## Unverified document reminder checklist
+
+The local tools source now includes an English/Hindi checklist for user-supplied *choices*, not files or identities. It offers reminder text for a masked/full ID intention, PDF password status and a self-reported recipient review. The app does not inspect/redact/encrypt/share a document, check password status or identify the recipient. It requests clearing choices on pause, disposal and explicit clear, without claiming secure erasure. The interface, strings, TalkBack, lifecycle and test sources have not been built or run; review translations and test on devices before reliance.

@@ -21,6 +21,18 @@ fun main() {
         button(3, PreviewRect(0, 0, 500, 500))))!!
     check(PreviewGrounding.find(overlap, 1000, 1000) == Grounding.Ambiguous)
     check(ActionPreview.review(overlap, ActionDraft.Tap(2), 1) == null)
+    // A visible unrelated non-clickable or disabled node may obstruct the target;
+    // synthetic input has no trusted z-order, so even a potential overlap fails closed.
+    val covered = PreviewTree.create(1000, 1000, 0, listOf(root(), button(2, PreviewRect(0, 0, 500, 500)),
+        PreviewNode(3, 1, PreviewRect(0, 0, 500, 500), PreviewRole.OTHER, false, true, false, false)))!!
+    check(PreviewGrounding.find(covered, 1000, 1000) == Grounding.Ambiguous)
+    check(ActionPreview.review(covered, ActionDraft.Tap(2), 1) == null)
+    val childLabel = PreviewTree.create(1000, 1000, 0, listOf(root(), button(2, PreviewRect(0, 0, 500, 500)),
+        PreviewNode(3, 2, PreviewRect(0, 0, 500, 500), PreviewRole.TEXT, true, true, false, false, "label")))!!
+    check(PreviewGrounding.find(childLabel, 1000, 1000) == Grounding.Unique(2))
+    val childSecret = PreviewTree.create(1000, 1000, 0, listOf(root(), button(2, PreviewRect(0, 0, 500, 500)),
+        PreviewNode(3, 2, PreviewRect(0, 0, 500, 500), PreviewRole.PASSWORD, true, true, false, true)))!!
+    check(PreviewGrounding.find(childSecret, 1000, 1000) == Grounding.Ambiguous)
     val sensitiveOverlap = PreviewTree.create(1000, 1000, 0, listOf(root(), button(2, PreviewRect(0, 0, 500, 500)),
         PreviewNode(3, 1, PreviewRect(0, 0, 500, 500), PreviewRole.PASSWORD, true, true, true, true, "secret")))!!
     check(PreviewGrounding.find(sensitiveOverlap, 1000, 1000) == Grounding.Ambiguous)
@@ -38,6 +50,8 @@ fun main() {
     val review = ActionPreview.review(tree, draft, 10)!!
     check(review.kind == ActionKind.TYPE && "नमस्ते" !in review.toString() && "नमस्ते" !in draft.toString())
     check(ActionPreview.review(tree, ActionDraft.TypeText(3, "bad\u202e"), 10) == null)
+    check(ActionPreview.review(tree, ActionDraft.TypeText(3, "bad\u200e"), 10) == null)
+    check(ActionPreview.review(tree, ActionDraft.TypeText(3, "bad\u061c"), 10) == null)
     check(ActionPreview.review(tree, ActionDraft.TypeText(3, "\uD800"), 10) == null)
     check(!PreviewExecutor.execute(review))
     check(PreviewTree.create(1000, 1000, 0, listOf(root(), button(1, PreviewRect(0, 0, 10, 10)))) == null)
