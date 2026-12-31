@@ -4,7 +4,9 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 
 ## Numbered pending tasks — main checklist
 
-**Total: 820 individual tasks**: 192 completed aur 628 pending, 100 phases aur 5 shared categories mein. Partial code, mocks, drafts ya plans ko completion mat samjho. Ek task tabhi check/remove karo jab uska implementation aur zaroori verification poora ho; task numbers stable rakho.
+**Total: 820 individual tasks**: 193 completed aur 627 pending, 100 phases aur 5 shared categories mein. Partial code, mocks, drafts ya plans ko completion mat samjho. Ek task tabhi check/remove karo jab uska implementation aur zaroori verification poora ho; task numbers stable rakho.
+
+**Current gateway verification:** Local real-SDK/synthetic-loopback timeout/error/response tests pass; full backend **941 passed / 97 skipped**, source **45 passed**, pip check passed. Gateway remains disconnected and no real provider or user data was contacted. Hosted push will test this commit; actual provider behavior and charge reconciliation remain pending.
 
 **Current auth verification:** Manual [#52958438020](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52958438020), `f40f2f5`, passed backend, disposable Mongo, one planned election, container and API 35 emulator (68 cases, zero skips). The later cooldown concurrency tests below were not in this manual run. Hosted push [#52958495323](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52958495323), `42f5f49`, passed backend/source and disposable single-node Mongo with no skips. OTP cooldown tests use fake queues and artificially aged timestamps; seven stale transfer-identity array cases and 17 malformed cooldown/eligibility cases use real BSON. Local backend 930 passed / 97 skipped, source 45 passed and pip check passed. No live mail, production, physical-device or partition/crash proof.
 
@@ -663,7 +665,7 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [ ] **Task 417:** Server credentials securely configure karo.
 - [ ] **Task 418:** Provider privacy terms verify karo.
 - [ ] **Task 419:** Restricted live staging calls test karo.
-- [ ] **Task 420:** Provider timeouts aur errors test karo.
+- [x] **Task 420:** Provider timeouts aur errors test karo. *Disconnected gateway aur real pinned SDK ke saath synthetic loopback HTTP par 400/401/403/429/500/503, stalled reply, valid aur malformed/incomplete replies test hue; one request per attempt aur generic error verified. Actual Gemini behavior, charges, production network aur live staging alag pending; agent routes disabled.*
 - [ ] **Task 421:** Provider budget verify karo.
 
 ### Phase 62 — API key pool
