@@ -4,7 +4,9 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 
 ## Numbered pending tasks — main checklist
 
-**Total: 820 individual tasks**: 163 completed aur 657 pending, 100 phases aur 5 shared categories mein. Partial code, mocks, drafts ya plans ko completion mat samjho. Ek task tabhi check/remove karo jab uska implementation aur zaroori verification poora ho; task numbers stable rakho.
+**Total: 820 individual tasks**: 171 completed aur 649 pending, 100 phases aur 5 shared categories mein. Partial code, mocks, drafts ya plans ko completion mat samjho. Ek task tabhi check/remove karo jab uska implementation aur zaroori verification poora ho; task numbers stable rakho.
+
+**Latest partial evidence:** Run [#52936597090](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52936597090) had 51 emulator cases, zero skips and one failure (`FeedbackControlsTest`, activity-context issue subsequently fixed). Its other cases included four overlay-permission tests and three synthetic TLS/Compose sign-out/conflict tests; the overall run is not a pass. New internal reviews cover OTP sender/memory limits, integrity-event retention, and deferred permissions; they are not independent/legal approval. Latest Android, added manifest restrictions and live integrity-event schema tests need hosted reruns. Local source checks **42 passed**.
 
 **Current verification:** [Manual run #52935998081](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52935998081) passed backend, single-node Mongo, planned failover, container, Android debug/JVM aur API 35 instrumentation; accessibility service suppression fix aur disclosure/handle tests included. [Manual #52934719200](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52934719200) passed planned failover after startup probes. Later [run #52936152530](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52936152530) failed a synthetic feedback UI test (Activity context fixed) and one short-expression math test (UUID collision possible; deterministic assertion fixed). Latest changes and new instrumentation remain unverified until rerun. Local backend **908 passed / 66 skipped**, source **41 passed**, pip check and diff check passed. No real provider, physical device or production proof.
 
@@ -168,7 +170,7 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [x] **Task 91:** Simultaneous login races test karo. *Chhe concurrent login attempts ka conflict behavior live database par verify hua. Run #52805785559.*
 - [x] **Task 92:** Session expiry boundary test karo. *Live replica par server time se future session accepted aur past session rejected; tests near boundary include scheduling margin. Run #52812995194.*
 - [x] **Task 93:** Session idle boundary test karo. *Live replica par 30-minute idle limit ke dono taraf server-time values test ki; scheduling margin use hua. Run #52812995194.*
-- [ ] **Task 94:** Login conflict UX complete aur test karo. *Code progress: Transfer request versus final confirmation clarify kiya aur password clearing ke saath synthetic TLS/Compose flow test add kiya; latest emulator aur real-provider/device verification pending.*
+- [x] **Task 94:** Login conflict UX complete aur test karo. *API 35 emulator par synthetic TLS responses ke saath cancel, alag request/confirmation, password clearing aur replacement-token UI flow pass hua. Run #52936597090: overall run ek unrelated feedback test se fail hua; reporter ne sirf wahi failure aur zero skips bataye. Real mail/device pending.*
 - [x] **Task 95:** Login failover test karo. *Gated login session issuance ko planned election par aur separate fresh login elected primary par test kiya; unknown write ko failed nahi maana. Run #52899658549; other failure modes aur recovery pending.*
 - [x] **Task 96:** Login recovery test karo. *Simulated lost login response ke baad HTTP conflict, password-authenticated OTP transfer, old-token rejection aur new-token acceptance real single-node replica/limiter par test hue. Run #52932670666; fake mail, real device aur compromised-credential recovery pending.*
 
@@ -320,7 +322,7 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 
 - [x] **Task 199:** Tamper-event TTL aur indexes live verify karo. *Tamper indexes ke names, keys/options aur synthetic expired/future event TTL live verify hua; production retention review pending.*
 - [ ] **Task 200:** Spoofed-report abuse controls review karo.
-- [ ] **Task 201:** Tamper-event privacy aur retention review karo.
+- [x] **Task 201:** Tamper-event privacy aur retention review karo. *Internal source review, data-flow inventory, TTL/backup limits aur open actions docs/INTEGRITY_EVENT_PRIVACY_REVIEW.md mein; production retention verification aur independent privacy/legal review alag pending.*
 - [x] **Task 202:** Tamper-report throttling live test karo. *Real single-node Mongo alert buckets par concurrent subject burst, global cap aur artificially aged window recovery test hua; fake mail queue. Run #52904879983; Brevo aur deployment abuse tests pending.*
 - [ ] **Task 203:** Brevo owner alert live verify karo.
 
@@ -403,8 +405,8 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [ ] **Task 257:** One-time OTP listener real device par test karo.
 - [ ] **Task 258:** Notification listener lifecycle test karo.
 - [ ] **Task 259:** Notification listener revocation test karo.
-- [ ] **Task 260:** Package aur sender identity ambiguity review karo.
-- [ ] **Task 261:** OTP sensitive-memory privacy review karo.
+- [x] **Task 260:** Package aur sender identity ambiguity review karo. *Internal source review aur user-facing warning docs/OTP_PACKAGE_SENDER_REVIEW.md mein; sender authenticity assume nahi hoti. Physical-device aur independent review pending.*
+- [x] **Task 261:** OTP sensitive-memory privacy review karo. *Internal review mein transient strings, separate wait/result timers, screen exposure aur no-secure-erasure limits documented. docs/OTP_PACKAGE_SENDER_REVIEW.md; independent review/device validation pending.*
 - [x] **Task 262:** Automatic agent OTP access aur submit ke liye safety design karo. *OTP safety design defaults to local manual verification, no autonomous access or submission; future approval gates documented.*
 
 ### Phase 38 — Screen projection
@@ -430,9 +432,9 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 ### Phase 40 — Optional permissions
 
 - [x] **Task 277:** Future optional permissions ke contextual requests design karo. *Contextual least-privilege permission request aur denial fallback design documented; feature implementations pending.*
-- [ ] **Task 278:** Contacts aur calls ke least-privilege permissions review karo.
-- [ ] **Task 279:** Camera aur media permissions review karo.
-- [ ] **Task 280:** Calendar aur SMS fallback permissions review karo.
+- [x] **Task 278:** Contacts aur calls ke least-privilege permissions review karo. *Internal source-manifest review, deferred feature boundaries aur future picker/dialer considerations docs/OPTIONAL_PERMISSION_REVIEW.md mein; merged release, policy aur independent review pending.*
+- [x] **Task 279:** Camera aur media permissions review karo. *Internal source-manifest review, picker/URI-scope considerations aur separate projection risk documented; release manifest, device/policy review pending. docs/OPTIONAL_PERMISSION_REVIEW.md.*
+- [x] **Task 280:** Calendar aur SMS fallback permissions review karo. *Internal source-manifest review aur user-controlled fallback/policy limitations documented; no fallback implemented or approved. docs/OPTIONAL_PERMISSION_REVIEW.md.*
 - [ ] **Task 281:** Permission denial fallback implement karo.
 - [ ] **Task 282:** Optional permission revocation handling implement karo.
 - [ ] **Task 283:** Optional features ki platform-policy review karao.
@@ -441,7 +443,7 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 
 - [ ] **Task 284:** Overlay WindowManager lifecycle device par test karo.
 - [ ] **Task 285:** Overlay Compose lifecycle device par test karo.
-- [ ] **Task 286:** Overlay close aur timeout test karo. *Explicit stop pehle emulator par verify hua; 2-minute actual timeout instrumentation add hui, latest result pending.*
+- [x] **Task 286:** Overlay close aur timeout test karo. *API 35 emulator par explicit service stop aur actual two-minute timeout test pass hua. Run #52936597090 mein zero skips aur sirf unrelated feedback UI test fail hua; OEM lifecycle testing pending.*
 - [ ] **Task 287:** Overlay rotation test karo.
 - [x] **Task 288:** Overlay permission revoke test karo. *Running overlay ke liye wahi API 35 app-op revocation/stop instrumentation pass hui. Run #52933599589; physical devices alag pending.*
 - [ ] **Task 289:** Task removal ke baad overlay behavior test karo.
@@ -451,7 +453,7 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 
 - [x] **Task 291:** Edge handle touch target test karo. *API 35 emulator measurement ne minimum 48dp width/height verify ki. Run #52935998081; OEM/touch usability alag pending.*
 - [x] **Task 292:** Edge handle accessibility target test karo. *API 35 emulator par click/focus, description aur move action semantics/callbacks verify hue. Run #52935998081; human TalkBack aur physical-device review alag pending.*
-- [ ] **Task 293:** Edge handle drag aur snap test karo.
+- [ ] **Task 293:** Edge handle drag aur snap test karo. *Synthetic MotionEvent se view callbacks aur nearest-edge geometry ka instrumentation add hua; hosted result aur real-device gestures pending.*
 - [ ] **Task 294:** Edge handle gestures aur OEM behavior test karo.
 - [ ] **Task 295:** Edge handle ko real wake/task state se connect karo.
 
@@ -552,7 +554,7 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [ ] **Task 358:** Wake variants ko real detector se connect karo.
 - [ ] **Task 359:** Debounce ko real detector se connect karo.
 - [ ] **Task 360:** Cooldown ko real detector se connect karo.
-- [ ] **Task 361:** Wake preference migration verify karo.
+- [ ] **Task 361:** Wake preference migration verify karo. *Legacy sensitivity-only preferences, safe defaults aur new config persistence ka emulator test add hua; hosted result aur real-device upgrade pending.*
 - [ ] **Task 362:** Wake user controls aur device settings behavior test karo.
 
 ### Phase 54 — Audio interruption
