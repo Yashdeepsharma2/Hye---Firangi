@@ -147,7 +147,7 @@ class SignOutUiTest {
         } finally { id?.let(StopRegistry.global::unregister) }
     }
     @Test fun storageWriteFailureNeverClaimsLocalSignOutSucceeded() {
-        var failCommit = false
+        val failCommit = java.util.concurrent.atomic.AtomicBoolean(false)
         val faultyContext = object : ContextWrapper(context) {
             override fun getSharedPreferences(file: String, mode: Int): SharedPreferences {
                 val original = super.getSharedPreferences(file, mode)
@@ -156,7 +156,11 @@ class SignOutUiTest {
                     override fun edit(): SharedPreferences.Editor {
                         val editor = original.edit()
                         return object : SharedPreferences.Editor by editor {
-                            override fun commit(): Boolean = if (failCommit) false else editor.commit()
+                            override fun remove(key: String?): SharedPreferences.Editor {
+                                editor.remove(key)
+                                return this
+                            }
+                            override fun commit(): Boolean = if (failCommit.get()) false else editor.commit()
                         }
                     }
                 }
@@ -168,7 +172,7 @@ class SignOutUiTest {
         server.enqueue(MockResponse().setResponseCode(204))
         launch()
         compose.waitUntil(15_000) { compose.onAllNodesWithText("Sign out").fetchSemanticsNodes().isNotEmpty() }
-        failCommit = true
+        failCommit.set(true)
         compose.onNodeWithText("Sign out").performScrollTo().performClick()
         compose.waitUntil(15_000) {
             compose.onAllNodesWithText("Sign-out could not be completed on this device.", substring = true)
