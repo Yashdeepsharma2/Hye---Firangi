@@ -34,6 +34,20 @@ class AndroidFoundationTests(unittest.TestCase):
         self.assertEqual(network.find("base-config").get("cleartextTrafficPermitted"), "false")
         self.assertEqual(network.find("base-config/trust-anchors/certificates").get("src"), "system")
 
+    def test_optional_sensitive_permissions_absent_from_all_source_manifests(self):
+        restricted = {"READ_CONTACTS", "WRITE_CONTACTS", "GET_ACCOUNTS", "CALL_PHONE", "READ_CALL_LOG",
+                      "WRITE_CALL_LOG", "READ_PHONE_STATE", "READ_PHONE_NUMBERS", "PROCESS_OUTGOING_CALLS",
+                      "CAMERA", "READ_MEDIA_IMAGES", "READ_MEDIA_VIDEO", "READ_MEDIA_AUDIO",
+                      "READ_MEDIA_VISUAL_USER_SELECTED", "READ_EXTERNAL_STORAGE", "WRITE_EXTERNAL_STORAGE",
+                      "ACCESS_MEDIA_LOCATION", "MANAGE_EXTERNAL_STORAGE", "READ_CALENDAR", "WRITE_CALENDAR",
+                      "READ_SMS", "SEND_SMS", "RECEIVE_SMS", "RECEIVE_MMS", "RECEIVE_WAP_PUSH"}
+        manifests = list((APP / "src").rglob("AndroidManifest.xml"))
+        self.assertTrue(manifests)
+        for path in manifests:
+            root = ET.parse(path).getroot()
+            names = {node.get(ANDROID + "name") for node in root if node.tag in ("uses-permission", "uses-permission-sdk-23")}
+            self.assertTrue(names.isdisjoint({"android.permission." + permission for permission in restricted}), str(path))
+
     def test_build_contract_and_wrapper_integrity(self):
         build = (APP / "build.gradle.kts").read_text()
         for fragment in ("compileSdk = 35", "minSdk = 26", "targetSdk = 35", 'create("dev")',
