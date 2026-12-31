@@ -10,6 +10,8 @@ import time
 import traceback
 import uuid
 from datetime import datetime, timedelta, timezone
+from dataclasses import replace
+from decimal import Decimal
 
 from bson import ObjectId
 from pydantic import SecretStr
@@ -29,6 +31,7 @@ from app.services.owner_logout import OwnerLogoutService, OwnerLogoutUnavailable
 from app.services.login import LoginService, LoginUnavailable
 from app.services.password_reset import PasswordResetService, ResetUnavailable
 from app.services.session_cleanup import SessionCleanup
+from app.services.usage_accounting import UsageCounts, UsageStore, UsageUnavailable, PriceSchedule, make_usage_event
 from app.models.email_otp import EmailOTP
 from app.models.user import User
 from app.services.signup_verification import SignupVerificationService, VerificationUnavailable
@@ -262,6 +265,13 @@ async def experiment():
         assert (await limiter.check("login", ip=ip, email=email)).allowed
         assert (await limiter.check("login", ip=ip, email=email)).allowed
         assert not (await limiter.check("login", ip=ip, email=email)).allowed
+        # Disconnected usage prototype only: no provider request, billing, or quota.
+        usage_store = UsageStore(db, timeout_seconds=5)
+        def usage_event():
+            return make_usage_event(request_id=uuid.uuid4(), user_id=ObjectId(), model="synthetic-model", latency_ms=12,
+                counts=UsageCounts(100, 20, 5), pricing=PriceSchedule("synthetic-v1", Decimal("1.0"), Decimal("2.0")))
+        previously_recorded, racing_event = usage_event(), usage_event()
+        await usage_store.record(previously_recorded)
         stale_sessions, fresh_sessions = await cleanup_fixture(db)
         integrity, integrity_session, make_evidence = await integrity_fixture(db)
         integrity_consumed = await integrity.challenge(integrity_session)
@@ -340,6 +350,14 @@ async def experiment():
             except (PyMongoError, asyncio.TimeoutError):
                 return "unknown"  # May have committed a prefix of the batch.
         cleanup_jobs = [asyncio.create_task(cleanup_contender()) for _ in range(4)]
+        async def usage_contender():
+            await barrier.wait()
+            try:
+                await usage_store.record(racing_event)
+                return "acknowledged"
+            except UsageUnavailable:
+                return "unknown"  # May have committed; do not treat this as a failure.
+        usage_jobs = [asyncio.create_task(usage_contender()) for _ in range(8)]
         transition = asyncio.create_task(asyncio.to_thread(step_down, old))
         barrier.set()
         await asyncio.wait_for(transition, 40)
@@ -348,6 +366,8 @@ async def experiment():
         owner_results = await asyncio.wait_for(asyncio.gather(*owner_jobs), 40)
         integrity_results = await asyncio.wait_for(asyncio.gather(*integrity_jobs), 40)
         cleanup_results = await asyncio.wait_for(asyncio.gather(*cleanup_jobs), 40)
+        usage_results = await asyncio.wait_for(asyncio.gather(*usage_jobs), 40)
+        assert all(item in ("acknowledged", "unknown") for item in usage_results)
         assert all(item in ("complete", "unknown") for item in cleanup_results)
         new = await wait_for_new_primary(client, old)
         assert new != old
@@ -444,6 +464,20 @@ async def experiment():
         later = await consume_nonce(db, raced)
         assert sum(result is True for result in results) + int(later) <= 1
         assert await consume_nonce(db, raced) is False
+        # Identical immutable event reconciliation is safe for this prototype only
+        # while its document exists; never infer that an unknown write failed.
+        assert await db.agent_usage.find_one({"_id": str(previously_recorded.request_id)}) == previously_recorded.document()
+        await usage_store.record(previously_recorded)
+        await usage_store.record(racing_event)
+        assert await db.agent_usage.find_one({"_id": str(racing_event.request_id)}) == racing_event.document()
+        try:
+            await usage_store.record(replace(racing_event, latency_ms=racing_event.latency_ms + 1))
+            raise AssertionError("Conflicting usage duplicate was accepted")
+        except UsageUnavailable:
+            pass
+        after_usage = usage_event()
+        await usage_store.record(after_usage)
+        assert await db.agent_usage.count_documents({}) == 3
         # Subsequent bounded passes are the regular worker schedule, not a claim
         # that an earlier interrupted write did not commit. Check every record.
         for _ in range(3):
@@ -498,7 +532,7 @@ async def experiment():
             assert saved["active_session_id"] is None and saved["session_version"] == principal.session_version + 1
         finally:
             await client.drop_database(race_db.name)
-        print("Nonce, integrity, limiter, cleanup and auth checks passed a planned primary stepdown")
+        print("Nonce, integrity, limiter, cleanup, usage and auth checks passed a planned primary stepdown")
     finally:
         try:
             await client.drop_database(db.name)
