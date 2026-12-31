@@ -332,7 +332,7 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 
 - [ ] **Task 204:** Official app URL verify karo.
 - [ ] **Task 205:** Signed release se invalid-app recovery test karo.
-- [ ] **Task 206:** Invalid-app screen accessibility test karo.
+- [ ] **Task 206:** Invalid-app screen accessibility test karo. *Large-font scroll, heading aur separate action semantics instrumentation add hui; hosted Android result, TalkBack aur physical device review pending.*
 - [ ] **Task 207:** Process restart ke baad recovery test karo.
 - [ ] **Task 208:** OEM aur device UX verify karo.
 
@@ -368,14 +368,14 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 
 - [ ] **Task 231:** Permission status refresh OS versions par test karo.
 - [ ] **Task 232:** Permission status refresh OEM devices par test karo.
-- [ ] **Task 233:** Individual notification channels verify karo. *Per-feature status/refresh source aur synthetic channel tests add hue; latest Android build/instrumentation aur real-device verification pending.*
+- [ ] **Task 233:** Individual notification channels verify karo. *Per-feature status/refresh aur synthetic channel instrumentation API 35 emulator par pass hue (run #52933832143); real feature-channel changes aur device/OEM verification pending.*
 - [x] **Task 234:** Permission explanations verify karo. *API 35 emulator Compose test ne seven permission explanations aur cancel actions verify kiye. Run #52935998081; human usability/legal review alag pending.*
-- [ ] **Task 235:** Permission dashboard accessibility verify karo.
+- [ ] **Task 235:** Permission dashboard accessibility verify karo. *Heading, switches aur permission actions ke accessible labels aur semantics test source add hue; hosted result, translation aur independent TalkBack/device review pending.*
 - [ ] **Task 236:** Settings se return behavior test karo.
 
 ### Phase 34 — Microphone/notifications
 
-- [ ] **Task 237:** Microphone ke liye explicit consent test karo.
+- [ ] **Task 237:** Microphone ke liye explicit consent test karo. *Synthetic UI tests mein self-test ke liye permission gates, separate confirmation/cancel aur fake service launch; recognition consent cancellation cover kiya. Hosted result aur real mic/device verification pending.*
 - [ ] **Task 238:** Permission denial aur permanent denial test karo.
 - [ ] **Task 239:** Android version-specific permission behavior test karo.
 - [ ] **Task 240:** Notification permission behavior test karo.
