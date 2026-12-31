@@ -471,3 +471,54 @@ def test_live_http_password_reset_send_and_confirm_limits():
             assert denied.status_code == 429 and int(denied.headers["retry-after"]) > 0
             assert app.state.password_reset.confirmed == POLICIES["otp_verify"].email.limit
     run_scenario(scenario)
+
+
+def test_live_http_integrity_report_never_grants_agent_or_revived_session():
+    """A matching self-report is neither attestation nor an authorization grant."""
+    import httpx
+    from pydantic import SecretStr
+    from app.config import Settings
+    from app.core.active_session import ActiveSessionGuard
+    from app.core.rate_limiter import RateLimiter
+    from app.main import create_app
+    from test_active_session import active_record, token_for
+    from test_login import SECRET
+
+    class Trap:
+        def __getattribute__(self, name):
+            raise AssertionError("disabled agent must not invoke a provider or quota service")
+
+    async def scenario(db):
+        await create_indexes(db)
+        user = active_record()
+        await db.users.insert_one(user)
+        await db.app_releases.insert_one(release())
+        token = token_for(user)
+        app = create_app(Settings(_env_file=None))
+        app.state.active_session_guard = ActiveSessionGuard(db, secret=SecretStr(SECRET))
+        app.state.rate_limiter = RateLimiter(db, secret=SECRET)
+        app.state.integrity_service = service(db)
+        app.state.agent_gateway, app.state.quota_service = Trap(), Trap()
+        transport = httpx.ASGITransport(app=app, client=("127.0.0.1", 1234))
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+            headers = {"Authorization": "Bearer " + token}
+            result = await client.post("/integrity/challenge", headers=headers)
+            assert result.status_code == 201 and result.headers["cache-control"] == "no-store"
+            report = evidence(result.json()["nonce"]).model_dump()
+            match = await client.post("/integrity/check", headers=headers, json=report)
+            assert match.status_code == 200
+            assert match.json() == {"status": "metadata_match_unverified", "attested": False}
+            for path in ("/agent/chat", "/agent/step"):
+                # Neither matching client metadata nor the report response is a bearer grant.
+                anonymous = await client.post(path, json={"integrity": match.json(), "evidence": report})
+                assert anonymous.status_code == 401
+                denied = await client.post(path, headers=headers, json={"integrity": match.json()})
+                assert denied.status_code == 503 and denied.json()["error"]["code"] == "AGENT_GUARDS_UNAVAILABLE"
+                assert denied.headers["cache-control"] == "no-store"
+            await db.users.update_one({"_id": user["_id"]}, {"$inc": {"session_version": 1}})
+            for path in ("/agent/chat", "/agent/step"):
+                revoked = await client.post(path, headers=headers, json={"integrity": match.json()})
+                assert revoked.status_code == 401 and revoked.json()["error"]["code"] == "SESSION_REVOKED"
+            replay = await client.post("/integrity/check", headers=headers, json=report)
+            assert replay.status_code == 401
+    run_scenario(scenario)
