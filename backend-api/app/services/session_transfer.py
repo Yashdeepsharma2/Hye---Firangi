@@ -75,6 +75,8 @@ class SessionTransferService:
                 **identity, "$expr": {"$and": [
                     {"$gt": ["$session_expires_at", "$$NOW"]},
                     *idle_live(USER_IDLE_MS),
+                    {"$in": [{"$type": "$transfer_otp_sent_at"}, ["missing", "null", "date"]]},
+                    {"$in": [{"$type": "$transfer_otp_generation"}, ["missing", "int", "long"]]},
                     {"$lte": [{"$ifNull": ["$transfer_otp_sent_at", _EPOCH]},
                               {"$subtract": ["$$NOW", 60000]}]},
                 ]},

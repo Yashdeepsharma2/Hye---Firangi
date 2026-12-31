@@ -1192,3 +1192,115 @@ def test_live_mail_daily_budget_is_shared_across_synthetic_message_types():
         for record in (hour, day):
             assert set(record) == {"_id", "events", "observed_at", "last_allowed", "expires_at"}
     run_scenario(scenario)
+
+
+@pytest.mark.parametrize("bad", ["2000-01-01", [datetime(2000, 1, 1, tzinfo=timezone.utc)], 0, False])
+def test_live_reset_cooldown_rejects_malformed_bson_timestamp(bad):
+    """Real BSON type ordering must not turn a malformed timestamp into an elapsed cooldown."""
+    from test_login import EMAIL, user_record
+    from test_password_reset import svc
+    from test_signup_verification import FakeQueue
+
+    async def scenario(db):
+        await create_indexes(db)
+        user = user_record()
+        user["reset_otp_sent_at"] = bad
+        await db.users.insert_one(user)
+        queue = FakeQueue()
+        service = svc(db, queue)
+        try:
+            await service.request(email=EMAIL)
+            assert not queue.jobs and await db.email_otps.count_documents({}) == 0
+            saved = await db.users.find_one({"_id": user["_id"]})
+            assert saved["reset_otp_generation"] == 0 and saved["reset_otp_sent_at"] == bad
+            # Legitimate elapsed server timestamp restores the documented flow.
+            await db.users.update_one({"_id": user["_id"]}, [{"$set": {"reset_otp_sent_at": {"$subtract": ["$$NOW", 61000]}}}])
+            await service.request(email=EMAIL)
+            await service.request(email=EMAIL)
+            assert len(queue.jobs) == 1 and await db.email_otps.count_documents({}) == 1
+        finally:
+            await service.close()
+    run_scenario(scenario)
+
+
+@pytest.mark.parametrize("bad", ["2000-01-01", [datetime(2000, 1, 1, tzinfo=timezone.utc)], 0, False])
+def test_live_transfer_cooldown_rejects_malformed_bson_timestamp(bad):
+    """Snapshot precedes mutation, modeling a stale but previously valid authenticated user."""
+    from app.models.user import User
+    from test_login import user_record
+    from test_session_transfer import service
+    from test_signup_verification import FakeQueue
+
+    async def scenario(db):
+        await create_indexes(db)
+        user = user_record(active_session_id=str(uuid.uuid4()), session_version=3,
+                           session_expires_at=datetime.now(timezone.utc) + timedelta(minutes=20),
+                           session_started_at=datetime.now(timezone.utc), session_phone_label="My phone")
+        snapshot = User.model_validate(user)
+        user["transfer_otp_sent_at"] = bad
+        await db.users.insert_one(user)
+        queue = FakeQueue()
+        worker = service(db, queue)
+        await worker.start(snapshot)
+        assert not queue.jobs and await db.email_otps.count_documents({}) == 0
+        saved = await db.users.find_one({"_id": user["_id"]})
+        assert saved["transfer_otp_generation"] == 0 and saved["transfer_otp_sent_at"] == bad
+        await db.users.update_one({"_id": user["_id"]}, [{"$set": {"transfer_otp_sent_at": {"$subtract": ["$$NOW", 61000]}}}])
+        await worker.start(snapshot)
+        await worker.start(snapshot)
+        assert len(queue.jobs) == 1 and await db.email_otps.count_documents({}) == 1
+    run_scenario(scenario)
+
+
+@pytest.mark.parametrize("bad", ["2000-01-01", [datetime(2000, 1, 1, tzinfo=timezone.utc)], 0, False])
+def test_live_owner_cooldown_rejects_malformed_bson_timestamp(bad):
+    from app.models.owner import Owner
+    from test_owner_login import FakeQueue, make_service, owner_record
+
+    async def scenario(db):
+        await create_indexes(db)
+        owner = owner_record(twofa=True)
+        snapshot = Owner.model_validate(owner)
+        owner["owner_otp_sent_at"] = bad
+        await db.owner_config.insert_one(owner)
+        queue = FakeQueue()
+        service = make_service(db, queue)
+        try:
+            await service.login(snapshot)
+            assert not queue.jobs and await db.email_otps.count_documents({}) == 0
+            saved = await db.owner_config.find_one({"_id": "primary"})
+            assert saved["owner_otp_generation"] == 0 and saved["owner_otp_sent_at"] == bad
+            await db.owner_config.update_one({"_id": "primary"}, [{"$set": {"owner_otp_sent_at": {"$subtract": ["$$NOW", 61000]}}}])
+            await service.login(snapshot)
+            # A stale authenticated snapshot cannot authorize another generation.
+            await service.login(snapshot)
+            assert len(queue.jobs) == 1 and await db.email_otps.count_documents({}) == 1
+        finally:
+            await service.close()
+    run_scenario(scenario)
+
+
+@pytest.mark.parametrize("field,value", [
+    ("email", ["test@example.com"]), ("email_verified", [True]), ("is_banned", [False]),
+    ("reset_otp_generation", False), ("reset_otp_generation", [0]),
+])
+def test_live_reset_cooldown_rejects_malformed_bson_eligibility(field, value):
+    from test_login import EMAIL, user_record
+    from test_password_reset import svc
+    from test_signup_verification import FakeQueue
+
+    async def scenario(db):
+        await create_indexes(db)
+        user = user_record()
+        user[field] = value
+        await db.users.insert_one(user)
+        queue = FakeQueue()
+        service = svc(db, queue)
+        try:
+            await service.request(email=EMAIL)
+            assert not queue.jobs and await db.email_otps.count_documents({}) == 0
+            saved = await db.users.find_one({"_id": user["_id"]})
+            assert saved[field] == value
+        finally:
+            await service.close()
+    run_scenario(scenario)
