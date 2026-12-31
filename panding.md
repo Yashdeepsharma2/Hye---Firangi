@@ -4,9 +4,11 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 
 ## Numbered pending tasks — main checklist
 
-**Total: 820 individual tasks**: 184 completed aur 636 pending, 100 phases aur 5 shared categories mein. Partial code, mocks, drafts ya plans ko completion mat samjho. Ek task tabhi check/remove karo jab uska implementation aur zaroori verification poora ho; task numbers stable rakho.
+**Total: 820 individual tasks**: 187 completed aur 633 pending, 100 phases aur 5 shared categories mein. Partial code, mocks, drafts ya plans ko completion mat samjho. Ek task tabhi check/remove karo jab uska implementation aur zaroori verification poora ho; task numbers stable rakho.
 
-**Latest completed verification:** Manual [#52941618623](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52941618623), `7ed0401`, passed backend, disposable Mongo, planned failover, container and Android debug/JVM/API 35 emulator (61 cases, zero skips). Storage failure is injected, not a real Keystore failure; four debug ABI ELF headers are not device/release support proof.
+**Latest completed verification:** Manual [#52943064601](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52943064601), `af3f07a`, passed backend, disposable Mongo, planned election, container and debug/JVM/API 35 emulator: 63 cases, zero skips. Listener tests use the app’s own synthetic notification; key events are injected. No physical-device, real sender or production evidence. Newer changes have separate runs in progress.
+
+**Previous completed verification:** Manual [#52941618623](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52941618623), `7ed0401`, passed backend, disposable Mongo, planned failover, container and Android debug/JVM/API 35 emulator (61 cases, zero skips). Storage failure is injected, not a real Keystore failure; four debug ABI ELF headers are not device/release support proof.
 
 **Earlier completed verification:** Manual [#52938752729](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52938752729), `c14ba9b`, passed backend, disposable Mongo, planned failover, container and Android debug/JVM/API 35 emulator (60 cases, zero skips); debug APK inspection found ELF headers for four expected ABIs. This is not release packaging, ABI execution or real-device support proof. Newer code is not covered.
 
@@ -413,8 +415,8 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 ### Phase 37 — Notification listener
 
 - [ ] **Task 257:** One-time OTP listener real device par test karo.
-- [ ] **Task 258:** Notification listener lifecycle test karo.
-- [ ] **Task 259:** Notification listener revocation test karo.
+- [x] **Task 258:** Notification listener lifecycle test karo. *API 35 disposable emulator par listener grant/bind aur installed app ki synthetic notification receive ki. Run #52943064601; physical devices, real senders aur OEM lifecycle alag pending.*
+- [x] **Task 259:** Notification listener revocation test karo. *API 35 emulator par system listener grant revoke se disconnect aur active local OTP task cancellation verify hua. Run #52943064601; physical-device/OEM revocation alag pending.*
 - [x] **Task 260:** Package aur sender identity ambiguity review karo. *Internal source review aur user-facing warning docs/OTP_PACKAGE_SENDER_REVIEW.md mein; sender authenticity assume nahi hoti. Physical-device aur independent review pending.*
 - [x] **Task 261:** OTP sensitive-memory privacy review karo. *Internal review mein transient strings, separate wait/result timers, screen exposure aur no-secure-erasure limits documented. docs/OTP_PACKAGE_SENDER_REVIEW.md; independent review/device validation pending.*
 - [x] **Task 262:** Automatic agent OTP access aur submit ke liye safety design karo. *OTP safety design defaults to local manual verification, no autonomous access or submission; future approval gates documented.*
@@ -537,7 +539,7 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [ ] **Task 340:** User-visible stop reliability verify karo.
 - [x] **Task 341:** Shake shortcut ke OS restrictions review karo. *Internal Android documentation/source review: docs/STOP_SHORTCUT_PLATFORM_REVIEW.md. No background shake or global shortcut claimed; physical-device, accessibility and policy validation remain pending.*
 - [x] **Task 342:** Global shortcut ke OS restrictions review karo. *Internal Android documentation/source review: docs/STOP_SHORTCUT_PLATFORM_REVIEW.md. No background shake or global shortcut claimed; physical-device, accessibility and policy validation remain pending.*
-- [ ] **Task 343:** Supported shortcut behavior implement aur test karo.
+- [x] **Task 343:** Supported shortcut behavior implement aur test karo. *Opt-in foreground double-volume-down, disabled default aur pause reset ko synthetic activity key events aur cancellation callback se API 35 emulator par test kiya. Run #52943064601; actual hardware/OEM routing alag pending, global shortcut nahi.*
 
 ### Phase 51 — Wake service
 
