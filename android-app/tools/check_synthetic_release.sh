@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 # Isolated, synthetic-only prod-flavor build. No release credentials or publishing.
-set -euo pipefail
+set -Eeuo pipefail
+# This workflow uses only public synthetic values; show the failing script
+# line, not expanded arguments, to make isolated CI fixture failures actionable.
+trap 'status=$?; echo "::error title=Synthetic release fixture::Failure at script line ${LINENO} (status ${status})"' ERR
 : "${ANDROID_HOME:?Android SDK required}"
 : "${SYNTHETIC_WORK:?Disposable output directory required}"
 mkdir -p "$SYNTHETIC_WORK"
