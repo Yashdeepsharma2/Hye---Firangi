@@ -4,7 +4,9 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 
 ## Numbered pending tasks — main checklist
 
-**Total: 820 individual tasks**: 158 completed aur 662 pending, 100 phases aur 5 shared categories mein. Partial code, mocks, drafts ya plans ko completion mat samjho. Ek task tabhi check/remove karo jab uska implementation aur zaroori verification poora ho; task numbers stable rakho.
+**Total: 820 individual tasks**: 163 completed aur 657 pending, 100 phases aur 5 shared categories mein. Partial code, mocks, drafts ya plans ko completion mat samjho. Ek task tabhi check/remove karo jab uska implementation aur zaroori verification poora ho; task numbers stable rakho.
+
+**Current verification:** [Manual run #52935998081](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52935998081) passed backend, single-node Mongo, planned failover, container, Android debug/JVM aur API 35 instrumentation; accessibility service suppression fix aur disclosure/handle tests included. [Manual #52934719200](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52934719200) passed planned failover after startup probes. Later [run #52936152530](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52936152530) failed a synthetic feedback UI test (Activity context fixed) and one short-expression math test (UUID collision possible; deterministic assertion fixed). Latest changes and new instrumentation remain unverified until rerun. Local backend **908 passed / 66 skipped**, source **41 passed**, pip check and diff check passed. No real provider, physical device or production proof.
 
 **Latest verification (partial):** [Manual run #52933599589](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52933599589) passed backend, disposable Mongo, planned election, container and API 35 Android emulator including overlay grant/denial/revocation. [Push run #52934184658](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52934184658) passed backend/source and live disposable Mongo signup budget/timing tests. Local backend 907 passed / 66 skipped, source 39 passed. [Run #52933832143](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52933832143) also passed Android emulator fallback/resume and feature channel checks. Later Android changes are not yet verified: run #52934010107 failed a test import; fixed in `efab0e8`, and [manual rerun #52934561838](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52934561838) is pending. Its failover job failed during replica initiation with OperationFailure; exact cause unknown. All members are now pinged before initiation, without retrying uncertain writes; a later rerun is needed. No physical device, production, real provider or enumeration-resistance proof.
 
@@ -166,7 +168,7 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [x] **Task 91:** Simultaneous login races test karo. *Chhe concurrent login attempts ka conflict behavior live database par verify hua. Run #52805785559.*
 - [x] **Task 92:** Session expiry boundary test karo. *Live replica par server time se future session accepted aur past session rejected; tests near boundary include scheduling margin. Run #52812995194.*
 - [x] **Task 93:** Session idle boundary test karo. *Live replica par 30-minute idle limit ke dono taraf server-time values test ki; scheduling margin use hua. Run #52812995194.*
-- [ ] **Task 94:** Login conflict UX complete aur test karo.
+- [ ] **Task 94:** Login conflict UX complete aur test karo. *Code progress: Transfer request versus final confirmation clarify kiya aur password clearing ke saath synthetic TLS/Compose flow test add kiya; latest emulator aur real-provider/device verification pending.*
 - [x] **Task 95:** Login failover test karo. *Gated login session issuance ko planned election par aur separate fresh login elected primary par test kiya; unknown write ko failed nahi maana. Run #52899658549; other failure modes aur recovery pending.*
 - [x] **Task 96:** Login recovery test karo. *Simulated lost login response ke baad HTTP conflict, password-authenticated OTP transfer, old-token rejection aur new-token acceptance real single-node replica/limiter par test hue. Run #52932670666; fake mail, real device aur compromised-credential recovery pending.*
 
@@ -197,8 +199,8 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [x] **Task 113:** Live logout aur transfer races test karo. *Replica par simultaneous logout/transfer ke dono accepted outcomes aur old-token rejection verify hue. Run #52812995194.*
 - [x] **Task 114:** Live logout aur cleanup races test karo. *Gated replica test mein cleanup/logout dono orderings ne session ek baar revoke kiya.*
 - [x] **Task 115:** Logout ke baad stale token rejection test karo. *Replica logout ke baad purana token guard ne reject kiya. Run #52812995194.*
-- [ ] **Task 116:** Offline local sign-out UX complete karo. *Progress: API 35 emulator par uncertain network logout ke baad local secure storage clear tested; user-facing UX aur real device pending.*
-- [ ] **Task 117:** Uncertain server revocation recovery UX complete karo. *Progress: Connection-failure retry disable aur SessionClient POST body one-shot ki; API 35 emulator par disconnect aur Retry-After zero ke baad no replay/local logout test hue. Reconciliation aur recovery UX pending. Run #52890380706.*
+- [ ] **Task 116:** Offline local sign-out UX complete karo. *Progress: Local-forget confirmation aur server-revocation warning UI add hui; synthetic Compose/TLS test likha, hosted rerun aur physical device verification pending.*
+- [ ] **Task 117:** Uncertain server revocation recovery UX complete karo. *Progress: One-shot request aur offline local clear pehle emulator par test hue; role-aware warning aur user transfer guidance source/test add hue. Hosted UI rerun, reliable reconciliation aur real-device/provider recovery pending.*
 - [x] **Task 118:** Owner logout replica race aur failover test karo. *Three-node planned election par concurrent owner logout, persisted state aur stale token check; healthy elected primary par independent 10-way race mein ek success. Run #52899658549; partitions/crash pending.*
 - [ ] **Task 119:** Role-specific Android logout device par test karo.
 
@@ -363,7 +365,7 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [ ] **Task 231:** Permission status refresh OS versions par test karo.
 - [ ] **Task 232:** Permission status refresh OEM devices par test karo.
 - [ ] **Task 233:** Individual notification channels verify karo. *Per-feature status/refresh source aur synthetic channel tests add hue; latest Android build/instrumentation aur real-device verification pending.*
-- [ ] **Task 234:** Permission explanations verify karo.
+- [x] **Task 234:** Permission explanations verify karo. *API 35 emulator Compose test ne seven permission explanations aur cancel actions verify kiye. Run #52935998081; human usability/legal review alag pending.*
 - [ ] **Task 235:** Permission dashboard accessibility verify karo.
 - [ ] **Task 236:** Settings se return behavior test karo.
 
@@ -387,8 +389,8 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 
 ### Phase 36 — Accessibility
 
-- [ ] **Task 249:** Accessibility service binding test karo. *Setup-only binding/unbinding aur capability instrumentation add hui; Android build aur emulator result pending. Physical-device review alag pending.*
-- [ ] **Task 250:** Accessibility disclosure test karo. *Compose UI disclosure/cancel test add hua; build import fix ke baad emulator rerun pending. Independent legal/accessibility review alag pending.*
+- [x] **Task 249:** Accessibility service binding test karo. *API 35 disposable emulator par setup-only service bind/unbind aur disabled window/gesture capabilities verify hui. Run #52935998081; physical devices aur independent review alag pending.*
+- [x] **Task 250:** Accessibility disclosure test karo. *API 35 emulator par disclosure text aur pre-Settings cancellation verify hui. Run #52935998081; independent policy/accessibility review alag pending.*
 - [x] **Task 251:** Real window retrieval ke liye scoped consent design karo. *Per-task scoped consent, target validation, revocation aur tests ka design docs/ANDROID_FUTURE_SAFETY_DESIGN.md mein; retrieval disabled.*
 - [ ] **Task 252:** Accessibility privacy aur platform policy review karao.
 - [ ] **Task 253:** Independent accessibility security review karao.
@@ -439,7 +441,7 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 
 - [ ] **Task 284:** Overlay WindowManager lifecycle device par test karo.
 - [ ] **Task 285:** Overlay Compose lifecycle device par test karo.
-- [ ] **Task 286:** Overlay close aur timeout test karo.
+- [ ] **Task 286:** Overlay close aur timeout test karo. *Explicit stop pehle emulator par verify hua; 2-minute actual timeout instrumentation add hui, latest result pending.*
 - [ ] **Task 287:** Overlay rotation test karo.
 - [x] **Task 288:** Overlay permission revoke test karo. *Running overlay ke liye wahi API 35 app-op revocation/stop instrumentation pass hui. Run #52933599589; physical devices alag pending.*
 - [ ] **Task 289:** Task removal ke baad overlay behavior test karo.
@@ -447,8 +449,8 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 
 ### Phase 42 — Edge handle
 
-- [ ] **Task 291:** Edge handle touch target test karo. *Minimum 48dp size enforcement aur emulator instrumentation source add hua; hosted Android result pending.*
-- [ ] **Task 292:** Edge handle accessibility target test karo. *Accessible action semantics instrumentation source add hui; hosted Android result aur physical accessibility review pending.*
+- [x] **Task 291:** Edge handle touch target test karo. *API 35 emulator measurement ne minimum 48dp width/height verify ki. Run #52935998081; OEM/touch usability alag pending.*
+- [x] **Task 292:** Edge handle accessibility target test karo. *API 35 emulator par click/focus, description aur move action semantics/callbacks verify hue. Run #52935998081; human TalkBack aur physical-device review alag pending.*
 - [ ] **Task 293:** Edge handle drag aur snap test karo.
 - [ ] **Task 294:** Edge handle gestures aur OEM behavior test karo.
 - [ ] **Task 295:** Edge handle ko real wake/task state se connect karo.
@@ -507,9 +509,9 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 
 - [ ] **Task 328:** Task events ko feedback se connect karo.
 - [ ] **Task 329:** Wake events ko feedback se connect karo.
-- [ ] **Task 330:** Sound aur haptic opt-in settings implement karo.
-- [ ] **Task 331:** DND aur ringer behavior test karo.
-- [ ] **Task 332:** Volume behavior test karo.
+- [ ] **Task 330:** Sound aur haptic opt-in settings implement karo. *Independent opt-in controls default off, old combined preference silently migrate nahi hoti; synthetic preference/Compose tests add hue. Hosted rerun aur actual device feedback pending.*
+- [ ] **Task 331:** DND aur ringer behavior test karo. *Local ringer gate ke JVM decision tests add hue; actual OS DND/ringer aur hardware test pending.*
+- [ ] **Task 332:** Volume behavior test karo. *Zero-volume sound gate ke JVM decision tests add hue; actual stream/device volume test pending.*
 - [ ] **Task 333:** Feedback accessibility real device par test karo.
 
 ### Phase 50 — Emergency stop
@@ -518,7 +520,7 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [ ] **Task 335:** Voice jobs ko cancellation registry se integrate karo. *Code progress: Calculator-answer speech aur one-shot recognition ke liye cooperative stop hooks source mein hain; general voice jobs aur real-device reliability pending hai.*
 - [ ] **Task 336:** Automation jobs ko cancellation registry se integrate karo.
 - [ ] **Task 337:** Network jobs ko cancellation registry se integrate karo.
-- [ ] **Task 338:** Emergency-stop races test karo. *Code progress: Calculator speech aur recognition ke fake race/stop test sources add hue; ye run nahi hue aur Android races pending hain.*
+- [ ] **Task 338:** Emergency-stop races test karo. *Code progress: JVM registry registration/stop races aur synthetic concurrent EmergencyStop instrumentation add hui; latest emulator result aur real in-flight actions pending.*
 - [ ] **Task 339:** In-flight actions ke stop behavior verify karo.
 - [ ] **Task 340:** User-visible stop reliability verify karo.
 - [ ] **Task 341:** Shake shortcut ke OS restrictions review karo.
