@@ -3,9 +3,11 @@ package com.firangi.agent.ui.navigation
 import android.content.Context
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.firangi.agent.core.session.SessionClient
@@ -23,6 +25,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Rule
+import org.json.JSONObject
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -82,5 +85,44 @@ class SignOutUiTest {
         compose.onNodeWithText("Local sign-out only. Server sign-out was not confirmed.", substring = true).assertExists()
         assertNull(runBlocking { store.session() })
         assertEquals(2, server.requestCount)
+    }
+    @Test fun loginConflictRequiresSeparateCodeRequestAndConfirmation() {
+        runBlocking { store.clearSession() }
+        val conflict = """{"error":{"code":"SESSION_ALREADY_ACTIVE"}}"""
+        server.enqueue(MockResponse().setResponseCode(409).setBody(conflict))
+        server.enqueue(MockResponse().setResponseCode(409).setBody(conflict))
+        server.enqueue(MockResponse().setResponseCode(202).setBody("{}"))
+        server.enqueue(MockResponse().setResponseCode(200).setBody("""{"token_type":"bearer","access_token":"replacement-token"}"""))
+        launch()
+        compose.waitUntil(15_000) { compose.onAllNodesWithText("Email").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Email").performTextInput("user@example.com")
+        compose.onNodeWithText("Password").performTextInput("first password")
+        compose.onNodeWithTag("submit_login").performClick()
+        compose.waitUntil(15_000) { compose.onAllNodesWithText("Session already active").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Requesting a code does not sign out", substring = true).assertExists()
+        compose.onNodeWithText("Cancel").performClick()
+        compose.onNodeWithText("Password").performTextInput("second password")
+        compose.onNodeWithTag("submit_login").performClick()
+        compose.waitUntil(15_000) { compose.onAllNodesWithText("Session already active").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Request code").performClick()
+        compose.waitUntil(15_000) { compose.onAllNodesWithText("Transfer session").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Password").performTextInput("third password")
+        compose.onNodeWithText("Six-digit code").performTextInput("123456")
+        compose.onNodeWithText("Confirm").performScrollTo().performClick()
+        compose.waitUntil(15_000) { compose.onAllNodesWithText("Welcome").fetchSemanticsNodes().isNotEmpty() }
+        val login1 = server.takeRequest(5, TimeUnit.SECONDS)!!
+        val login2 = server.takeRequest(5, TimeUnit.SECONDS)!!
+        val request = server.takeRequest(5, TimeUnit.SECONDS)!!
+        val confirm = server.takeRequest(5, TimeUnit.SECONDS)!!
+        assertEquals("/auth/login", login1.path)
+        assertEquals("second password", JSONObject(login2.body.readUtf8()).getString("password"))
+        assertEquals("/auth/session/transfer/request", request.path)
+        assertEquals("second password", JSONObject(request.body.readUtf8()).getString("password"))
+        assertEquals("/auth/session/transfer/confirm", confirm.path)
+        val payload = JSONObject(confirm.body.readUtf8())
+        assertEquals("third password", payload.getString("password"))
+        assertEquals("123456", payload.getString("otp"))
+        assertEquals("replacement-token" to "user", runBlocking { store.session() })
+        assertEquals(4, server.requestCount)
     }
 }

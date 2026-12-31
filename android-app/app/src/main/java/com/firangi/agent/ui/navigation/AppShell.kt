@@ -9,6 +9,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -173,7 +174,7 @@ fun AppShell(client: SessionClient, secureStore: SecureStore, debug: Boolean, on
                 Text("The password and code are cleared when the app pauses. A request already sent may still complete.")
                 Input("Email", email, { email = it }, KeyboardType.Email)
                 Input("Password", password, { password = it }, password = true)
-                Button(enabled = !busy, onClick = {
+                Button(enabled = !busy, modifier = Modifier.testTag("submit_login"), onClick = {
                     call(if (owner) "/auth/owner/login" else "/auth/login", common(), if (owner) "owner" else "user") { result ->
                         when {
                             owner && result.status == 202 && result.body?.optBoolean("verification_required") == true -> { page = Page.OWNER_OTP; message = "If eligible, a code may be sent." }
@@ -254,12 +255,12 @@ fun AppShell(client: SessionClient, secureStore: SecureStore, debug: Boolean, on
             Page.PERMISSIONS, Page.LOCAL_TOOLS, Page.PLANS, Page.MATH, Page.PROFILE -> Unit
         }
     }
-    if (showTransfer) AlertDialog(onDismissRequest = { if (!busy) showTransfer = false }, title = { Text("Session already active") },
-        text = { Text("Request a code to transfer the session? Confirming will sign out the previous device.") },
-        dismissButton = { TextButton(enabled = !busy, onClick = { showTransfer = false }) { Text("Cancel") } },
+    if (showTransfer) AlertDialog(onDismissRequest = { if (!busy) { showTransfer = false; password = "" } }, title = { Text("Session already active") },
+        text = { Text("Requesting a code does not sign out the previous device. If you then confirm with your password and emailed code, the previous session will be replaced. Delivery and request outcomes can be uncertain.") },
+        dismissButton = { TextButton(enabled = !busy, onClick = { showTransfer = false; password = "" }) { Text("Cancel") } },
         confirmButton = { TextButton(enabled = !busy, onClick = {
             call("/auth/session/transfer/request", common()) { result ->
-                showTransfer = false
+                showTransfer = false; password = ""; otp = ""
                 if (result.status == 202) { page = Page.TRANSFER; message = "If eligible, a code may be sent." } else message = explainError(result)
             }
         }) { Text("Request code") } })
