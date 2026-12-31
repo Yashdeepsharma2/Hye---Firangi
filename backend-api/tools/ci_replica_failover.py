@@ -7,13 +7,21 @@ backend-ci.yml. It accepts no URI, credentials or arbitrary database names.
 import asyncio
 import os
 import time
+import traceback
 import uuid
+from datetime import datetime, timedelta, timezone
 
+from bson import ObjectId
+from pydantic import SecretStr
+from pymongo.write_concern import WriteConcern
 from motor.motor_asyncio import AsyncIOMotorClient
 from pymongo import MongoClient
 from pymongo.errors import AutoReconnect, PyMongoError
 
-from app.core.security import consume_nonce, issue_nonce
+from app.core.security import consume_nonce, issue_nonce, hash_verification_value, verify_access_token
+from app.models.email_otp import EmailOTP
+from app.models.user import User
+from app.services.signup_verification import SignupVerificationService, VerificationUnavailable
 from app.core.rate_limiter import Policy, RateLimiter, RateLimitUnavailable, Rule
 
 PORTS = (27117, 27118, 27119)
@@ -79,6 +87,48 @@ async def wait_for_new_primary(client, old):
     raise RuntimeError("No different primary was elected")
 
 
+class GateUsers:
+    """Hold the first transactional user read while the real primary steps down."""
+    def __init__(self, collection, arrived, release):
+        self.collection, self.arrived, self.release = collection, arrived, release
+        self.paused = False
+
+    def __getattr__(self, name):
+        return getattr(self.collection, name)
+
+    async def find_one(self, *args, **kwargs):
+        result = await self.collection.find_one(*args, **kwargs)
+        if result is not None and not self.paused:
+            self.paused = True
+            self.arrived.set()
+            await self.release.wait()
+        return result
+
+
+class GateDB:
+    def __init__(self, db, arrived, release):
+        self.db, self.client = db, db.client
+        self.users = GateUsers(db["users"], arrived, release)
+
+    def __getitem__(self, name):
+        return self.users if name == "users" else self.db[name]
+
+
+async def signup_fixture(db):
+    email, code, secret = "synthetic@example.com", "012345", "s" * 40
+    now = datetime.now(timezone.utc)
+    user_id = ObjectId()
+    user = User(_id=user_id, name="Synthetic", age=25, mobile="+919876543210", email=email,
+                password_hash="$argon2id$v=19$exampleplaceholder", created_at=now,
+                unverified_expires_at=now + timedelta(hours=24)).to_mongo()
+    otp = EmailOTP(_id=ObjectId(), email=email, purpose="signup", user_id=str(user_id),
+        otp_hash=hash_verification_value(code, secret=secret, purpose="signup", subject=email),
+        created_at=now, expires_at=now + timedelta(minutes=10)).to_mongo()
+    await db.users.with_options(write_concern=WriteConcern("majority")).insert_one(user)
+    await db.email_otps.with_options(write_concern=WriteConcern("majority")).insert_one(otp)
+    return email, code, secret, user_id, otp["_id"]
+
+
 async def experiment():
     client = AsyncIOMotorClient(REPLICA, tz_aware=True, serverSelectionTimeoutMS=12000,
                                 connectTimeoutMS=3000, socketTimeoutMS=15000, retryWrites=True)
@@ -97,6 +147,17 @@ async def experiment():
         assert (await limiter.check("login", ip=ip, email=email)).allowed
         assert (await limiter.check("login", ip=ip, email=email)).allowed
         assert not (await limiter.check("login", ip=ip, email=email)).allowed
+        email_signup, code, secret, user_id, otp_id = await signup_fixture(db)
+        arrived, release = asyncio.Event(), asyncio.Event()
+        verification = SignupVerificationService(GateDB(db, arrived, release), None, secret=SecretStr(secret))
+        async def verify_signup():
+            try:
+                return await verification.verify(email=email_signup, otp=code)
+            except VerificationUnavailable:
+                # Unknown commit is not evidence of a failed verification.
+                return None
+        verification_job = asyncio.create_task(verify_signup())
+        await asyncio.wait_for(arrived.wait(), 10)
         barrier = asyncio.Event()
         async def contender():
             await barrier.wait()
@@ -121,6 +182,26 @@ async def experiment():
         limit_results = await asyncio.wait_for(asyncio.gather(*limit_jobs), 40)
         new = await wait_for_new_primary(client, old)
         assert new != old
+        release.set()
+        token = await asyncio.wait_for(verification_job, 20)
+        # Read both documents from one snapshot; never infer non-commit from a
+        # transport error. If a token returned, the matching committed state must exist.
+        async with await client.start_session() as session:
+            async with session.start_transaction():
+                saved_user = await db.users.find_one({"_id": user_id}, session=session)
+                saved_otp = await db.email_otps.find_one({"_id": otp_id}, session=session)
+        assert saved_user is not None and saved_otp is not None
+        if saved_user["email_verified"]:
+            assert saved_user["session_version"] == 1 and saved_user["active_session_id"]
+            assert saved_otp["used_at"] is not None and saved_otp["attempts"] == 1
+            assert await SignupVerificationService(db, None, secret=SecretStr(secret)).verify(email=email_signup, otp=code) is None
+        else:
+            assert saved_user["session_version"] == 0 and saved_user["active_session_id"] is None
+            assert saved_otp["used_at"] is None and saved_otp["attempts"] == 0
+            assert token is None
+        if token is not None:
+            claims = verify_access_token(token, secret=secret)
+            assert saved_user["email_verified"] and saved_user["active_session_id"] == claims["session_id"]
         assert await consume_nonce(db, consumed) is False  # majority-acknowledged before election
         assert await consume_nonce(db, untouched) is True
         assert await consume_nonce(db, untouched) is False
@@ -133,7 +214,7 @@ async def experiment():
         blocked = await limiter.check("login", ip=ip, email=email)
         assert not blocked.allowed and blocked.retry_after > 0
         assert (await limiter.check("login", ip=ip, email="other@example.com")).allowed
-        print("Nonce and rate-limit majority-write races and planned primary stepdown passed")
+        print("Nonce, limiter and gated signup verification passed a planned primary stepdown")
     finally:
         try:
             await client.drop_database(db.name)
@@ -144,8 +225,16 @@ async def experiment():
 def main():
     if os.environ.get("FIRANGI_DISPOSABLE_FAILOVER_CI") != "1":
         raise SystemExit("This destructive test only runs on its isolated disposable CI runner")
-    initialize()
-    asyncio.run(experiment())
+    try:
+        initialize()
+        asyncio.run(experiment())
+    except Exception as exc:
+        # Annotate only exception class and this script's location; no secrets,
+        # database documents, raw exceptions or generated test values.
+        frames = [frame for frame in traceback.extract_tb(exc.__traceback__) if frame.filename.endswith("ci_replica_failover.py")]
+        line = frames[-1].lineno if frames else 1
+        print(f"::error title=Failover experiment::At line {line}: {type(exc).__name__}", flush=True)
+        raise
 
 
 if __name__ == "__main__":
