@@ -4,7 +4,7 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 
 ## Numbered pending tasks — main checklist
 
-**Total: 820 individual tasks**: 175 completed aur 645 pending, 100 phases aur 5 shared categories mein. Partial code, mocks, drafts ya plans ko completion mat samjho. Ek task tabhi check/remove karo jab uska implementation aur zaroori verification poora ho; task numbers stable rakho.
+**Total: 820 individual tasks**: 176 completed aur 644 pending, 100 phases aur 5 shared categories mein. Partial code, mocks, drafts ya plans ko completion mat samjho. Ek task tabhi check/remove karo jab uska implementation aur zaroori verification poora ho; task numbers stable rakho.
 
 **Newer verification:** Manual [#52937267872](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52937267872), `f2c6785`, passed backend/source, disposable single-node Mongo, planned failover, container and Android debug/JVM/API 35 emulator (55 cases, zero skips). Synthetic gesture and UI/transport tests are not physical-device, OEM or real-provider evidence. Newer changes remain under verification.
 
@@ -325,7 +325,7 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 ### Phase 29 — Tamper response
 
 - [x] **Task 199:** Tamper-event TTL aur indexes live verify karo. *Tamper indexes ke names, keys/options aur synthetic expired/future event TTL live verify hua; production retention review pending.*
-- [ ] **Task 200:** Spoofed-report abuse controls review karo.
+- [x] **Task 200:** Spoofed-report abuse controls review karo. *Internal source/test review aur residual risks docs/INTEGRITY_ABUSE_REVIEW.md mein; metadata attestation nahi hai. Production edge/provider testing aur independent security review alag pending.*
 - [x] **Task 201:** Tamper-event privacy aur retention review karo. *Internal source review, data-flow inventory, TTL/backup limits aur open actions docs/INTEGRITY_EVENT_PRIVACY_REVIEW.md mein; production retention verification aur independent privacy/legal review alag pending.*
 - [x] **Task 202:** Tamper-report throttling live test karo. *Real single-node Mongo alert buckets par concurrent subject burst, global cap aur artificially aged window recovery test hua; fake mail queue. Run #52904879983; Brevo aur deployment abuse tests pending.*
 - [ ] **Task 203:** Brevo owner alert live verify karo.
