@@ -48,6 +48,9 @@ jobs:
             python3 ../android-app/tools/annotate_build_errors.py "$RUNNER_TEMP/android-build.log"
           fi
           exit "$status"
+      - name: Inspect packaged debug JNI ABIs
+        working-directory: android-app
+        run: python3 tools/inspect_debug_abis.py app/build/outputs/apk/dev/debug/app-dev-debug.apk
       - name: Install Android emulator and synthetic test image
         shell: bash
         run: |
