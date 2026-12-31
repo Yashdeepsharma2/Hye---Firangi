@@ -27,3 +27,5 @@ Hosted single-node replica run 52904879983 exercised the real shared MongoDB sub
 ## Internal privacy and retention review
 
 The source-level inventory and unresolved deployment, legacy-record, backup, mail and legal questions are in [INTEGRITY_EVENT_PRIVACY_REVIEW.md](INTEGRITY_EVENT_PRIVACY_REVIEW.md). This is not an independent review or approval.
+
+The internal abuse-control source review and its unresolved production/independent-review gates are in [INTEGRITY_ABUSE_REVIEW.md](INTEGRITY_ABUSE_REVIEW.md).
