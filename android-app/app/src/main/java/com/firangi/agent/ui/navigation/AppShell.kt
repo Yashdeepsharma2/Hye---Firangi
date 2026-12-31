@@ -40,6 +40,7 @@ fun AppShell(client: SessionClient, secureStore: SecureStore, debug: Boolean, on
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
     var showTransfer by remember { mutableStateOf(false) }
+    var showForgetLocal by remember { mutableStateOf(false) }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var otp by remember { mutableStateOf("") }
@@ -115,10 +116,25 @@ fun AppShell(client: SessionClient, secureStore: SecureStore, debug: Boolean, on
         Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("Session could not be checked. No account access is available offline.")
             Button(enabled = !busy, onClick = { run { client.restore(); update() } }) { Text("Retry") }
-            OutlinedButton(enabled = !busy, onClick = { run { client.forgetLocal(); update() } }) { Text("Forget local session") }
+            OutlinedButton(enabled = !busy, onClick = { showForgetLocal = true }) { Text("Forget local session") }
+            if (message.isNotEmpty()) Text(message, color = MaterialTheme.colorScheme.error)
             OutlinedButton(enabled = !busy, onClick = { page = Page.LOCAL_TOOLS }) { Text("Experimental local tools") }
             TextButton(enabled = !busy, onClick = { page = Page.PERMISSIONS }) { Text("Permission dashboard") }
         }
+        if (showForgetLocal) AlertDialog(
+            onDismissRequest = { if (!busy) showForgetLocal = false },
+            title = { Text("Forget this device's session?") },
+            text = { Text("This removes the local session only. It does not contact the server or confirm server sign-out. The server session may remain active. For a user account, a later sign-in conflict may offer password and email-code transfer.") },
+            dismissButton = { TextButton(enabled = !busy, onClick = { showForgetLocal = false }) { Text("Cancel") } },
+            confirmButton = { TextButton(enabled = !busy, onClick = { run {
+                showForgetLocal = false
+                EmergencyStop.trigger(context)
+                client.forgetLocal(); update()
+                message = if (client.state == SessionState.SignedOut)
+                    "Local session removed. Server sign-out was not checked; a user account may need password and email-code transfer at sign-in."
+                else "Local session could not be removed. Try again; server sign-out was not checked."
+            } }) { Text("Forget on this device") } }
+        )
         return
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -144,7 +160,12 @@ fun AppShell(client: SessionClient, secureStore: SecureStore, debug: Boolean, on
                 } }) { Text("Check session") }
                 OutlinedButton(enabled = !busy, onClick = { run {
                     val revoked = client.signOut(); update()
-                    message = if (revoked) "Signed out." else "Local sign-out only. Server session may remain active until expiry or transfer."
+                    message = when {
+                        client.state != SessionState.SignedOut -> "Sign-out could not be completed on this device. Check local session storage."
+                        revoked -> "Signed out."
+                        role == "owner" -> "Local sign-out only. Server sign-out was not confirmed. Sign in again when service is available."
+                        else -> "Local sign-out only. Server sign-out was not confirmed. If sign-in reports an active session, use password and email-code transfer."
+                    }
                 } }) { Text("Sign out") }
             }
             Page.LOGIN -> {
