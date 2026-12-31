@@ -16,13 +16,18 @@ import kotlinx.coroutines.withContext
 
 /** Keystore-backed storage. Never log values; this does not make a compromised process trustworthy. */
 @Singleton
-class SecureStore internal constructor(private val context: Context, private val fileName: String) {
+class SecureStore internal constructor(
+    private val context: Context,
+    private val fileName: String,
+    private val preferencesForTest: (() -> SharedPreferences)? = null,
+) {
     @Inject constructor(@ApplicationContext context: Context) : this(context, "firangi_secure_preferences")
 
     private val lock = Mutex()
     private var preferences: SharedPreferences? = null
 
     private fun open(): SharedPreferences = preferences ?: run {
+        preferencesForTest?.let { return it().also { opened -> preferences = opened } }
         val key = MasterKey.Builder(context).setKeyScheme(MasterKey.KeyScheme.AES256_GCM).build()
         EncryptedSharedPreferences.create(
             context, fileName, key,

@@ -1,8 +1,9 @@
 package com.firangi.agent.ui.navigation
 
 import android.content.Context
-import android.content.ContextWrapper
 import android.content.SharedPreferences
+import androidx.security.crypto.EncryptedSharedPreferences
+import androidx.security.crypto.MasterKey
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
@@ -148,25 +149,24 @@ class SignOutUiTest {
     }
     @Test fun storageWriteFailureNeverClaimsLocalSignOutSucceeded() {
         val failCommit = java.util.concurrent.atomic.AtomicBoolean(false)
-        val faultyContext = object : ContextWrapper(context) {
-            override fun getSharedPreferences(file: String, mode: Int): SharedPreferences {
-                val original = super.getSharedPreferences(file, mode)
-                if (file != name) return original
-                return object : SharedPreferences by original {
-                    override fun edit(): SharedPreferences.Editor {
-                        val editor = original.edit()
-                        return object : SharedPreferences.Editor by editor {
-                            override fun remove(key: String?): SharedPreferences.Editor {
-                                editor.remove(key)
-                                return this
-                            }
-                            override fun commit(): Boolean = if (failCommit.get()) false else editor.commit()
-                        }
+        val encrypted = EncryptedSharedPreferences.create(
+            context, name, MasterKey.Builder(context).setKeyScheme(MasterKey.KeyScheme.AES256_GCM).build(),
+            EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
+            EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM,
+        )
+        val faultyPreferences = object : SharedPreferences by encrypted {
+            override fun edit(): SharedPreferences.Editor {
+                val editor = encrypted.edit()
+                return object : SharedPreferences.Editor by editor {
+                    override fun remove(key: String?): SharedPreferences.Editor {
+                        editor.remove(key)
+                        return this
                     }
+                    override fun commit(): Boolean = if (failCommit.get()) false else editor.commit()
                 }
             }
         }
-        store = SecureStore(faultyContext, name)
+        store = SecureStore(context, name) { faultyPreferences }
         client = SessionClient(store, server.url("/").toString(), transport)
         server.enqueue(MockResponse().setResponseCode(200).setBody("""{"active":true}"""))
         server.enqueue(MockResponse().setResponseCode(204))
