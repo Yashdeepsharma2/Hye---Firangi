@@ -23,15 +23,23 @@ def inspect(apk: Path, cert: str, dex: str, mapping: Path) -> None:
     header = "com.firangi.agent.core.security.NativeGuard -> com.firangi.agent.core.security.NativeGuard:"
     if header not in lines:
         raise ValueError("JNI class name was not retained")
-    block = lines[lines.index(header) + 1:]
-    block = block[:next((i for i, line in enumerate(block) if line and not line[0].isspace() and not line.startswith("#")), len(block))]
-    if not any(re.search(r"\bnativeInspect\(.*\) -> nativeInspect$", line.strip()) for line in block):
-        raise ValueError("JNI method name was not retained")
     if not any((match := re.match(r"^(com\.firangi\.agent\.[^ ]+) -> ([^ ]+):$", line)) and
                match.group(1) != match.group(2) for line in lines):
         raise ValueError("No obfuscated application class found")
     with zipfile.ZipFile(apk) as archive:
         names = [entry.filename for entry in archive.infolist()]
+        # R8 may omit unchanged members from its mapping. Inspecting DEX strings
+        # checks their presence only; runtime linkage is checked by emulator boot.
+        dex_entries = [info for info in archive.infolist() if re.fullmatch(r"classes(?:[2-9]|[1-9][0-9]+)?\.dex", info.filename)]
+        native_names = (b"nativeInspect", b"nativeConfigurationVersion", b"nativePublicLabel")
+        found = set()
+        for entry in dex_entries:
+            if entry.file_size > 100 * 1024 * 1024:
+                raise ValueError("DEX too large")
+            content = archive.read(entry)
+            found.update(name for name in native_names if name in content)
+        if found != set(native_names):
+            raise ValueError("JNI method strings missing from DEX")
         path = "assets/integrity_expectations.json"
         if names.count(path) != 1:
             raise ValueError("Invalid integrity asset count")

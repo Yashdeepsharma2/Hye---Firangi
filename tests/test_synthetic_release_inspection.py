@@ -31,7 +31,7 @@ class SyntheticReleaseInspectionTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             apk, mapping = root / "fixture.apk", root / "mapping.txt"
-            data, cert = b"synthetic dex fixture", "a" * 64
+            data, cert = b"synthetic dex fixture nativeInspect nativeConfigurationVersion nativePublicLabel", "a" * 64
             digest = hashlib.sha256(b"classes.dex\0" + hashlib.sha256(data).digest()).hexdigest()
             mapping.write_text("com.firangi.agent.core.security.NativeGuard -> com.firangi.agent.core.security.NativeGuard:\n"
                                "    int nativeInspect(java.lang.String,java.lang.String) -> nativeInspect\n"
