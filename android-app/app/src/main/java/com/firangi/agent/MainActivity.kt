@@ -11,6 +11,8 @@ import com.firangi.agent.core.safety.ForegroundVolumeShortcut
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -28,6 +30,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.firangi.agent.core.security.BlockReason
 import com.firangi.agent.core.security.LocalIntegrityGuard
@@ -104,7 +108,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun LockoutScreen(state: LocalVerdict.Blocked, onExit: () -> Unit, onDownload: (String) -> Unit) {
+internal fun LockoutScreen(state: LocalVerdict.Blocked, onExit: () -> Unit, onDownload: (String) -> Unit) {
     val reason = when (state.reason) {
         BlockReason.CONFIGURATION, BlockReason.UNAVAILABLE -> R.string.integrity_reason_unavailable
         BlockReason.PACKAGE -> R.string.integrity_reason_package
@@ -114,8 +118,8 @@ private fun LockoutScreen(state: LocalVerdict.Blocked, onExit: () -> Unit, onDow
         BlockReason.DEX -> R.string.integrity_reason_dex
         BlockReason.SERVER -> R.string.integrity_reason_server
     }
-    Column(modifier = Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Text(stringResource(R.string.integrity_blocked_title), style = MaterialTheme.typography.headlineMedium)
+    Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Text(stringResource(R.string.integrity_blocked_title), modifier = Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineMedium)
         Text(stringResource(reason))
         Text(stringResource(R.string.integrity_blocked_message))
         if (state.officialUrl != null) {
