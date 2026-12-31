@@ -4,7 +4,7 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 
 ## Numbered pending tasks — main checklist
 
-**Total: 820 individual tasks**: 182 completed aur 638 pending, 100 phases aur 5 shared categories mein. Partial code, mocks, drafts ya plans ko completion mat samjho. Ek task tabhi check/remove karo jab uska implementation aur zaroori verification poora ho; task numbers stable rakho.
+**Total: 820 individual tasks**: 183 completed aur 637 pending, 100 phases aur 5 shared categories mein. Partial code, mocks, drafts ya plans ko completion mat samjho. Ek task tabhi check/remove karo jab uska implementation aur zaroori verification poora ho; task numbers stable rakho.
 
 **Latest completed verification:** Manual [#52941618623](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52941618623), `7ed0401`, passed backend, disposable Mongo, planned failover, container and Android debug/JVM/API 35 emulator (61 cases, zero skips). Storage failure is injected, not a real Keystore failure; four debug ABI ELF headers are not device/release support proof.
 
@@ -397,7 +397,7 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [x] **Task 245:** Overlay Settings fallback test karo. *API 35 emulator par injected intent launcher se package-scoped primary, unavailable fallback aur failures test hue. Run #52933832143; actual OEM Settings apps alag pending.*
 - [x] **Task 246:** Activity resume par overlay state refresh test karo. *API 35 emulator app-op grant/revoke aur simulated lifecycle return par dashboard refresh verify hua. Run #52933832143; actual OEM Settings return alag pending.*
 - [ ] **Task 247:** Overlay OEM behavior verify karo.
-- [ ] **Task 248:** Overlay security aur accessibility effects review karo.
+- [x] **Task 248:** Overlay security aur accessibility effects review karo. *Internal source/platform-guidance review docs/OVERLAY_RISK_REVIEW.md mein; touch delivery, capture, TalkBack, OEM aur independent security/accessibility review alag pending.*
 
 ### Phase 36 — Accessibility
 

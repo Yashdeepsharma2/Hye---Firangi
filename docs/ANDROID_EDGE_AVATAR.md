@@ -1,6 +1,6 @@
 # Edge handle, glow and avatar previews (Phases 42–45)
 
-**Experimental source, not a production assistant.** The Android app has not been built with Gradle or run on a device/emulator. Manual wake, avatar states and border colors are **visual previews only**: they do not start the microphone, listen for speech, process OTPs, run tasks or call the backend. The real wake engine, voice-state wiring, task state machine, capture safety and background reliability remain later work. Do not infer that a preview label describes an actual action.
+**Experimental, not a production assistant.** Selected debug builds and synthetic API 35 emulator tests have run (see tracker); physical-device and production release checks have not. Manual wake, avatar states and border colors are **visual previews only**: they do not start the microphone, listen for speech, process OTPs, run tasks or call the backend. The real wake engine, voice-state wiring, task state machine, capture safety and background reliability remain later work. Do not infer that a preview label describes an actual action.
 
 ## Using the short-lived preview
 
@@ -23,3 +23,5 @@ The glow uses four narrow `TYPE_APPLICATION_OVERLAY` windows rather than a full-
 - Python host checks inspect source/manifest wiring. Kotlin JVM tests and Android instrumentation tap/drag and accessibility-action tests are supplied but were not run in Gradle. The Android SDK/NDK, real Compose/Hilt dependency resolution and an emulator/device remain unavailable here.
 
 Before acceptance, test APIs 26/32/33/34/35 and representative OEMs: drag/snap/cancel/multitouch, tapping and accessibility actions, idle tuck and animation scale, preference restoration across rotation/restart, all small/large screens, edge/back gestures, system bars/cutouts/RTL/foldables, touch-through and Android 12 obscuring rules, overlay permission revocation, settings/consent interactions, panel/animation cleanup, process kill and two-minute stop. Test real voice state and privacy-safe capture hiding when those integrations exist. Independent security, usability and Play policy review remains necessary.
+
+See [internal overlay risk review](OVERLAY_RISK_REVIEW.md) for source-level security and accessibility limitations; independent review remains open.

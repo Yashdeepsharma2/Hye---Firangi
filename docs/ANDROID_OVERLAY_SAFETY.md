@@ -1,6 +1,6 @@
 # Overlay status, capture safety and stop controls (Phases 46–50)
 
-**Experimental source only. No Android Gradle build, emulator/device, real audio, touch policy, capture or accessibility test has run.** Do not rely on these controls for safety-critical actions, private screenshots or real account workflows. The overlay has no voice integration; a separate activity contains experimental, explicitly initiated speech previews. Real task automation and screenshot frames are not implemented.
+**Experimental; not production-ready. Selected debug builds and synthetic API 35 emulator tests have run (see tracker). No physical-device, real audio, compositor/capture or independent accessibility verification has run.** Do not rely on these controls for safety-critical actions, private screenshots or real account workflows. The overlay has no voice integration; a separate activity contains experimental, explicitly initiated speech previews. Real task automation and screenshot frames are not implemented.
 
 ## Status and quick chat previews (46–47)
 
@@ -34,3 +34,5 @@ An optional dashboard switch enables **double volume-down within 700ms only whil
 - `android-app/tools/run_overlay_host_checks.sh` exercises the actual pure Kotlin geometry, preview-language mapping and concurrent reference-counted safety gate; `run_stop_host_checks.sh` exercises the pure cooperative registry and volume timing with fake callbacks/key times. These are host tests, not proof of Android safety.
 - Kotlin/JVM was used to type-check selected Android-facing sources against a third-party API 35 jar and simplified local dependency stubs. Those checks are not a real Android Gradle/Compose/Hilt build and do not verify behavior. JVM JUnit and instrumentation tests, including an emergency-stop test with a fake Context, are supplied but not run.
 - Before accepting these phases, build against the official Android SDK, run instrumented tests on API 26/32/33/34/35 and OEM devices, verify actual captured pixels with overlays active, frame/removal timing, cancellation/timeout/restart races, status language and TalkBack, foreground restrictions, DND and mute, haptic/sound hardware, volume key routing, notification stop, app-launch policy, rotation and accessibility. Independently review privacy, overlay obscuring, threat model and app-store policies. Integrate and test actual voice/automation cancellation before claiming it works.
+
+See [internal overlay risk review](OVERLAY_RISK_REVIEW.md) for source-level security and accessibility limitations; independent review remains open.
