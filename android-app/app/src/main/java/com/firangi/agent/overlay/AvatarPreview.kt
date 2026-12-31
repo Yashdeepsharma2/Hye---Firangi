@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -51,7 +52,7 @@ fun AvatarPreview(state: AvatarState, language: PreviewLanguage, onLanguage: () 
                 drawCircle(color = color, radius = size.minDimension * 0.30f * factor)
             }
             Surface(color = Color(0xFF26364A), shape = MaterialTheme.shapes.medium,
-                modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }) {
+                modifier = Modifier.fillMaxWidth().testTag("preview_status_pill").semantics { liveRegion = LiveRegionMode.Polite }) {
                 Text(previewStatus(state, language), modifier = Modifier.padding(8.dp), style = MaterialTheme.typography.labelLarge)
             }
             Text("Demo only. Voice, OTP and assistant actions are not active.", style = MaterialTheme.typography.bodySmall)
