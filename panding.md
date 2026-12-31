@@ -6,7 +6,9 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 
 **Total: 820 individual tasks**: 190 completed aur 630 pending, 100 phases aur 5 shared categories mein. Partial code, mocks, drafts ya plans ko completion mat samjho. Ek task tabhi check/remove karo jab uska implementation aur zaroori verification poora ho; task numbers stable rakho.
 
-**Latest completed verification:** Manual [#52946636471](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52946636471), `5348bb3`, passed backend, disposable Mongo, planned election, container and debug/JVM/API 35 emulator: 68 cases, no skips. Listener regrant and activity task removal/orientation use a disposable emulator; they do not prove physical-device, compositor, provider or production behavior.
+**Latest completed verification:** Manual [#52947720639](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52947720639), `10fc96d`, passed backend, disposable Mongo, planned election, container and Android debug/JVM/API 35 emulator: 68 cases, zero skips; required lifecycle/consent/accessibility classes were present. Local backend 914 passed / 67 skipped, source 45 passed. These are not physical-device, real provider, production or release evidence.
+
+**Earlier completed verification:** Manual [#52946636471](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52946636471), `5348bb3`, passed backend, disposable Mongo, planned election, container and debug/JVM/API 35 emulator: 68 cases, no skips. Listener regrant and activity task removal/orientation use a disposable emulator; they do not prove physical-device, compositor, provider or production behavior.
 
 **Earlier completed verification:** Manual [#52945164544](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52945164544), `bdb4cee`, passed backend, disposable Mongo, planned election, container and debug/JVM/API 35 emulator (66 cases, zero skips), including actual Settings return, shell-changed app-op and static preview semantics. Newer backend/docs changes have push CI; physical-device, human accessibility, production and provider evidence remain pending.
 
