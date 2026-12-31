@@ -1526,7 +1526,7 @@ def test_live_http_profile_is_user_scoped_read_only_and_revocation_checked():
         await create_indexes(db)
         first = active_record()
         second = active_record()
-        second.update(email="other-person@example.test", name="Other Example", language_pref="hi")
+        second.update(email="other-person@example.com", name="Other Example", language_pref="hi")
         await db.users.insert_many([first, second])
         app = create_app(Settings(_env_file=None))
         app.state.active_session_guard = ActiveSessionGuard(db, secret=SecretStr(SECRET))
