@@ -3,6 +3,7 @@ package com.firangi.agent.overlay
 import android.content.Context
 import android.os.SystemClock
 import android.view.MotionEvent
+import android.view.View
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -45,6 +46,28 @@ class EdgeHandleViewTest {
             event(MotionEvent.ACTION_DOWN, 10f, 10f); event(MotionEvent.ACTION_MOVE, 210f, 210f)
             event(MotionEvent.ACTION_UP, 210f, 210f)
             assertEquals(1, wakes); assertTrue(moves > 0); assertEquals(1, releases)
+        }
+    }
+    @Test fun minimumTargetIsAtLeast48DpAndHasAccessibleActions() {
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            val context = ApplicationProvider.getApplicationContext<Context>()
+            val view = EdgeHandleView(context, onMove = { _, _ -> }, onRelease = {}, onWake = {},
+                onSwitchEdge = {}, onNudge = {})
+            val minimum = kotlin.math.ceil(48 * context.resources.displayMetrics.density.toDouble()).toInt()
+            assertTrue(view.minimumWidth >= minimum && view.minimumHeight >= minimum)
+            view.measure(View.MeasureSpec.makeMeasureSpec(minimum * 2, View.MeasureSpec.AT_MOST),
+                View.MeasureSpec.makeMeasureSpec(minimum * 2, View.MeasureSpec.AT_MOST))
+            assertTrue(view.measuredWidth >= minimum && view.measuredHeight >= minimum)
+            assertTrue(view.isClickable && view.isFocusable)
+            assertTrue(view.contentDescription.toString().contains("preview handle"))
+            val info = AccessibilityNodeInfo.obtain()
+            try {
+                view.onInitializeAccessibilityNodeInfo(info)
+                val actions = info.actionList.map { it.id }.toSet()
+                assertTrue(actions.contains(AccessibilityNodeInfo.ACTION_LONG_CLICK))
+                assertTrue(actions.contains(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD))
+                assertTrue(actions.contains(AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD))
+            } finally { info.recycle() }
         }
     }
 }

@@ -71,7 +71,7 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner, ViewM
     private val windows by lazy { getSystemService(WINDOW_SERVICE) as WindowManager }
     private val glow by lazy { GlowBorder(this, windows) }
     private val preferences by lazy { getSharedPreferences("edge_preview", MODE_PRIVATE) }
-    private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt().coerceAtLeast(1)
+    private fun dp(value: Int) = kotlin.math.ceil(value * resources.displayMetrics.density.toDouble()).toInt().coerceAtLeast(1)
     private fun orientationKey() = if (resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) "landscape" else "portrait"
 
     override fun onCreate() {
