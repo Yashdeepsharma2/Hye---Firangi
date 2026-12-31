@@ -951,3 +951,69 @@ def test_live_lost_login_response_recovers_through_password_and_transfer_otp(mon
         finally:
             await app.state.login_service.close()
     run_scenario(scenario)
+
+
+@pytest.mark.parametrize("change", ["password", "disable_2fa"])
+def test_live_synthetic_owner_credential_change_invalidates_old_state(monkeypatch, change):
+    """Tests a synthetic CAS only; this is not an operator rotation tool or approval."""
+    from pydantic import SecretStr
+    from pymongo.write_concern import WriteConcern
+    from app.core.owner_session import OwnerSessionGuard
+    from app.core.active_session import SessionRevoked
+    from app.core.security import hash_password
+    from app.services.owner_login import InvalidOwnerCredentials
+    from test_owner_login import CODE, EMAIL, PASSWORD, SECRET, FakeQueue, make_service, owner_record
+
+    new_password = "synthetic-replacement-password"
+    codes = iter([CODE, "654321", "345678"])
+    monkeypatch.setattr("app.services.owner_login.generate_otp", lambda: next(codes))
+
+    async def scenario(db):
+        await create_indexes(db)
+        await db.owner_config.insert_one(owner_record(twofa=True))
+        queue, svc = FakeQueue(), make_service(db, FakeQueue())
+        # Keep access to exactly the same queue used by the service.
+        queue = svc._queue
+        try:
+            await svc.login(await svc.authenticate(EMAIL, PASSWORD))
+            old_token = await svc.confirm(await svc.authenticate(EMAIL, PASSWORD), CODE)
+            assert old_token
+            guard = OwnerSessionGuard(db, secret=SecretStr(SECRET))
+            await guard.validate(old_token)
+            await db.owner_config.update_one({"_id": "primary"}, [{"$set": {
+                "owner_otp_sent_at": {"$subtract": ["$$NOW", 61000]}}}])
+            await svc.login(await svc.authenticate(EMAIL, PASSWORD))
+            old_snapshot = await svc.authenticate(EMAIL, PASSWORD)
+            assert queue.jobs[-1]["values"]["otp"] == "654321"
+            before = await db.owner_config.find_one({"_id": "primary"})
+            changes = {"active_session_id": None, "session_expires_at": None,
+                       "session_last_activity_at": None, "owner_otp_sent_at": None}
+            if change == "password":
+                changes["password_hash"] = hash_password(new_password)
+            else:
+                changes["email_2fa_enabled"] = False
+            result = await db.owner_config.with_options(write_concern=WriteConcern("majority")).update_one({
+                "_id": "primary", "session_version": before["session_version"],
+                "owner_otp_generation": before["owner_otp_generation"], "password_hash": before["password_hash"],
+                "email_2fa_enabled": True,
+            }, {"$set": changes, "$inc": {"session_version": 1, "owner_otp_generation": 1}})
+            assert result.matched_count == 1
+            with pytest.raises(SessionRevoked):
+                await guard.validate(old_token)
+            assert await svc.confirm(old_snapshot, "654321") is None
+            jobs_before = len(queue.jobs)
+            assert await svc.login(old_snapshot) is None
+            assert len(queue.jobs) == jobs_before
+            if change == "password":
+                with pytest.raises(InvalidOwnerCredentials):
+                    await svc.authenticate(EMAIL, PASSWORD)
+                new_snapshot = await svc.authenticate(EMAIL, new_password)
+                assert await svc.login(new_snapshot) is None
+                replacement = await svc.confirm(await svc.authenticate(EMAIL, new_password), "345678")
+            else:
+                replacement = await svc.login(await svc.authenticate(EMAIL, PASSWORD))
+            assert replacement
+            await guard.validate(replacement)
+        finally:
+            await svc.close()
+    run_scenario(scenario)
