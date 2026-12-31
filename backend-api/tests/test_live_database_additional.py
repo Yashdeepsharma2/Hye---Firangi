@@ -85,21 +85,45 @@ def test_live_expired_nonce_rejected_even_before_ttl_deletion():
     run_scenario(scenario)
 
 
-def test_live_ttl_monitor_removes_expired_but_not_future_nonce():
+def test_live_ttl_monitor_removes_expired_records_and_preserves_live_records():
     async def scenario(db):
         await create_indexes(db)
         now = datetime.now(timezone.utc)
-        await db.security_nonces.insert_many([
-            {"_id": "expired", "expires_at": now - timedelta(minutes=5)},
-            {"_id": "future", "expires_at": now + timedelta(hours=1)},
-        ])
-        # MongoDB TTL cleanup is asynchronous, not an authorization deadline.
+        past, future = now - timedelta(minutes=5), now + timedelta(hours=1)
+        # Synthetic documents exercise the actual TTL indexes in the same
+        # monitor cycle. TTL is asynchronous and is never an auth deadline.
+        documents = {
+            "security_nonces": [
+                {"_id": "expired", "expires_at": past},
+                {"_id": "future", "expires_at": future},
+            ],
+            "email_otps": [
+                {"_id": "expired", "email": "a@example.com", "purpose": "password_reset", "expires_at": past},
+                {"_id": "future", "email": "a@example.com", "purpose": "password_reset", "expires_at": future},
+            ],
+            "tamper_events": [
+                {"_id": "expired", "created_at": past, "expires_at": past, "reason": "synthetic"},
+                {"_id": "future", "created_at": now, "expires_at": future, "reason": "synthetic"},
+            ],
+            "users": [
+                {"_id": "expired", "email": "expired@example.com", "email_verified": False, "unverified_expires_at": past},
+                {"_id": "future", "email": "future@example.com", "email_verified": False, "unverified_expires_at": future},
+                {"_id": "verified", "email": "verified@example.com", "email_verified": True, "unverified_expires_at": past},
+            ],
+        }
+        for collection, records in documents.items():
+            await db[collection].insert_many(records)
         deadline = asyncio.get_running_loop().time() + 150
-        while await db.security_nonces.find_one({"_id": "expired"}) is not None:
+        while True:
+            remaining = [name for name in documents if await db[name].find_one({"_id": "expired"}) is not None]
+            if not remaining:
+                break
             if asyncio.get_running_loop().time() >= deadline:
-                pytest.fail("TTL monitor did not remove an expired synthetic nonce within 150 seconds")
+                pytest.fail("TTL monitor did not remove expired synthetic records: " + ", ".join(remaining))
             await asyncio.sleep(2)
-        assert await db.security_nonces.find_one({"_id": "future"}) is not None
+        for name in documents:
+            assert await db[name].find_one({"_id": "future"}) is not None
+        assert await db.users.find_one({"_id": "verified"}) is not None
     run_scenario(scenario)
 
 

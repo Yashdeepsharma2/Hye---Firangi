@@ -142,3 +142,90 @@ def test_live_idle_boundary_accepts_recent_and_rejects_stale_server_time():
         with pytest.raises(SessionRevoked):
             await guard.validate(token)
     run_scenario(scenario)
+
+
+def test_live_login_replacement_before_cleanup_preserves_new_session():
+    """Pause cleanup before its atomic write while login replaces a stale session."""
+    from app.core.security import verify_access_token
+    from app.services.login import LoginService
+    from test_login import EMAIL, PASSWORD
+
+    async def scenario(db):
+        old = user_doc(session_last_activity_at=datetime.now(timezone.utc) - timedelta(minutes=31))
+        await db.users.insert_one(old)
+        gate = TouchGate()
+        task = asyncio.create_task(SessionCleanup(GatedDatabase(db, gate)).run_once())
+        login = LoginService(db, secret=SecretStr(SECRET))
+        try:
+            await asyncio.wait_for(gate.arrived.wait(), timeout=8)
+            token = await login.login(email=EMAIL, password=PASSWORD, phone_label="My phone")
+            claims = verify_access_token(token, secret=SECRET)
+            gate.release.set()
+            await asyncio.wait_for(task, timeout=8)
+            saved = await db.users.find_one({"_id": old["_id"]})
+            assert saved["active_session_id"] == claims["session_id"]
+            assert saved["session_version"] == old["session_version"] + 1
+            await ActiveSessionGuard(db, secret=SecretStr(SECRET)).validate(token)
+        finally:
+            gate.release.set()
+            if not task.done():
+                task.cancel()
+                await asyncio.gather(task, return_exceptions=True)
+            await login.close()
+    run_scenario(scenario)
+
+
+def test_live_cleanup_before_login_allows_new_session():
+    from app.core.security import verify_access_token
+    from app.services.login import LoginService
+    from test_login import EMAIL, PASSWORD
+
+    async def scenario(db):
+        old = user_doc(session_last_activity_at=datetime.now(timezone.utc) - timedelta(minutes=31))
+        await db.users.insert_one(old)
+        await SessionCleanup(db).run_once()
+        revoked = await db.users.find_one({"_id": old["_id"]})
+        assert revoked["active_session_id"] is None
+        assert revoked["session_version"] == old["session_version"] + 1
+        login = LoginService(db, secret=SecretStr(SECRET))
+        try:
+            token = await login.login(email=EMAIL, password=PASSWORD, phone_label="My phone")
+            claims = verify_access_token(token, secret=SECRET)
+            saved = await db.users.find_one({"_id": old["_id"]})
+            assert saved["active_session_id"] == claims["session_id"]
+            assert saved["session_version"] == old["session_version"] + 2
+            await ActiveSessionGuard(db, secret=SecretStr(SECRET)).validate(token)
+        finally:
+            await login.close()
+    run_scenario(scenario)
+
+
+def test_live_logout_and_cleanup_interleavings_do_not_double_revoke():
+    from app.core.active_session import SessionRevoked
+    from app.services.logout import LogoutService
+
+    async def scenario(db):
+        doc = user_doc(session_last_activity_at=datetime.now(timezone.utc))
+        await db.users.insert_one(doc)
+        guard = ActiveSessionGuard(db, secret=SecretStr(SECRET))
+        principal = await guard.validate(token_for(doc))
+        # When logout wins while live, later cleanup cannot increment again.
+        await LogoutService(db).logout(principal)
+        await SessionCleanup(db).run_once()
+        saved = await db.users.find_one({"_id": doc["_id"]})
+        assert saved["active_session_id"] is None
+        assert saved["session_version"] == doc["session_version"] + 1
+        # In the opposite ordering, cleanup wins after idle expiry; the stale
+        # principal must not revoke again, even if presented after the write.
+        await db.users.delete_many({})
+        await db.users.insert_one(doc)
+        principal = await guard.validate(token_for(doc))
+        await db.users.update_one({"_id": doc["_id"]}, {"$set": {
+            "session_last_activity_at": datetime.now(timezone.utc) - timedelta(minutes=31)}})
+        await SessionCleanup(db).run_once()
+        with pytest.raises(SessionRevoked):
+            await LogoutService(db).logout(principal)
+        saved = await db.users.find_one({"_id": doc["_id"]})
+        assert saved["active_session_id"] is None
+        assert saved["session_version"] == doc["session_version"] + 1
+    run_scenario(scenario)
