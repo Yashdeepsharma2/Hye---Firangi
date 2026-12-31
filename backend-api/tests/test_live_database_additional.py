@@ -375,3 +375,58 @@ def test_live_shared_otp_send_budget_across_http_routes(monkeypatch):
             await app.state.login_service.close()
             await app.state.password_reset.close()
     run_scenario(scenario)
+
+
+@pytest.mark.parametrize("interference", ["expire", "delete"])
+def test_live_signup_otp_expiry_or_deletion_during_verification(interference):
+    """Race after the transaction read but before its conditional OTP write."""
+    from test_signup_verification import EMAIL, OTP, records, service
+
+    class PausedCollection:
+        def __init__(self, collection, gate):
+            self.collection, self.gate = collection, gate
+        def __getattr__(self, name):
+            return getattr(self.collection, name)
+        async def update_one(self, *args, **kwargs):
+            if not self.gate["arrived"].is_set():
+                self.gate["arrived"].set()
+                await self.gate["release"].wait()
+            return await self.collection.update_one(*args, **kwargs)
+
+    class PausedDatabase:
+        def __init__(self, db, gate):
+            self.db, self.gate = db, gate
+            self.client = db.client
+        def __getitem__(self, name):
+            collection = self.db[name]
+            return PausedCollection(collection, self.gate) if name == "email_otps" else collection
+
+    async def scenario(db):
+        await create_indexes(db)
+        user, otp = records()
+        now = datetime.now(timezone.utc)
+        user["unverified_expires_at"] = now + timedelta(hours=1)
+        otp.update(created_at=now - timedelta(minutes=1), expires_at=now + timedelta(minutes=5))
+        await db.users.insert_one(user)
+        await db.email_otps.insert_one(otp)
+        gate = {"arrived": asyncio.Event(), "release": asyncio.Event()}
+        task = asyncio.create_task(service(PausedDatabase(db, gate)).verify(email=EMAIL, otp=OTP))
+        try:
+            await asyncio.wait_for(gate["arrived"].wait(), timeout=8)
+            if interference == "expire":
+                await db.email_otps.update_one({"_id": otp["_id"]}, {"$set": {"expires_at": now - timedelta(seconds=1)}})
+            else:
+                # Simulates the deletion side of the asynchronous TTL race;
+                # the actual monitor is covered by the separate TTL test.
+                await db.email_otps.delete_one({"_id": otp["_id"]})
+            gate["release"].set()
+            assert await asyncio.wait_for(task, timeout=8) is None
+            saved = await db.users.find_one({"_id": user["_id"]})
+            assert saved["email_verified"] is False and saved["active_session_id"] is None
+            assert saved["session_version"] == 0
+        finally:
+            gate["release"].set()
+            if not task.done():
+                task.cancel()
+                await asyncio.gather(task, return_exceptions=True)
+    run_scenario(scenario)
