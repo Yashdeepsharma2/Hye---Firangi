@@ -44,17 +44,23 @@ REPLICA = f"mongodb://{','.join(NODES)}/?replicaSet=firangiFailover"
 
 
 def initialize():
+    # replSetInitiate requires the other members to be reachable as well as
+    # the initiating member. Read-only startup probes avoid retrying an
+    # initiation with an unknown outcome; they cannot guarantee peer quorum.
+    deadline = time.monotonic() + 60
+    for node in NODES:
+        with MongoClient(f"mongodb://{node}/?directConnection=true", serverSelectionTimeoutMS=1000,
+                         connectTimeoutMS=1000, socketTimeoutMS=3000) as member:
+            while True:
+                try:
+                    member.admin.command("ping")
+                    break
+                except PyMongoError:
+                    if time.monotonic() >= deadline:
+                        raise RuntimeError("Disposable replica member did not start") from None
+                    time.sleep(0.5)
     with MongoClient(DIRECT, serverSelectionTimeoutMS=1000, connectTimeoutMS=1000,
                      socketTimeoutMS=3000) as client:
-        deadline = time.monotonic() + 60
-        while True:
-            try:
-                client.admin.command("ping")
-                break
-            except PyMongoError:
-                if time.monotonic() >= deadline:
-                    raise RuntimeError("Disposable replica did not start") from None
-                time.sleep(0.5)
         # Never retry an uncertain initiation or attach to an existing set.
         client.admin.command({"replSetInitiate": {"_id": "firangiFailover", "members": [
             {"_id": index, "host": host} for index, host in enumerate(NODES)
