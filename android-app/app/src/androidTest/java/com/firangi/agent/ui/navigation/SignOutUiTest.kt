@@ -92,6 +92,24 @@ class SignOutUiTest {
         assertNull(runBlocking { store.session() })
         assertEquals(2, server.requestCount)
     }
+    @Test fun ownerUnconfirmedSignOutDoesNotClaimRevocationOrReplay() {
+        runBlocking { store.saveSession("synthetic-owner-token", "owner") }
+        server.enqueue(MockResponse().setResponseCode(200).setBody("""{"active":true}"""))
+        server.enqueue(MockResponse().setResponseCode(503))
+        launch()
+        compose.waitUntil(15_000) { compose.onAllNodesWithText("Owner dashboard").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Sign out").performScrollTo().performClick()
+        compose.waitUntil(15_000) {
+            compose.onAllNodesWithText("Local sign-out only. Server sign-out was not confirmed.", substring = true)
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithText("Sign in again when service is available.", substring = true).assertExists()
+        assertNull(runBlocking { store.session() })
+        assertEquals("/owner/session", server.takeRequest(5, TimeUnit.SECONDS)!!.path)
+        assertEquals("/owner/logout", server.takeRequest(5, TimeUnit.SECONDS)!!.path)
+        assertEquals(2, server.requestCount)
+    }
+
     @Test fun loginConflictRequiresSeparateCodeRequestAndConfirmation() {
         runBlocking { store.clearSession() }
         val conflict = """{"error":{"code":"SESSION_ALREADY_ACTIVE"}}"""
