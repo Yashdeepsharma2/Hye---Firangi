@@ -57,7 +57,8 @@ fun PermissionDashboard(secureStore: SecureStore, onBack: () -> Unit) {
     var error by remember { mutableStateOf("") }
     var warning by remember { mutableStateOf("") }
     var selectedPackage by remember { mutableStateOf("") }
-    var muted by remember { mutableStateOf(FeedbackPlayer.muted(context)) }
+    var previewSound by remember { mutableStateOf(FeedbackPlayer.soundEnabled(context)) }
+    var previewHaptic by remember { mutableStateOf(FeedbackPlayer.hapticEnabled(context)) }
     var volumeStop by remember { mutableStateOf(context.getSharedPreferences(EmergencyStop.FILE, Context.MODE_PRIVATE).getBoolean(EmergencyStop.VOLUME_ENABLED, false)) }
     val otp by OtpWindow.state.collectAsState()
     val projection by ProjectionStatus.state.collectAsState()
@@ -153,8 +154,12 @@ fun PermissionDashboard(secureStore: SecureStore, onBack: () -> Unit) {
         Button(onClick = { EmergencyStop.trigger(context) }) { Text("EMERGENCY STOP") }
         Text("Stop preview, mic test, speech previews, projection aur OTP task band karne ki koshish karta hai. Wake listening/automation abhi implement nahi hain.")
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Switch(checked = muted, onCheckedChange = { muted = it; FeedbackPlayer.setMuted(context, it) })
-            Text("Mute preview sounds and haptics (default on)")
+            Switch(checked = previewSound, onCheckedChange = { previewSound = it; FeedbackPlayer.setSoundEnabled(context, it) }, modifier = Modifier.testTag("preview_sound"))
+            Text("Preview sounds (optional, default off)")
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Switch(checked = previewHaptic, onCheckedChange = { previewHaptic = it; FeedbackPlayer.setHapticEnabled(context, it) }, modifier = Modifier.testTag("preview_haptic"))
+            Text("Preview haptics (optional, default off)")
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Switch(checked = volumeStop, onCheckedChange = {

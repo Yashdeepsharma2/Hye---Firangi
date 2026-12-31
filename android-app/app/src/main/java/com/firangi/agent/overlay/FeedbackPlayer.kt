@@ -9,21 +9,28 @@ import android.os.Looper
 import android.view.HapticFeedbackConstants
 import android.view.View
 
-/** Preview-only short tones. Mute defaults on; no audio focus or silent-mode bypass. */
+/** Preview-only feedback. Both controls default off; no audio focus or silent-mode bypass. */
 class FeedbackPlayer(private val context: Context) {
-    private val prefs = context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+    private val prefs = preferences(context)
     private val handler = Handler(Looper.getMainLooper())
     private var tone: ToneGenerator? = null
     private val release = Runnable { stop() }
-    private val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key -> if (key == MUTED && muted(context)) stop() }
+    private val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key == SOUND && !soundEnabled(context)) stop()
+    }
     init { prefs.registerOnSharedPreferenceChangeListener(listener) }
 
     fun play(event: FeedbackEvent, view: View?) {
-        if (muted(context)) return
+        val sound = soundEnabled(context)
+        val haptic = hapticEnabled(context)
+        if (!sound && !haptic) return
         try {
             val audio = context.getSystemService(AudioManager::class.java)
+            // Conservative preview policy: suppress both in silent/vibrate mode.
+            // OS DND, notification stream volume and haptic settings still apply.
             if (audio.ringerMode != AudioManager.RINGER_MODE_NORMAL) return
-            view?.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+            if (haptic) view?.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+            if (!sound || audio.getStreamVolume(AudioManager.STREAM_NOTIFICATION) <= 0) return
             stop()
             val player = ToneGenerator(AudioManager.STREAM_NOTIFICATION, 35)
             tone = player
@@ -41,9 +48,15 @@ class FeedbackPlayer(private val context: Context) {
 
     companion object {
         const val FILE = "feedback_preferences"
-        const val MUTED = "muted"
-        fun muted(context: Context): Boolean = context.getSharedPreferences(FILE, Context.MODE_PRIVATE).getBoolean(MUTED, true)
-        fun setMuted(context: Context, value: Boolean) = context.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit().putBoolean(MUTED, value).apply()
+        const val SOUND = "preview_sound_opt_in"
+        const val HAPTIC = "preview_haptic_opt_in"
+        private fun preferences(context: Context) = context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+        // The old combined "muted" key is intentionally not migrated: upgrading
+        // never turns on either independently controlled feature without consent.
+        fun soundEnabled(context: Context): Boolean = preferences(context).getBoolean(SOUND, false)
+        fun hapticEnabled(context: Context): Boolean = preferences(context).getBoolean(HAPTIC, false)
+        fun setSoundEnabled(context: Context, enabled: Boolean) = preferences(context).edit().putBoolean(SOUND, enabled).apply()
+        fun setHapticEnabled(context: Context, enabled: Boolean) = preferences(context).edit().putBoolean(HAPTIC, enabled).apply()
     }
 }
 enum class FeedbackEvent { WAKE, DONE, CONFIRM, ERROR }

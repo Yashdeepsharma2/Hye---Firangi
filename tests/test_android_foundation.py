@@ -165,7 +165,7 @@ class AndroidFoundationTests(unittest.TestCase):
         self.assertLess(capture.index("OverlaySafety.awaitHidden()"), capture.index("getMediaProjection(Activity.RESULT_OK"))
         self.assertIn("teardownUncertain", capture)
         feedback = (overlay / "FeedbackPlayer.kt").read_text()
-        for value in ("getBoolean(MUTED, true)", "RINGER_MODE_NORMAL", "performHapticFeedback", "TONE_PROP_ACK", "TONE_PROP_BEEP2", "TONE_PROP_BEEP", "TONE_PROP_NACK"):
+        for value in ("getBoolean(SOUND, false)", "getBoolean(HAPTIC, false)", "RINGER_MODE_NORMAL", "performHapticFeedback", "TONE_PROP_ACK", "TONE_PROP_BEEP2", "TONE_PROP_BEEP", "TONE_PROP_NACK"):
             self.assertIn(value, feedback)
         emergency = (src / "core/safety/EmergencyStop.kt").read_text()
         for value in ("OtpWindow.cancel()", "ProjectionService::class.java", "OverlayService::class.java"):
