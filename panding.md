@@ -386,8 +386,8 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [x] **Task 225:** Session revocation response handling test karo. *API 35 emulator par SessionClient ne revoked response par credentials clear kiye, session signed out hua, invalid-app lock persist hua; synthetic debug TLS. Run #52885376407.*
 - [x] **Task 226:** Malformed response handling test karo. *API 35 emulator par malformed, oversized aur mismatched-status responses ne spurious signal ya credential erase nahi kiya; debug TLS. Run #52885376407.*
 - [x] **Task 227:** Concurrent interceptor calls test karo. *API 35 emulator par parallel tagged interceptor requests isolated rahe aur SessionClient queued request ne revocation ke baad credentials reuse nahi kiye. Run #52885376407.*
-- [ ] **Task 228:** Invalid-app reporting integration test karo.
-- [ ] **Task 229:** Interceptor lifecycle behavior test karo.
+- [ ] **Task 228:** Invalid-app reporting integration test karo. *Same-client invalid-app lock was hardened; reporting itself remains disconnected and production attestation/release integration pending.*
+- [ ] **Task 229:** Interceptor lifecycle behavior test karo. *New source guards and synthetic TLS emulator tests cover same-client lock through restore/forget/sign-out and persisted marker on newly constructed client, including injected storage-commit failure; hosted run pending. Real process death, multi-process and device behavior remain pending.*
 - [ ] **Task 230:** Server-side authorization integration verify karo.
 
 ### Phase 33 — Permission dashboard
