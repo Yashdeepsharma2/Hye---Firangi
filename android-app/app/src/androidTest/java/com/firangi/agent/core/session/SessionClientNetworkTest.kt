@@ -21,7 +21,6 @@ import okhttp3.tls.HeldCertificate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -122,6 +121,18 @@ class SessionClientNetworkTest {
         assertFalse(client.signOut()) // No claim that the server revoked the session.
         assertEquals(SessionState.SignedOut, client.state)
         assertNull(store.session())
-        assertTrue(server.requestCount >= 2)
+        assertEquals(2, server.requestCount)
+    }
+
+    @Test fun tlsHandshakeFailurePreservesSessionUntilExplicitRecovery() = withClient { server, store, client ->
+        store.saveSession("synthetic-token", "user")
+        server.enqueue(MockResponse().setSocketPolicy(SocketPolicy.FAIL_HANDSHAKE))
+        client.restore()
+        assertEquals(SessionState.Unavailable, client.state)
+        assertEquals("synthetic-token" to "user", store.session())
+        server.enqueue(MockResponse().setResponseCode(200).setBody("""{"active":true}"""))
+        client.restore() // Deliberate later attempt, not an automatic replay.
+        assertEquals(SessionState.Active("user"), client.state)
+        assertEquals("synthetic-token" to "user", store.session())
     }
 }

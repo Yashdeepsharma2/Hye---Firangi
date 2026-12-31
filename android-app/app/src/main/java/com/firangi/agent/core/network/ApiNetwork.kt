@@ -20,6 +20,9 @@ object ApiNetwork {
         val pinner = CertificatePinner.Builder().add(host, primary, backup).build()
         return OkHttpClient.Builder()
             .certificatePinner(pinner)
+            // A disconnect can follow a committed mutation. Recovery must be
+            // explicit; do not automatically replay an uncertain request.
+            .retryOnConnectionFailure(false)
             .followRedirects(false)
             .followSslRedirects(false)
             .addInterceptor { chain ->

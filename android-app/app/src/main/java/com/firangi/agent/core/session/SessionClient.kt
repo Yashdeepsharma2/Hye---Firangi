@@ -69,7 +69,7 @@ class SessionClient private constructor(
     private companion object {
         fun debugClient(testClient: OkHttpClient): () -> OkHttpClient {
             check(BuildConfig.DEBUG) { "Test transport is unavailable" }
-            return { testClient.newBuilder().addInterceptor(SessionInterceptor()).build() }
+            return { testClient.newBuilder().retryOnConnectionFailure(false).addInterceptor(SessionInterceptor()).build() }
         }
     }
 
