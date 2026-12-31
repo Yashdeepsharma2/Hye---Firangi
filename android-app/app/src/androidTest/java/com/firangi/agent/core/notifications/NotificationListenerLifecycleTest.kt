@@ -77,5 +77,13 @@ class NotificationListenerLifecycleTest {
         eventually("Listener should disconnect and cancel the active task") {
             !OtpListenerStatus.connected && OtpWindow.state.value === OtpState.Idle
         }
+        shell("cmd notification allow_listener $component")
+        eventually("Listener should reconnect after regrant") { OtpListenerStatus.connected }
+        OtpWindow.begin(context.packageName)
+        manager.notify(notificationId, Notification.Builder(context, channel)
+            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setContentTitle("Second synthetic message").setContentText("OTP 654321").build())
+        eventually("Reconnected listener should receive a new task") { OtpWindow.state.value is OtpState.Found }
+        assertEquals("654321", (OtpWindow.state.value as OtpState.Found).code)
     }
 }
