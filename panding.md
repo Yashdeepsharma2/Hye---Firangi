@@ -4,11 +4,11 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 
 ## Numbered pending tasks — main checklist
 
-**Total: 820 individual tasks**: 126 completed aur 694 pending, 100 phases aur 5 shared categories mein. Partial code, mocks, drafts ya plans ko completion mat samjho. Ek task tabhi check/remove karo jab uska implementation aur zaroori verification poora ho; task numbers stable rakho.
+**Total: 820 individual tasks**: 127 completed aur 693 pending, 100 phases aur 5 shared categories mein. Partial code, mocks, drafts ya plans ko completion mat samjho. Ek task tabhi check/remove karo jab uska implementation aur zaroori verification poora ho; task numbers stable rakho.
 
 **Dependencies:** Real accounts, sensitive data, secrets aur payments tab tak use na karo jab tak relevant security, consent, infrastructure aur release blockers close na hon. Agent endpoints fail-closed hain; billing/activation previews working paid flows nahi hain. Mock, scripted-wire aur host checks live replica, provider ya Android device tests nahi hain.
 
-**Latest verification (current work):** Hosted push [run 52887812065](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52887812065), `c47cac7`, passed backend/source aur disposable single-node replica checks (no skips). Local backend 896 passed / 54 skipped, source 38 passed. SMTP tests use actual client against a scripted local STARTTLS server, not real Brevo/inbox; calculator tests use fake authentication and limiter. Android network retry change compiled/JVM-tested in manual run [52887575030](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52887575030), but emulator instrumentation was still running when recorded; production TLS and device testing remain pending.
+**Latest verification (current work):** Hosted push [run 52887812065](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52887812065), `c47cac7`, passed backend/source aur disposable single-node replica checks (no skips). Local backend 896 passed / 54 skipped, source 38 passed. SMTP tests use actual client against a scripted local STARTTLS server, not real Brevo/inbox; calculator tests use fake authentication and limiter. Manual run [52887575030](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52887575030) on `5d687a4` also passed backend, single-node replica, container, Android debug/JVM and API 35 emulator; synthetic TLS only, production TLS and physical-device testing remain pending.
 
 **Previous verification:** Hosted manual [run 52886318915](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52886318915), `77341b1`, passed backend/source, disposable single-node MongoDB replica (no skips), container smoke including actual proxy-header flag, debug Gradle/JVM and API 35 emulator instrumentation. Emulator network tests used local TLS and a synthetic CA; no real provider, production TLS pins, multi-node failover or physical devices were tested.
 
@@ -186,7 +186,7 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [x] **Task 114:** Live logout aur cleanup races test karo. *Gated replica test mein cleanup/logout dono orderings ne session ek baar revoke kiya.*
 - [x] **Task 115:** Logout ke baad stale token rejection test karo. *Replica logout ke baad purana token guard ne reject kiya. Run #52812995194.*
 - [ ] **Task 116:** Offline local sign-out UX complete karo. *Progress: API 35 emulator par uncertain network logout ke baad local secure storage clear tested; user-facing UX aur real device pending.*
-- [ ] **Task 117:** Uncertain server revocation recovery UX complete karo. *Progress: Network client mein automatic connection-failure replay disable kiya; emulator par logout disconnect ka exact request count test add hua, hosted instrumentation running; recovery UX pending.*
+- [ ] **Task 117:** Uncertain server revocation recovery UX complete karo. *Progress: Network client mein automatic connection-failure replay disable kiya; API 35 emulator par logout disconnect ka exact request count test pass hua; recovery UX pending. Run #52887575030.*
 - [ ] **Task 118:** Owner logout replica race aur failover test karo.
 - [ ] **Task 119:** Role-specific Android logout device par test karo.
 
@@ -263,7 +263,7 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [ ] **Task 170:** Backup SPKI pin independently verify karo.
 - [ ] **Task 171:** Wrong host aur wrong pin device par test karo.
 - [ ] **Task 172:** Proxy aur redirect behavior test karo.
-- [ ] **Task 173:** TLS outage recovery test karo. *Progress: Emulator ke synthetic TLS handshake failure aur explicit recovery ke tests add hue; hosted instrumentation abhi running hai, real origin/pins aur device verify nahi hue.*
+- [x] **Task 173:** TLS outage recovery test karo. *API 35 emulator par synthetic TLS handshake failure ke baad credentials preserve hue aur explicitly retry par session restore hua; real origin/pins aur physical devices alag pending. Run #52887575030.*
 - [ ] **Task 174:** Pin rotation test karo.
 - [ ] **Task 175:** Emergency pin recovery test karo.
 
