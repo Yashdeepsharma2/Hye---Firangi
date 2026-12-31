@@ -176,6 +176,8 @@ dependencies {
     implementation("com.google.dagger:hilt-android:2.52")
     kapt("com.google.dagger:hilt-compiler:2.52")
     implementation("androidx.security:security-crypto:1.1.0")
+    // Tink references these annotations; keep them available to release R8.
+    implementation("com.google.errorprone:error_prone_annotations:2.36.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     debugImplementation("androidx.compose.ui:ui-tooling")
