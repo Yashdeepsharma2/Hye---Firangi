@@ -375,7 +375,7 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [x] **Task 213:** Supported driver timeout semantics verify karo. *Pinned Motor/PyMongo ke update_one aur find_one_and_update ke timeout behavior ko scripted wire par test kiya; server maxTimeMS client deadline nahi, uncertain writes ka outcome unknown. Actual Mongo timing/failover aur profile implementation pending.*
 - [ ] **Task 214:** Profile editing migration aur design review karao.
 - [ ] **Task 215:** Profile edit concurrency aur failover replica par test karo.
-- [ ] **Task 216:** Live authentication aur database integration verify karo.
+- [ ] **Task 216:** Live authentication aur database integration verify karo. *Issued synthetic user/owner tokens, authenticated HTTP and two-account profile isolation were tested against disposable Mongo in push #52992628530; deployed TLS/signup-login/mail integration remains pending.*
 - [ ] **Task 217:** Android profile lifecycle aur privacy test karo. *Synthetic TLS/Compose tests for clear, pause, late response and reopen added; hosted verification pending. No secure erasure or physical-device claim.*
 - [ ] **Task 218:** Android role isolation aur accessibility test karo. *Owner/user navigation, server-guard and enlarged-font semantics tests added; hosted verification, TalkBack and physical-device review pending.*
 - [ ] **Task 219:** Full navigation aur back-stack complete/test karo.
@@ -625,8 +625,8 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [ ] **Task 385:** General response TTS playback complete karo. *Code progress: Calculator answer ke liye opt-in TTS source add hua; general assistant responses aur device tests abhi pending hain.*
 - [ ] **Task 386:** Hindi voice selection implement/test karo. *Code progress: Calculator speech source Hindi voice request karta hai; actual voice availability aur tests pending hain.*
 - [ ] **Task 387:** English voice selection implement/test karo. *Code progress: Calculator speech source English voice request karta hai; actual voice availability aur tests pending hain.*
-- [ ] **Task 388:** Indian number formatting verify karo. *Indian digit grouping added for catalog integer prices with ICU comparison test source; hosted Android result and TTS pronunciation remain pending.*
-- [ ] **Task 389:** Rupee formatting verify karo. *Whole-rupee catalog display now uses Indian grouping, without conversion or rounding; hosted UI/ICU tests and speech/provider verification pending.*
+- [ ] **Task 388:** Indian number formatting verify karo. *Catalog integer-price grouping matches Android ICU on 1,010 boundary/random values in API 35 emulator run #52991372194; TTS number pronunciation remains pending.*
+- [ ] **Task 389:** Rupee formatting verify karo. *Whole-rupee catalog display uses Indian grouping without conversion or rounding; synthetic TLS UI and ICU emulator tests passed #52991372194. Rupee speech/provider verification pending.*
 - [ ] **Task 390:** Math speech formatting verify karo. *Code progress: Calculator-shaped answer ke liye bounded speech-text source add hua; pronunciation aur math formatting verification pending hai.*
 - [ ] **Task 391:** TTS provider privacy aur offline behavior verify karo. *Source/API review docs/SPEECH_PROVIDER_REVIEW.md mein; provider-reported offline voice is not verified network isolation. Actual providers, network behavior aur devices pending.*
 - [ ] **Task 392:** TTS real device par test karo.
