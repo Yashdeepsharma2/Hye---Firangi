@@ -51,6 +51,15 @@ run_build() {
     set -e
     if [[ "$status" -ne 0 ]]; then
         python3 tools/annotate_build_errors.py "$log"
+        # R8's missing-class diagnostics are public class names, not user data.
+        python3 - "$log" <<'PYR8'
+from pathlib import Path
+import sys
+for line in Path(sys.argv[1]).read_text(errors="replace").splitlines():
+    if "Missing class " in line or "Missing classes detected" in line:
+        safe = "".join(c if c.isprintable() else " " for c in line)[:400].replace("%", "%25")
+        print("::error title=Synthetic R8 diagnostic::" + safe)
+PYR8
         # This job has only public placeholder configuration and a throwaway key.
         # Print the short Gradle failure section for debugging, without commands.
         python3 - "$log" <<'PYLOG'
