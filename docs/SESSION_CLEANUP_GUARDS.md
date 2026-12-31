@@ -32,4 +32,4 @@ Owner logout no longer passes the unsupported `maxTimeMS` keyword to Motor `upda
 
 ### Unverified follow-up source
 
-Cleanup constructor source now rejects malformed or excessive interval/batch parameters. Additional opt-in replica-test source uses an application-side gate to change user or owner session state after the guard read but before its touch; it has not been executed. A successful future run would not demonstrate all session races, multi-node failover or cancellation of a request already authorized.
+Cleanup constructor rejects malformed or excessive interval/batch parameters. Hosted disposable single-node replica run [52879872911](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52879872911) passed gated guard, cleanup/login, cleanup/logout and reset/login interleavings, plus one concurrent reset/transfer scheduling. Tests do not prove all interleavings, multi-node failover or cancellation of a request already authorized. See [SAFE_AUTHORIZATION_DESIGN.md](SAFE_AUTHORIZATION_DESIGN.md) for a proposed in-flight policy; it is not implemented.
