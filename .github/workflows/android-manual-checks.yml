@@ -41,7 +41,7 @@ jobs:
           # Expose only compiler/error lines as check annotations: some environments
           # cannot retrieve Actions log archives. No build secrets are supplied.
           set +e
-          ./gradlew :app:assembleDevDebug :app:assembleDevDebugAndroidTest :app:testDevDebugUnitTest --no-daemon --console=plain 2>&1 | tee "$RUNNER_TEMP/android-build.log"
+          ./gradlew :app:assembleDevDebug :app:assembleDevDebugAndroidTest :app:testDevDebugUnitTest :app:testReleaseUrlValidation --no-daemon --console=plain 2>&1 | tee "$RUNNER_TEMP/android-build.log"
           status=${PIPESTATUS[0]}
           set -e
           if [ "$status" -ne 0 ]; then

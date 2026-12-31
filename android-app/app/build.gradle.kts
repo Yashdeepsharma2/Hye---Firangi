@@ -99,6 +99,38 @@ android {
     packaging { resources.excludes += setOf("/META-INF/{AL2.0,LGPL2.1}") }
 }
 
+// Same narrow URL shape as the backend release metadata and runtime guard.
+// Syntax alone does not establish repository ownership or artifact authenticity.
+fun validReleaseUrl(value: String): Boolean = try {
+    val uri = URI(value)
+    val path = Regex(
+        "/[A-Za-z0-9][A-Za-z0-9_-]{0,99}/[A-Za-z0-9][A-Za-z0-9._-]{0,99}" +
+            "/releases/download/[A-Za-z0-9][A-Za-z0-9._+-]{0,127}/[A-Za-z0-9][A-Za-z0-9._-]{0,199}\\.apk",
+        RegexOption.IGNORE_CASE,
+    )
+    value.length <= 2048 && value.all { it.code in 33..126 } && value.none { it in "?#%\\\\" } &&
+        uri.scheme == "https" && uri.rawAuthority?.lowercase() in setOf("github.com", "github.com:443") &&
+        uri.host?.lowercase() == "github.com" && uri.port in listOf(-1, 443) && uri.rawUserInfo == null &&
+        uri.rawQuery == null && uri.rawFragment == null && path.matches(uri.rawPath ?: "")
+} catch (_: Exception) { false }
+
+// Synthetic validation cases run without configuring or producing a release.
+tasks.register("testReleaseUrlValidation") {
+    doLast {
+        check(validReleaseUrl("https://github.com/example/repo/releases/download/v1/app.apk"))
+        check(validReleaseUrl("https://github.com:443/example/repo/releases/download/v1.0+rc/app.APK"))
+        for (url in listOf(
+            "https://github.com/example/repo/extra/releases/download/v1/app.apk",
+            "https://github.com/example/repo/releases/download/v1/%61pp.apk",
+            "https://github.com/example/repo/releases/download/v1/app.apk?",
+            "https://github.com/example/repo/releases/download/../app.apk",
+            "https://user@github.com/example/repo/releases/download/v1/app.apk",
+            "https://github.com:444/example/repo/releases/download/v1/app.apk",
+            "https://github.com.evil.invalid/example/repo/releases/download/v1/app.apk",
+        )) check(!validReleaseUrl(url)) { "Unsafe release URL accepted" }
+    }
+}
+
 // Applies to both devRelease and prodRelease and their test/package dependencies.
 // Debug may start without configuration, but the network factory still fails closed.
 val validateReleaseNetworkConfig = tasks.register("validateReleaseNetworkConfig") {
@@ -117,12 +149,8 @@ val validateReleaseIntegrity = tasks.register("validateReleaseIntegrity") {
     inputs.property("dexDigest", dexDigest)
     inputs.property("officialApk", officialApk)
     doLast {
-        val url = try { URI(officialApk.get()) } catch (_: Exception) { null }
         check(signerDigest.get().matches(Regex("[0-9a-f]{64}")) &&
-            dexDigest.get().matches(Regex("[0-9a-f]{64}")) && url != null && url.scheme == "https" &&
-            url.host == "github.com" && (url.port == -1 || url.port == 443) && url.userInfo == null &&
-            url.query == null && url.fragment == null && url.path.contains("/releases/download/") &&
-            url.path.endsWith(".apk")) { "Release requires verified signer, DEX digest and official GitHub APK URL." }
+            dexDigest.get().matches(Regex("[0-9a-f]{64}")) && validReleaseUrl(officialApk.get())) { "Release requires verified signer, DEX digest and official GitHub APK URL." }
     }
 }
 tasks.configureEach {
