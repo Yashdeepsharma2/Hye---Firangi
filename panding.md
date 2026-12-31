@@ -696,7 +696,7 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [ ] **Task 451:** Logout par context cleanup integrate karo. *Code progress: Process-local user cleanup primitive add hua; logout wiring, auth aur distributed cleanup pending hain.*
 - [ ] **Task 452:** Session revocation par context cleanup integrate karo. *Code progress: Process-local clear-user helper add hua; real revocation coordination aur stale write prevention pending hain.*
 - [ ] **Task 453:** Emergency stop par context cleanup integrate karo. *Code progress: Task-scoped local withdrawal helper add hua; Android emergency-stop integration pending hai.*
-- [ ] **Task 454:** Cross-worker context boundaries design/test karo. *Code progress: Cleanup primitive local process tak simit hai; cross-worker coordination aur tests pending hain.*
+- [ ] **Task 454:** Cross-worker context boundaries design/test karo. *Proposed boundary design docs/CONTEXT_CROSS_WORKER_DESIGN.md aur spawned-process isolation test add hue; actual distributed fencing/consent, failover, deletion aur deployment-topology tests pending hain.*
 - [x] **Task 455:** Context retention aur privacy review karo. *Internal source-level review docs/CONTEXT_PRIVACY_REVIEW.md mein lazy expiry, snapshots, copies, multi-worker aur revocation limitations documented; actual retention policy, implementation integration aur independent privacy/legal review alag pending.*
 - [ ] **Task 456:** Context ko prompts se safely integrate karo.
 - [ ] **Task 457:** Durable history policy decide aur implement/test karo.
