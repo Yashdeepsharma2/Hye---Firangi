@@ -51,6 +51,21 @@ run_build() {
     set -e
     if [[ "$status" -ne 0 ]]; then
         python3 tools/annotate_build_errors.py "$log"
+        # This job has only public placeholder configuration and a throwaway key.
+        # Print the short Gradle failure section for debugging, without commands.
+        python3 - "$log" <<'PYLOG'
+from pathlib import Path
+import sys
+lines = Path(sys.argv[1]).read_text(errors="replace").splitlines()
+for i, line in enumerate(lines):
+    if line == "* What went wrong:":
+        for detail in lines[i + 1:i + 9]:
+            if detail.startswith("* Try:") or detail.startswith("* Exception is:"):
+                break
+            detail = "".join(c if c.isprintable() else " " for c in detail)[:300]
+            print("synthetic Gradle failure: " + detail)
+        break
+PYLOG
         exit "$status"
     fi
 }
