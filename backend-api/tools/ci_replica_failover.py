@@ -114,8 +114,8 @@ class GateDB:
         return self.users if name == "users" else self.db[name]
 
 
-async def signup_fixture(db):
-    email, code, secret = "synthetic@example.com", "012345", "s" * 40
+async def signup_fixture(db, email="synthetic@example.com"):
+    code, secret = "012345", "s" * 40
     now = datetime.now(timezone.utc)
     user_id = ObjectId()
     user = User(_id=user_id, name="Synthetic", age=25, mobile="+919876543210", email=email,
@@ -202,6 +202,17 @@ async def experiment():
         if token is not None:
             claims = verify_access_token(token, secret=secret)
             assert saved_user["email_verified"] and saved_user["active_session_id"] == claims["session_id"]
+        # Verify a separate new account on the elected primary. This is not a
+        # retry of the uncertain in-flight transaction or a recovery UX test.
+        after_email, after_code, after_secret, after_user, after_otp = await signup_fixture(db, "after@example.com")
+        after_service = SignupVerificationService(db, None, secret=SecretStr(after_secret))
+        after_token = await after_service.verify(email=after_email, otp=after_code)
+        assert after_token is not None
+        after_claims = verify_access_token(after_token, secret=after_secret)
+        after_saved = await db.users.find_one({"_id": after_user})
+        assert after_saved["email_verified"] and after_saved["active_session_id"] == after_claims["session_id"]
+        assert (await db.email_otps.find_one({"_id": after_otp}))["used_at"] is not None
+        assert await after_service.verify(email=after_email, otp=after_code) is None
         assert await consume_nonce(db, consumed) is False  # majority-acknowledged before election
         assert await consume_nonce(db, untouched) is True
         assert await consume_nonce(db, untouched) is False
