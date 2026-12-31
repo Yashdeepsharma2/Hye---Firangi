@@ -137,6 +137,36 @@ class SessionClientNetworkTest {
         assertEquals(2, server.requestCount)
     }
 
+    @Test fun ownerLogoutUsesOwnerRouteAndClearsLocalCredentials() = withClient { server, store, client ->
+        store.saveSession("synthetic-owner-token", "owner")
+        server.enqueue(MockResponse().setResponseCode(200).setBody("""{"active":true}"""))
+        client.restore()
+        assertEquals(SessionState.Active("owner"), client.state)
+        server.enqueue(MockResponse().setResponseCode(204))
+        assertEquals(true, client.signOut())
+        assertEquals(SessionState.SignedOut, client.state)
+        assertNull(store.session())
+        val session = server.takeRequest(5, TimeUnit.SECONDS)!!
+        val logout = server.takeRequest(5, TimeUnit.SECONDS)!!
+        assertEquals("/owner/session", session.path)
+        assertEquals("/owner/logout", logout.path)
+        assertEquals("POST", logout.method)
+        assertEquals("Bearer synthetic-owner-token", logout.getHeader("Authorization"))
+        assertEquals(2, server.requestCount)
+    }
+
+    @Test fun ownerLogoutUnknownOutcomeNeverClaimsRevocationOrReplays() = withClient { server, store, client ->
+        store.saveSession("synthetic-owner-token", "owner")
+        server.enqueue(MockResponse().setResponseCode(200).setBody("""{"active":true}"""))
+        client.restore()
+        server.enqueue(MockResponse().setResponseCode(503).addHeader("Retry-After", "0"))
+        server.enqueue(MockResponse().setResponseCode(204))
+        assertFalse(client.signOut())
+        assertEquals(SessionState.SignedOut, client.state)
+        assertNull(store.session())
+        assertEquals(2, server.requestCount)
+    }
+
     @Test fun retryAfterZeroDoesNotReplayPublicMutation() = withClient { server, _, client ->
         server.enqueue(MockResponse().setResponseCode(503).addHeader("Retry-After", "0"))
         server.enqueue(MockResponse().setResponseCode(200).setBody("{}"))
