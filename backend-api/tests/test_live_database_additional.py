@@ -902,3 +902,52 @@ def test_live_integrity_alert_throttling_per_subject_and_global():
         await reject(subjects[0])
         assert len(queue.jobs) == 6
     run_scenario(scenario)
+
+
+def test_live_lost_login_response_recovers_through_password_and_transfer_otp(monkeypatch):
+    """Simulated lost HTTP response; real Mongo and limiter, fake mail, no device."""
+    import httpx
+    from pydantic import SecretStr
+    from app.config import Settings
+    from app.core.active_session import ActiveSessionGuard
+    from app.core.rate_limiter import RateLimiter
+    from app.main import create_app
+    from app.services.login import LoginService
+    from test_login import EMAIL, PASSWORD, SECRET, user_record
+    from test_session_transfer import service as transfer_service
+    from test_signup_verification import FakeQueue
+
+    code = "654321"
+    monkeypatch.setattr("app.services.session_transfer.generate_otp", lambda: code)
+
+    async def scenario(db):
+        await create_indexes(db)
+        await db.users.insert_one(user_record())
+        app = create_app(Settings(_env_file=None))
+        app.state.rate_limiter = RateLimiter(db, secret=SECRET)
+        app.state.login_service = LoginService(db, secret=SecretStr(SECRET))
+        app.state.active_session_guard = ActiveSessionGuard(db, secret=SecretStr(SECRET))
+        queue = FakeQueue()
+        app.state.session_transfer = transfer_service(db, queue)
+        transport = httpx.ASGITransport(app=app, client=("127.0.0.1", 1234))
+        try:
+            async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+                credentials = {"email": EMAIL, "password": PASSWORD}
+                first = await client.post("/auth/login", json={**credentials, "phone_label": "My phone"})
+                assert first.status_code == 200 and first.headers["cache-control"] == "no-store"
+                # We retain the token only for later revocation assertion; the
+                # simulated caller treats the login response as lost.
+                lost = first.json()["access_token"]
+                repeated = await client.post("/auth/login", json={**credentials, "phone_label": "My phone"})
+                assert repeated.status_code == 409 and repeated.json()["error"]["code"] == "SESSION_ALREADY_ACTIVE"
+                assert (await client.post("/auth/session/transfer/request", json=credentials)).status_code == 202
+                assert len(queue.jobs) == 1 and queue.jobs[0]["values"]["otp"] == code
+                result = await client.post("/auth/session/transfer/confirm", json={**credentials, "otp": code,
+                                                                                  "phone_label": "Android phone"})
+                assert result.status_code == 200 and result.headers["cache-control"] == "no-store"
+                replacement = result.json()["access_token"]
+                assert (await client.get("/auth/session", headers={"Authorization": "Bearer " + lost})).status_code == 401
+                assert (await client.get("/auth/session", headers={"Authorization": "Bearer " + replacement})).status_code == 200
+        finally:
+            await app.state.login_service.close()
+    run_scenario(scenario)
