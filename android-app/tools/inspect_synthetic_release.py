@@ -31,7 +31,9 @@ def inspect(apk: Path, cert: str, dex: str, mapping: Path) -> None:
         # R8 may omit unchanged members from its mapping. Inspecting DEX strings
         # checks their presence only; runtime linkage is checked by emulator boot.
         dex_entries = [info for info in archive.infolist() if re.fullmatch(r"classes(?:[2-9]|[1-9][0-9]+)?\.dex", info.filename)]
-        native_names = (b"nativeInspect", b"nativeConfigurationVersion", b"nativePublicLabel")
+        # Only nativeInspect is reachable in release; R8 may remove the two
+        # diagnostic-only native methods used by debug tests.
+        native_names = (b"nativeInspect",)
         found = set()
         for entry in dex_entries:
             if entry.file_size > 100 * 1024 * 1024:
