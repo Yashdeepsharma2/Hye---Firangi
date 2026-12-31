@@ -19,9 +19,12 @@ from pymongo import MongoClient
 from pymongo.errors import AutoReconnect, PyMongoError
 
 from app.core.security import consume_nonce, issue_nonce, hash_verification_value, verify_access_token, create_access_token, hash_password, verify_password
-from app.core.active_session import SessionRevoked
+from app.core.active_session import ActiveSession, SessionRevoked
 from app.core.owner_session import OwnerSessionGuard
 from app.models.owner import Owner
+from app.models.app_release import AppRelease
+from app.models.integrity import IntegrityEvidence
+from app.services.integrity_check import IntegrityCheckService, IntegrityRejected, IntegrityUnavailable
 from app.services.owner_logout import OwnerLogoutService, OwnerLogoutUnavailable
 from app.services.login import LoginService, LoginUnavailable
 from app.services.password_reset import PasswordResetService, ResetUnavailable
@@ -186,6 +189,23 @@ async def reset_fixture(db, email):
     return user, otp, old_password, new_password, code, secret
 
 
+async def integrity_fixture(db):
+    now = datetime.now(timezone.utc)
+    apk, cert, dex = "a" * 64, "b" * 64, "c" * 64
+    release = AppRelease(version_code=7, version_name="1.0", min_required_version=6, is_published=True,
+        github_release_apk_url="https://github.com/example/project/releases/download/v1/app.apk",
+        expected_apk_sha256=apk, expected_cert_sha256=cert, expected_dex_sha256=dex)
+    await db.app_releases.with_options(write_concern=WriteConcern("majority")).insert_one(release.to_mongo())
+    principal = ActiveSession(user_id=ObjectId(), email="integrity@example.com", session_id=str(uuid.uuid4()),
+        session_version=1, session_expires_at=now + timedelta(minutes=10), token_expires_at=now + timedelta(minutes=10))
+    service = IntegrityCheckService(db, None, secret=SecretStr("s" * 40), package="com.firangi.agent", cert=cert)
+    def evidence(nonce):
+        return IntegrityEvidence(nonce=nonce, package_name="com.firangi.agent", version_code=7,
+            apk_sha256=apk, cert_sha256=cert, dex_sha256=dex, debuggable=False, debugger_detected=False,
+            instrumentation_detected=False, native_available=True)
+    return service, principal, evidence
+
+
 async def owner_fixture(db):
     now = datetime.now(timezone.utc)
     email, secret, session_id = "owner@example.com", "s" * 40, str(uuid.uuid4())
@@ -227,6 +247,11 @@ async def experiment():
         assert (await limiter.check("login", ip=ip, email=email)).allowed
         assert (await limiter.check("login", ip=ip, email=email)).allowed
         assert not (await limiter.check("login", ip=ip, email=email)).allowed
+        integrity, integrity_session, make_evidence = await integrity_fixture(db)
+        integrity_consumed = await integrity.challenge(integrity_session)
+        await integrity.check(integrity_session, make_evidence(integrity_consumed))
+        integrity_raced = await integrity.challenge(integrity_session)
+        integrity_untouched = await integrity.challenge(integrity_session)
         owner_principal, owner_token, owner_secret = await owner_fixture(db)
         email_signup, code, secret, user_id, otp_id = await signup_fixture(db)
         arrived, release = asyncio.Event(), asyncio.Event()
@@ -281,12 +306,23 @@ async def experiment():
             await barrier.wait()
             return await owner_attempt(db, owner_principal)
         owner_jobs = [asyncio.create_task(owner_contender()) for _ in range(10)]
+        async def integrity_contender():
+            await barrier.wait()
+            try:
+                await integrity.check(integrity_session, make_evidence(integrity_raced))
+                return "accepted"
+            except IntegrityRejected:
+                return "rejected"
+            except IntegrityUnavailable:
+                return "unknown"
+        integrity_jobs = [asyncio.create_task(integrity_contender()) for _ in range(6)]
         transition = asyncio.create_task(asyncio.to_thread(step_down, old))
         barrier.set()
         await asyncio.wait_for(transition, 40)
         results = await asyncio.wait_for(asyncio.gather(*jobs), 40)
         limit_results = await asyncio.wait_for(asyncio.gather(*limit_jobs), 40)
         owner_results = await asyncio.wait_for(asyncio.gather(*owner_jobs), 40)
+        integrity_results = await asyncio.wait_for(asyncio.gather(*integrity_jobs), 40)
         new = await wait_for_new_primary(client, old)
         assert new != old
         release.set()
@@ -382,6 +418,19 @@ async def experiment():
         later = await consume_nonce(db, raced)
         assert sum(result is True for result in results) + int(later) <= 1
         assert await consume_nonce(db, raced) is False
+        try:
+            await integrity.check(integrity_session, make_evidence(integrity_consumed))
+            raise AssertionError("Already-consumed integrity challenge was accepted")
+        except IntegrityRejected:
+            pass
+        await integrity.check(integrity_session, make_evidence(integrity_untouched))
+        try:
+            await integrity.check(integrity_session, make_evidence(integrity_raced))
+            integrity_later = 1
+        except IntegrityRejected:
+            integrity_later = 0
+        assert integrity_results.count("accepted") + integrity_later <= 1
+        # Matching metadata is a self-report, not attestation or authorization.
         stored_owner = await db.owner_config.find_one({"_id": "primary"})
         assert stored_owner["is_owner"] is True
         assert owner_results.count("acknowledged") <= 1
@@ -412,7 +461,7 @@ async def experiment():
             assert saved["active_session_id"] is None and saved["session_version"] == principal.session_version + 1
         finally:
             await client.drop_database(race_db.name)
-        print("Nonce, limiter, signup, login, reset and owner-logout checks passed a planned primary stepdown")
+        print("Nonce, integrity, limiter and auth checks passed a planned primary stepdown")
     finally:
         try:
             await client.drop_database(db.name)
