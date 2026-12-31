@@ -98,4 +98,5 @@ def test_billing_preview_is_not_registered_as_a_route():
 
     app = create_app(Settings())
     paths = {route.path for route in app.routes if hasattr(route, "path")}
-    assert not any(path.startswith(("/billing", "/plans", "/orders", "/activation")) for path in paths)
+    assert not any(path.startswith(("/billing", "/orders", "/activation")) for path in paths)
+    assert "/plans" in paths  # Read-only, authenticated and disabled by default.

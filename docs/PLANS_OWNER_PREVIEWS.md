@@ -1,3 +1,5 @@
+> The separately opt-in read-only authenticated `/plans` backend endpoint is documented in [PLAN_CATALOG.md](PLAN_CATALOG.md). The Android screen described below remains a static example and is not connected to it. Checkout and entitlement remain disabled.
+
 # Plan and owner previews (phases 86–90)
 
 These phases are **partial**, not a production billing or owner-admin system. Existing initial ₹20/₹40/₹60 seed plans are inactive. No real purchases, payment processing, activation, expiry enforcement, ledger or administrative controls are enabled. `/agent/chat` and `/agent/step` remain fail-closed; quota and license services remain placeholders. Do not use the project for real money or secrets.

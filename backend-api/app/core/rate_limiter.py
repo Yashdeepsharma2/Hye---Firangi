@@ -56,6 +56,7 @@ POLICIES: dict[str, Policy] = {
     "agent": Policy(ip=Rule(120, 60), email=Rule(60, 60)),
     "math": Policy(ip=Rule(120, 60), email=Rule(60, 60)),
     "profile": Policy(ip=Rule(120, 60), email=Rule(60, 60)),
+    "catalog": Policy(ip=Rule(120, 60), email=Rule(60, 60)),
 }
 
 

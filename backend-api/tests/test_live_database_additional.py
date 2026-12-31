@@ -1406,3 +1406,63 @@ def test_live_otp_cooldown_shared_across_service_instances(flow):
             for worker in closeables:
                 await worker.close()
     run_scenario(scenario)
+
+
+def test_live_authenticated_catalog_filters_public_scalar_plans_and_revoked_session():
+    """Disposable Mongo and in-process HTTP; synthetic plans, no payments or entitlements."""
+    import httpx
+    from pydantic import SecretStr
+    from app.config import Settings
+    from app.core.active_session import ActiveSessionGuard
+    from app.core.rate_limiter import RateLimiter
+    from app.main import create_app
+    from app.services.plan_catalog import PlanCatalog
+    from test_active_session import active_record, token_for
+    from test_login import SECRET
+    from test_plan_catalog import example
+
+    async def scenario(db):
+        await create_indexes(db)
+        user = active_record()
+        await db.users.insert_one(user)
+        valid = example(); inactive = example(1); inactive["is_active"] = False
+        hidden = example(2); hidden["is_public"] = False
+        owner = example(3)
+        malformed = example(1); malformed.update(plan_id="array-flag", is_public=[True])
+        await db.plans.insert_many([valid, inactive, hidden, owner, malformed])
+        app = create_app(Settings(_env_file=None, plan_catalog_enabled=True))
+        app.state.active_session_guard = ActiveSessionGuard(db, secret=SecretStr(SECRET))
+        app.state.rate_limiter = RateLimiter(db, secret=SECRET)
+        app.state.plan_catalog = PlanCatalog(db)
+        transport = httpx.ASGITransport(app=app, client=("127.0.0.1", 1234))
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+            assert (await client.get("/plans")).status_code == 401
+            assert (await client.get("/plans", headers={"Authorization": "Bearer " + token_for(user, role="owner")})).status_code == 401
+            headers = {"Authorization": "Bearer " + token_for(user)}
+            response = await client.get("/plans", headers=headers)
+            assert response.status_code == 200
+            assert response.json() == {"plans": [{"plan_id": "starter", "name": "Firangi Starter", "price_inr": 20,
+                                                  "billing_interval": "month"}],
+                                       "purchase_available": False, "quota_enforced": False}
+            assert response.headers["cache-control"] == "no-store" and user["email"] not in response.text
+            await db.users.update_one({"_id": user["_id"]}, {"$inc": {"session_version": 1}})
+            rejected = await client.get("/plans", headers=headers)
+            assert rejected.status_code == 401 and rejected.json()["error"]["code"] == "SESSION_REVOKED"
+            assert "starter" not in rejected.text
+    run_scenario(scenario)
+
+
+def test_live_catalog_corrupt_public_document_fails_closed():
+    from app.services.plan_catalog import CatalogUnavailable, PlanCatalog
+    from test_active_session import active_record
+    from test_plan_catalog import example
+    from test_user_profile import principal
+
+    async def scenario(db):
+        await create_indexes(db)
+        good = example(); bad = example(1); bad["display_name"] = "bad\u202ename"
+        await db.plans.insert_many([good, bad])
+        with pytest.raises(CatalogUnavailable): await PlanCatalog(db).list_public(principal(active_record()))
+        await db.plans.delete_many({})
+        assert await PlanCatalog(db).list_public(principal(active_record())) == []
+    run_scenario(scenario)

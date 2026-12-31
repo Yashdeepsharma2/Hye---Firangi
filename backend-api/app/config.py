@@ -29,6 +29,8 @@ class Settings(BaseSettings):
 
     app_env: Literal["development", "production"] = "development"
     app_name: str = "Firangi"
+    # Operators must explicitly opt into the read-only catalog after validating its data.
+    plan_catalog_enabled: bool = False
     mongo_uri: SecretStr = SecretStr("mongodb://127.0.0.1:27017/firangi")
     brevo_smtp_host: str = "smtp-relay.brevo.com"
     brevo_smtp_port: int = Field(default=587, ge=1, le=65535)

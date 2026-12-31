@@ -12,7 +12,7 @@ def client():
 
 
 @pytest.mark.parametrize("method,path", [
-    ("GET", "/plans"), ("POST", "/billing/orders"), ("POST", "/billing/redeem"),
+    ("POST", "/billing/orders"), ("POST", "/billing/redeem"),
     ("GET", "/owner/orders"), ("POST", "/owner/orders/example/approve"),
     ("POST", "/owner/orders/example/reject"), ("GET", "/updates/latest"),
 ])
@@ -21,7 +21,7 @@ def test_unimplemented_operations_have_no_route(client, method, path):
     assert result.status_code == 404
 
 
-@pytest.mark.parametrize("method,path", [("GET", "/owner/session"), ("POST", "/agent/chat"), ("POST", "/agent/step")])
+@pytest.mark.parametrize("method,path", [("GET", "/plans"), ("GET", "/owner/session"), ("POST", "/agent/chat"), ("POST", "/agent/step")])
 def test_existing_protected_endpoints_reject_anonymous_access(client, method, path):
     result = client.request(method, path)
     assert result.status_code == 401
