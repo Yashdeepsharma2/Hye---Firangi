@@ -1508,3 +1508,48 @@ def test_live_examples_do_not_unlock_agent_or_create_billing_records():
         after.pop("session_last_activity_at", None)
         assert before == after
     run_scenario(scenario)
+
+
+def test_live_http_profile_is_user_scoped_read_only_and_revocation_checked():
+    """Real disposable Mongo with in-process HTTP; no actual deployed service or mail."""
+    import httpx
+    from pydantic import SecretStr
+    from app.config import Settings
+    from app.core.active_session import ActiveSessionGuard
+    from app.core.rate_limiter import RateLimiter
+    from app.main import create_app
+    from app.services.user_profile import UserProfileService
+    from test_active_session import active_record, token_for
+    from test_login import SECRET
+
+    async def scenario(db):
+        await create_indexes(db)
+        first = active_record()
+        second = active_record()
+        second.update(email="other-person@example.test", name="Other Example", language_pref="hi")
+        await db.users.insert_many([first, second])
+        app = create_app(Settings(_env_file=None))
+        app.state.active_session_guard = ActiveSessionGuard(db, secret=SecretStr(SECRET))
+        app.state.rate_limiter = RateLimiter(db, secret=SECRET)
+        app.state.user_profile_service = UserProfileService(db)
+        transport = httpx.ASGITransport(app=app, client=("127.0.0.1", 1234))
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+            one = {"Authorization": "Bearer " + token_for(first)}
+            two = {"Authorization": "Bearer " + token_for(second)}
+            owner = {"Authorization": "Bearer " + token_for(first, role="owner")}
+            assert (await client.get("/auth/profile")).status_code == 401
+            assert (await client.get("/auth/profile", headers=owner)).status_code == 401
+            result = await client.get("/auth/profile", headers=one, params={"email": second["email"]})
+            assert result.status_code == 200 and result.json() == {"name": first["name"], "email": first["email"], "language_pref": first["language_pref"]}
+            assert result.headers["cache-control"] == "no-store"
+            assert second["email"] not in result.text and first["mobile"] not in result.text and "password_hash" not in result.text
+            result = await client.get("/auth/profile", headers=two)
+            assert result.status_code == 200 and result.json() == {"name": "Other Example", "email": second["email"], "language_pref": "hi"}
+            assert (await client.patch("/auth/profile", headers=one, json={"name": "Injected"})).status_code == 405
+            assert (await db.users.find_one({"_id": first["_id"]}))["name"] == first["name"]
+            await db.users.update_one({"_id": first["_id"]}, {"$inc": {"session_version": 1}})
+            revoked = await client.get("/auth/profile", headers=one)
+            assert revoked.status_code == 401 and revoked.json()["error"]["code"] == "SESSION_REVOKED"
+            assert first["email"] not in revoked.text and first["name"] not in revoked.text
+            assert (await client.get("/auth/profile", headers=two)).status_code == 200
+    run_scenario(scenario)
