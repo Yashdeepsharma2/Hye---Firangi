@@ -81,13 +81,13 @@ class SecureStoreTest {
         }
     }
 
-    @Test fun legacyWakeSensitivityGetsSafeDefaultsAndPersistsNewConfiguration() = runTest {
+    @Test fun sensitivityOnlyWakePreferencesGetSafeDefaultsAndPersistNewConfiguration() = runTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val name = "test_wake_upgrade_" + UUID.randomUUID()
         try {
-            // Exercise the older sensitivity-only record using its original key.
-            val legacy = SecureStore(context, name)
-            legacy.saveWakeSensitivity(0.75f)
+            // Simulate a partial sensitivity-only preference record; this is not an APK upgrade test.
+            val partial = SecureStore(context, name)
+            partial.saveWakeSensitivity(0.75f)
             val reopened = SecureStore(context, name)
             assertEquals(WakeConfig(sensitivity = 0.75f), reopened.wakeConfiguration())
             val updated = WakeConfig(sensitivity = 0.2f, variant = "hai", debounceMs = 600, cooldownMs = 8_000)

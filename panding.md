@@ -556,7 +556,7 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [ ] **Task 358:** Wake variants ko real detector se connect karo.
 - [ ] **Task 359:** Debounce ko real detector se connect karo.
 - [ ] **Task 360:** Cooldown ko real detector se connect karo.
-- [ ] **Task 361:** Wake preference migration verify karo. *Legacy sensitivity-only preferences, safe defaults aur new config persistence ka emulator test add hua; hosted result aur real-device upgrade pending.*
+- [ ] **Task 361:** Wake preference migration verify karo. *Synthetic sensitivity-only preferences, safe defaults aur new config persistence ka emulator test add hua; hosted result, actual old-APK migration aur real-device upgrade pending.*
 - [ ] **Task 362:** Wake user controls aur device settings behavior test karo.
 
 ### Phase 54 — Audio interruption
