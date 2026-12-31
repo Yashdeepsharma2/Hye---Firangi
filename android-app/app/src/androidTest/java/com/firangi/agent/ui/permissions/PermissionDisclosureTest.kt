@@ -25,6 +25,8 @@ class PermissionDisclosureTest {
 
     @Test fun explanationsAreShownAndCanBeCancelledBeforeSystemSettings() {
         compose.setContent { PermissionDashboard(SecureStore(context, fileName), onBack = {}) }
+        compose.onNodeWithText("Package match sender ya login request ko verify nahi karta.", substring = true)
+            .performScrollTo().assertExists()
         val cases = listOf(
             "mic_setup" to "Microphone optional hai. Aap mana kar sakte hain; explicit confirmation se 10-second mic test ya alag system recognition preview shuru ho sakta hai.",
             "notifications_setup" to "Updates aur visible screen-session controls ke liye notifications chahiye. Aap mana kar sakte hain.",

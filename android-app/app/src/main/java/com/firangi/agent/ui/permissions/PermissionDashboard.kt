@@ -172,7 +172,7 @@ fun PermissionDashboard(secureStore: SecureStore, onBack: () -> Unit) {
         PermissionCard("Notification access", status.listener, "System access se app notifications dekh sakti hai; neeche diya gaya task sirf aapke chune app ki nayi notification check karta hai.", actionTag = "listener_setup") { explanation = "listener" }
         OutlinedTextField(value = selectedPackage, onValueChange = { if (it.length <= 200) selectedPackage = it },
             label = { Text("Trusted app package (e.g. com.example.app)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-        Text("Optional OTP task: sirf is screen ke saamne rehne par, ek nayi matching notification, maximum 60 seconds. Code sirf yahan dikhega; auto-submit ya upload nahi hota. Package pehle khud verify karein.")
+        Text("Optional OTP task: sirf is screen ke saamne rehne par, ek nayi matching notification, maximum 60 seconds. Code sirf yahan dikhega; auto-submit ya upload nahi hota. Package match sender ya login request ko verify nahi karta. Original app/site mein khud jaanch kar hi code use karein; kisi aur ko share na karein.")
         when (val task = otp) {
             OtpState.Idle -> Text("OTP task inactive")
             is OtpState.Waiting -> Text("Waiting for a new notification from ${task.packageName}")
@@ -198,7 +198,7 @@ fun PermissionDashboard(secureStore: SecureStore, onBack: () -> Unit) {
             "overlay" -> "Overlay future floating controls ko doosri apps ke upar dikhane dega. Settings mein khud allow ya deny karein."
             "accessibility" -> "Android accessibility access bahut sensitive hai. Filhaal service kuch read ya automate nahi karti. Sirf aap Settings se enable kar sakte hain."
             "listener" -> "Notification access se system app ko private messages aur OTPs tak pahunch de sakta hai. Firangi sirf explicit one-time task mein chune package ki nayi notification padhta hai; koi upload ya history nahi. Kabhi bhi Settings se revoke karein."
-            "otp" -> "Ek minute ke liye sirf aapke diye package ki nayi notification mein possible OTP dhoondha jayega. Code verify karein; yeh auto-submit nahi hoga. Screen chhodne par task band hoga."
+            "otp" -> "Ek minute ke liye sirf aapke diye package ki nayi notification mein possible OTP dhoondha jayega. Package match sender ya login request verify nahi karta; original app/site mein khud jaanch karein. Code auto-submit nahi hoga. Screen chhodne par task band hoga."
             "projection" -> "Screen content sensitive ho sakta hai. Android se har baar consent maanga jayega. Is experimental session mein koi frame read, save ya send nahi hota; notification se pause/stop karein."
             else -> "Battery optimization settings optional hain; badalne se battery zyada kharch ho sakti hai. Koi exemption automatic nahi di jayegi."
         }
