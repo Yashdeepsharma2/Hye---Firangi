@@ -212,7 +212,7 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [x] **Task 116:** Offline local sign-out UX complete karo. *Confirmation, cancellation, local credential removal aur unconfirmed-server warning synthetic TLS/Compose ke saath API 35 emulator par test hue. Run #52937267872; real-device role tests aur reconciliation alag pending.*
 - [ ] **Task 117:** Uncertain server revocation recovery UX complete karo. *Progress: One-shot request aur offline local clear pehle emulator par test hue; role-aware warning aur user transfer guidance source/test add hue. Hosted UI rerun, reliable reconciliation aur real-device/provider recovery pending.*
 - [x] **Task 118:** Owner logout replica race aur failover test karo. *Three-node planned election par concurrent owner logout, persisted state aur stale token check; healthy elected primary par independent 10-way race mein ek success. Run #52899658549; partitions/crash pending.*
-- [ ] **Task 119:** Role-specific Android logout device par test karo.
+- [ ] **Task 119:** Role-specific Android logout device par test karo. *Injected storage-commit failure instrumentation added; run #52938903200 failed because editor delegation escaped fixture. Fixture corrected in `e8dc4b3`, manual rerun #52940315979 queued; physical-device and keystore failures pending.*
 
 ### Phase 18 — Password reset
 
