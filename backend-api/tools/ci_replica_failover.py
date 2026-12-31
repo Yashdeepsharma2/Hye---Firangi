@@ -18,11 +18,12 @@ from motor.motor_asyncio import AsyncIOMotorClient
 from pymongo import MongoClient
 from pymongo.errors import AutoReconnect, PyMongoError
 
-from app.core.security import consume_nonce, issue_nonce, hash_verification_value, verify_access_token, create_access_token
+from app.core.security import consume_nonce, issue_nonce, hash_verification_value, verify_access_token, create_access_token, hash_password
 from app.core.active_session import SessionRevoked
 from app.core.owner_session import OwnerSessionGuard
 from app.models.owner import Owner
 from app.services.owner_logout import OwnerLogoutService, OwnerLogoutUnavailable
+from app.services.login import LoginService, LoginUnavailable
 from app.models.email_otp import EmailOTP
 from app.models.user import User
 from app.services.signup_verification import SignupVerificationService, VerificationUnavailable
@@ -133,6 +134,42 @@ async def signup_fixture(db, email="synthetic@example.com"):
     return email, code, secret, user_id, otp["_id"]
 
 
+class GateLoginUsers:
+    def __init__(self, collection, arrived, release):
+        self.collection, self.arrived, self.release = collection, arrived, release
+        self.paused = False
+
+    def with_options(self, **kwargs):
+        self.collection = self.collection.with_options(**kwargs)
+        return self
+
+    def __getattr__(self, name):
+        return getattr(self.collection, name)
+
+    async def find_one_and_update(self, *args, **kwargs):
+        if not self.paused:
+            self.paused = True
+            self.arrived.set()
+            await self.release.wait()
+        return await self.collection.find_one_and_update(*args, **kwargs)
+
+
+class GateLoginDB:
+    def __init__(self, db, arrived, release):
+        self.db, self.users = db, GateLoginUsers(db["users"], arrived, release)
+
+    def __getitem__(self, name):
+        return self.users if name == "users" else self.db[name]
+
+
+async def login_fixture(db, email):
+    password, secret = "synthetic-only-password", "s" * 40
+    user = User(_id=ObjectId(), name="Synthetic", age=25, mobile="+919876543210", email=email,
+                password_hash=hash_password(password), email_verified=True).to_mongo()
+    await db.users.with_options(write_concern=WriteConcern("majority")).insert_one(user)
+    return user["_id"], password, secret
+
+
 async def owner_fixture(db):
     now = datetime.now(timezone.utc)
     email, secret, session_id = "owner@example.com", "s" * 40, str(uuid.uuid4())
@@ -186,6 +223,17 @@ async def experiment():
                 return None
         verification_job = asyncio.create_task(verify_signup())
         await asyncio.wait_for(arrived.wait(), 10)
+        login_email = "login@example.com"
+        login_id, password, login_secret = await login_fixture(db, login_email)
+        login_arrived, login_release = asyncio.Event(), asyncio.Event()
+        login_service = LoginService(GateLoginDB(db, login_arrived, login_release), secret=SecretStr(login_secret))
+        async def login_during_failover():
+            try:
+                return await login_service.login(email=login_email, password=password, phone_label="My phone")
+            except LoginUnavailable:
+                return None  # Unknown is never interpreted as non-commit.
+        login_job = asyncio.create_task(login_during_failover())
+        await asyncio.wait_for(login_arrived.wait(), 10)
         barrier = asyncio.Event()
         async def contender():
             await barrier.wait()
@@ -216,7 +264,29 @@ async def experiment():
         new = await wait_for_new_primary(client, old)
         assert new != old
         release.set()
+        login_release.set()
         token = await asyncio.wait_for(verification_job, 20)
+        try:
+            login_token = await asyncio.wait_for(login_job, 15)
+        finally:
+            await login_service.close()
+        saved_login = await db.users.find_one({"_id": login_id})
+        assert saved_login["session_version"] in (0, 1)
+        if saved_login["session_version"] == 0:
+            assert saved_login["active_session_id"] is None and login_token is None
+        else:
+            assert saved_login["active_session_id"] is not None
+        if login_token is not None:
+            assert saved_login["active_session_id"] == verify_access_token(login_token, secret=login_secret)["session_id"]
+        # Independently authenticate a different account after election; no retry
+        # of the earlier unknown write is performed.
+        next_id, next_password, next_secret = await login_fixture(db, "after-login@example.com")
+        after_login = LoginService(db, secret=SecretStr(next_secret))
+        try:
+            next_token = await after_login.login(email="after-login@example.com", password=next_password, phone_label="My phone")
+            assert (await db.users.find_one({"_id": next_id}))["active_session_id"] == verify_access_token(next_token, secret=next_secret)["session_id"]
+        finally:
+            await after_login.close()
         # Read both documents from one snapshot; never infer non-commit from a
         # transport error. If a token returned, the matching committed state must exist.
         async with await client.start_session() as session:
@@ -284,7 +354,7 @@ async def experiment():
             assert saved["active_session_id"] is None and saved["session_version"] == principal.session_version + 1
         finally:
             await client.drop_database(race_db.name)
-        print("Nonce, limiter, signup and owner-logout checks passed a planned primary stepdown")
+        print("Nonce, limiter, signup, login and owner-logout checks passed a planned primary stepdown")
     finally:
         try:
             await client.drop_database(db.name)
