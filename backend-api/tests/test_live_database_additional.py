@@ -844,3 +844,22 @@ def test_live_usage_unknown_write_recovers_only_with_identical_event():
         await UsageStore(db).record(event)
         assert await db.agent_usage.count_documents({}) == 1
     run_scenario(scenario)
+
+
+def test_live_usage_duplicate_guard_does_not_survive_record_deletion():
+    """Document the limitation: this prototype must not enforce production idempotency."""
+    from bson import ObjectId
+    from app.services.usage_accounting import UsageCounts, UsageStore, make_usage_event
+    async def scenario(db):
+        await create_indexes(db)
+        event = make_usage_event(request_id=uuid.uuid4(), user_id=ObjectId(), model="synthetic-model", latency_ms=2,
+                                 counts=UsageCounts(1, 1, 0))
+        store = UsageStore(db)
+        await store.record(event)
+        # Simulates a record disappearing after TTL/retention; no ledger or
+        # authenticated epoch prevents the same event from being accepted again.
+        result = await db.agent_usage.delete_one({"_id": str(event.request_id)})
+        assert result.deleted_count == 1
+        await store.record(event)
+        assert await db.agent_usage.find_one({"_id": str(event.request_id)}) == event.document()
+    run_scenario(scenario)
