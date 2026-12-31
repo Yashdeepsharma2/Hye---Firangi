@@ -16,6 +16,9 @@ def test_only_dedicated_synthetic_test_failure_details_are_reported(tmp_path, ca
       <testcase classname="backend-api.tests.test_live_database_additional" name="test_example">
         <failure>E   AssertionError: synthetic%value</failure>
       </testcase>
+      <testcase classname="backend-api.tests.test_live_cleanup_concurrency" name="test_cleanup">
+        <failure>E   CLEANUP_SYNTHETIC</failure>
+      </testcase>
       <testcase classname="backend-api.tests.test_other" name="test_other">
         <failure>E   CANARY_DO_NOT_EXPORT</failure>
       </testcase>
@@ -24,6 +27,7 @@ def test_only_dedicated_synthetic_test_failure_details_are_reported(tmp_path, ca
     reporter.main(str(report))
     result = capsys.readouterr().out
     assert "test_example" in result and "synthetic%25value" in result
+    assert "test_cleanup" in result and "CLEANUP_SYNTHETIC" in result
     assert "test_other" in result and "CANARY_DO_NOT_EXPORT" not in result
     assert "test_pass" not in result
 

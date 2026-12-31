@@ -1,6 +1,6 @@
 """Surface synthetic, test-only failures when runner logs are inaccessible.
 
-Only the dedicated disposable MongoDB test module is reported. Its fixtures
+Only dedicated disposable MongoDB test modules are reported. Their fixtures
 contain no real accounts or credentials; this is not a general log exporter.
 """
 import re
@@ -22,7 +22,9 @@ def main(path: str) -> None:
         if failure is None:
             continue
         emit("Test failed: " + case.get("classname", "unknown") + "." + case.get("name", "unknown"))
-        if not case.get("classname", "").endswith("test_live_database_additional"):
+        if case.get("classname", "").split(".")[-1] not in {
+            "test_live_database_additional", "test_live_cleanup_concurrency",
+        }:
             continue
         for line in (failure.text or "").splitlines():
             line = line.strip()

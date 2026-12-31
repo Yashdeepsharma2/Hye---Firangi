@@ -229,3 +229,91 @@ def test_live_logout_and_cleanup_interleavings_do_not_double_revoke():
         assert saved["active_session_id"] is None
         assert saved["session_version"] == doc["session_version"] + 1
     run_scenario(scenario)
+
+
+def test_live_reset_commit_during_login_rejects_old_password_acquisition(monkeypatch):
+    from app.services.login import InvalidCredentials, LoginService, LoginUnavailable
+    from test_login import EMAIL, PASSWORD
+    from test_password_reset import CODE, NEW, db_with_user, svc as reset_service
+    from test_signup_verification import FakeQueue
+
+    monkeypatch.setattr("app.services.password_reset.generate_otp", lambda: CODE)
+
+    async def scenario(db):
+        doc = db_with_user().docs["users"][0]
+        # An empty session makes login acquisition possible with the old hash.
+        doc.update(active_session_id=None, session_expires_at=None, session_last_activity_at=None,
+                   session_started_at=None, session_phone_label=None)
+        await db.users.insert_one(doc)
+        reset = reset_service(db, FakeQueue())
+        gate = TouchGate()
+        login = LoginService(GatedDatabase(db, gate), secret=SecretStr(SECRET))
+        task = None
+        try:
+            await reset.request(email=EMAIL)
+            task = asyncio.create_task(login.login(email=EMAIL, password=PASSWORD, phone_label="My phone"))
+            await asyncio.wait_for(gate.arrived.wait(), timeout=8)
+            assert await reset.confirm(email=EMAIL, otp=CODE, new_password=NEW)
+            gate.release.set()
+            with pytest.raises(LoginUnavailable):
+                await asyncio.wait_for(task, timeout=8)
+            with pytest.raises(InvalidCredentials):
+                await login.authenticate(email=EMAIL, password=PASSWORD)
+            new_token = await login.login(email=EMAIL, password=NEW, phone_label="My phone")
+            await ActiveSessionGuard(db, secret=SecretStr(SECRET)).validate(new_token)
+        finally:
+            gate.release.set()
+            if task is not None and not task.done():
+                task.cancel()
+                await asyncio.gather(task, return_exceptions=True)
+            await login.close()
+            await reset.close()
+    run_scenario(scenario)
+
+
+def test_live_password_reset_and_transfer_concurrent_commits(monkeypatch):
+    from app.core.active_session import SessionRevoked
+    from app.core.security import create_access_token, verify_password
+    from app.models.user import User
+    from test_login import EMAIL, PASSWORD
+    from test_password_reset import CODE, NEW, svc as reset_service
+    from test_session_transfer import active_db, service as transfer_service
+    from test_signup_verification import FakeQueue
+
+    monkeypatch.setattr("app.services.password_reset.generate_otp", lambda: CODE)
+    monkeypatch.setattr("app.services.session_transfer.generate_otp", lambda: CODE)
+
+    async def scenario(db):
+        original = active_db().docs["users"][0]
+        await db.users.insert_one(original)
+        queue = FakeQueue()
+        reset = reset_service(db, queue)
+        transfer = transfer_service(db, queue)
+        try:
+            snapshot = User.model_validate(original)
+            await transfer.start(snapshot)
+            await reset.request(email=EMAIL)
+            # Fresh snapshot includes transfer generation but still binds the old
+            # session/version. Transaction retry is left to the Mongo driver.
+            snapshot = User.model_validate(await db.users.find_one({"_id": original["_id"]}))
+            transfer_token, reset_result = await asyncio.gather(
+                transfer.confirm(snapshot, otp=CODE, phone_label="My phone"),
+                reset.confirm(email=EMAIL, otp=CODE, new_password=NEW),
+            )
+            assert reset_result is True
+            saved = await db.users.find_one({"_id": original["_id"]})
+            assert saved["active_session_id"] is None
+            assert verify_password(NEW, saved["password_hash"])
+            assert not verify_password(PASSWORD, saved["password_hash"])
+            assert saved["session_version"] in (original["session_version"] + 1, original["session_version"] + 2)
+            old_token = create_access_token(email=EMAIL, role="user", session_id=original["active_session_id"],
+                                            session_version=original["session_version"], secret=SECRET)
+            guard = ActiveSessionGuard(db, secret=SecretStr(SECRET))
+            with pytest.raises(SessionRevoked):
+                await guard.validate(old_token)
+            if transfer_token:
+                with pytest.raises(SessionRevoked):
+                    await guard.validate(transfer_token)
+        finally:
+            await reset.close()
+    run_scenario(scenario)
