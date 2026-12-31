@@ -4,7 +4,7 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 
 ## Numbered pending tasks — main checklist
 
-**Total: 820 individual tasks**: 127 completed aur 693 pending, 100 phases aur 5 shared categories mein. Partial code, mocks, drafts ya plans ko completion mat samjho. Ek task tabhi check/remove karo jab uska implementation aur zaroori verification poora ho; task numbers stable rakho.
+**Total: 820 individual tasks**: 129 completed aur 691 pending, 100 phases aur 5 shared categories mein. Partial code, mocks, drafts ya plans ko completion mat samjho. Ek task tabhi check/remove karo jab uska implementation aur zaroori verification poora ho; task numbers stable rakho.
 
 **Dependencies:** Real accounts, sensitive data, secrets aur payments tab tak use na karo jab tak relevant security, consent, infrastructure aur release blockers close na hon. Agent endpoints fail-closed hain; billing/activation previews working paid flows nahi hain. Mock, scripted-wire aur host checks live replica, provider ya Android device tests nahi hain.
 
@@ -207,7 +207,7 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [x] **Task 129:** Fresh owner authentication live test karo. *Synthetic owner ke password authentication aur owner token issuance replica par test hue. Run #52812995194.*
 - [x] **Task 130:** Optional owner email 2FA live test karo. *Synthetic owner ke email-OTP flow ka replica test pass hua; fake mail queue, real delivery pending. Run #52812995194.*
 - [ ] **Task 131:** Owner mail delivery verify karo.
-- [ ] **Task 132:** Owner lockout aur recovery test karo.
+- [x] **Task 132:** Owner lockout aur recovery test karo. *Disposable single-node replica par owner OTP attempt lockout/new challenge aur HTTP login rate-limit/window recovery test hua; fake mail aur artificially aged cooldown/window. Real compromised-credential recovery, delivery aur failover alag pending. Run #52889325234.*
 - [ ] **Task 133:** Owner credential change procedure banao.
 - [ ] **Task 134:** Owner 2FA change procedure banao.
 - [x] **Task 135:** Experimental owner logout live verify karo. *Experimental owner logout replica par session revoke karta hai aur old token reject hota hai. Run #52812995194.*
@@ -262,9 +262,9 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [ ] **Task 169:** Primary SPKI pin independently verify karo.
 - [ ] **Task 170:** Backup SPKI pin independently verify karo.
 - [ ] **Task 171:** Wrong host aur wrong pin device par test karo.
-- [ ] **Task 172:** Proxy aur redirect behavior test karo.
+- [ ] **Task 172:** Proxy aur redirect behavior test karo. *Progress: Synthetic local CONNECT proxy aur redirect test add hua; emulator result pending hai, production proxy path alag verify hoga.*
 - [x] **Task 173:** TLS outage recovery test karo. *API 35 emulator par synthetic TLS handshake failure ke baad credentials preserve hue aur explicitly retry par session restore hua; real origin/pins aur physical devices alag pending. Run #52887575030.*
-- [ ] **Task 174:** Pin rotation test karo.
+- [ ] **Task 174:** Pin rotation test karo. *Progress: Synthetic primary/backup pin ke saath HTTPS CONNECT test add hua; emulator run abhi pending hai. Production pin rotation aur recovery procedure alag pending.*
 - [ ] **Task 175:** Emergency pin recovery test karo.
 
 ### Phase 25 — Native scaffold
@@ -324,7 +324,7 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [ ] **Task 210:** Profile update CAS aur ABA protection implement karo.
 - [x] **Task 211:** Ambiguous completion aur retry policy design karo. *Idempotency, operation epoch, uncertain commit/status aur retry design docs/PROFILE_WRITE_DESIGN.md mein; implementation pending.*
 - [ ] **Task 212:** Profile update strict collation review karo.
-- [ ] **Task 213:** Supported driver timeout semantics verify karo.
+- [x] **Task 213:** Supported driver timeout semantics verify karo. *Pinned Motor/PyMongo ke update_one aur find_one_and_update ke timeout behavior ko scripted wire par test kiya; server maxTimeMS client deadline nahi, uncertain writes ka outcome unknown. Actual Mongo timing/failover aur profile implementation pending.*
 - [ ] **Task 214:** Profile editing migration aur design review karao.
 - [ ] **Task 215:** Profile edit concurrency aur failover replica par test karo.
 - [ ] **Task 216:** Live authentication aur database integration verify karo.
