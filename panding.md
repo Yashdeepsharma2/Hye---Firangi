@@ -4,7 +4,7 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 
 ## Numbered pending tasks — main checklist
 
-**Total: 820 individual tasks**: 197 completed aur 623 pending, 100 phases aur 5 shared categories mein. Partial code, mocks, drafts ya plans ko completion mat samjho. Ek task tabhi check/remove karo jab uska implementation aur zaroori verification poora ho; task numbers stable rakho.
+**Total: 820 individual tasks**: 198 completed aur 622 pending, 100 phases aur 5 shared categories mein. Partial code, mocks, drafts ya plans ko completion mat samjho. Ek task tabhi check/remove karo jab uska implementation aur zaroori verification poora ho; task numbers stable rakho.
 
 **Current catalog progress:** Default-off authenticated read-only backend catalog was tested against disposable Mongo on [push #52985868909](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52985868909). Android read-only UI, loading/error and initial accessibility semantics passed synthetic TLS emulator checks in [manual #52986285288](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52986285288): 77 cases, zero failures or skips. Tests do not connect the app to a live deployed server. Seed plans remain inactive; actual prices, deployment, checkout and quota enforcement remain pending.
 
@@ -376,8 +376,8 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [ ] **Task 214:** Profile editing migration aur design review karao.
 - [ ] **Task 215:** Profile edit concurrency aur failover replica par test karo.
 - [ ] **Task 216:** Live authentication aur database integration verify karo.
-- [ ] **Task 217:** Android profile lifecycle aur privacy test karo.
-- [ ] **Task 218:** Android role isolation aur accessibility test karo.
+- [ ] **Task 217:** Android profile lifecycle aur privacy test karo. *Synthetic TLS/Compose tests for clear, pause, late response and reopen added; hosted verification pending. No secure erasure or physical-device claim.*
+- [ ] **Task 218:** Android role isolation aur accessibility test karo. *Owner/user navigation, server-guard and enlarged-font semantics tests added; hosted verification, TalkBack and physical-device review pending.*
 - [ ] **Task 219:** Full navigation aur back-stack complete/test karo.
 - [ ] **Task 220:** App localization complete/test karo.
 - [ ] **Task 221:** TLS/auth/mail end-to-end test karo.
@@ -625,8 +625,8 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [ ] **Task 385:** General response TTS playback complete karo. *Code progress: Calculator answer ke liye opt-in TTS source add hua; general assistant responses aur device tests abhi pending hain.*
 - [ ] **Task 386:** Hindi voice selection implement/test karo. *Code progress: Calculator speech source Hindi voice request karta hai; actual voice availability aur tests pending hain.*
 - [ ] **Task 387:** English voice selection implement/test karo. *Code progress: Calculator speech source English voice request karta hai; actual voice availability aur tests pending hain.*
-- [ ] **Task 388:** Indian number formatting verify karo.
-- [ ] **Task 389:** Rupee formatting verify karo.
+- [ ] **Task 388:** Indian number formatting verify karo. *Indian digit grouping added for catalog integer prices with ICU comparison test source; hosted Android result and TTS pronunciation remain pending.*
+- [ ] **Task 389:** Rupee formatting verify karo. *Whole-rupee catalog display now uses Indian grouping, without conversion or rounding; hosted UI/ICU tests and speech/provider verification pending.*
 - [ ] **Task 390:** Math speech formatting verify karo. *Code progress: Calculator-shaped answer ke liye bounded speech-text source add hua; pronunciation aur math formatting verification pending hai.*
 - [ ] **Task 391:** TTS provider privacy aur offline behavior verify karo. *Source/API review docs/SPEECH_PROVIDER_REVIEW.md mein; provider-reported offline voice is not verified network isolation. Actual providers, network behavior aur devices pending.*
 - [ ] **Task 392:** TTS real device par test karo.
@@ -1154,7 +1154,7 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [ ] **Task 777:** Client flags ko authorization proof na maano.
 - [ ] **Task 778:** Synthetic reviews ko payment proof na maano.
 - [x] **Task 779:** Reported hashes ko attestation proof na maano. *Integrity response attested=false batata hai, reusable authorization grant nahi banata; HTTP tests aur docs verify karte hain. Future routes ko bhi ye boundary maintain karni hogi. Run #52812995194.*
-- [ ] **Task 780:** Example calculations ko actual payment ya quota proof na maano.
+- [x] **Task 780:** Example calculations ko actual payment ya quota proof na maano. *Current fail-closed agent ignores synthetic favorable quota/payment claims; billing routes absent and disposable Mongo remains without order, activation or usage records, push #52991278792. Static import regression check is not proof about dynamic imports or future billing; actual enforcement remains pending.*
 
 #### Operational decisions
 
