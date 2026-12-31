@@ -23,7 +23,7 @@ class MergedManifestTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val pm = context.packageManager
         val info = pm.getPackageInfo(context.packageName, PackageManager.GET_PERMISSIONS)
-        val permissions = info.requestedPermissions.toSet()
+        val permissions = requireNotNull(info.requestedPermissions).toSet()
         assertTrue("Internet required", "android.permission.INTERNET" in permissions)
         for (restricted in listOf("android.permission.READ_SMS", "android.permission.SEND_SMS",
             "android.permission.READ_CONTACTS", "android.permission.READ_CALL_LOG")) {
