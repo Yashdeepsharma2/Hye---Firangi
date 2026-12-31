@@ -10,7 +10,6 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -33,7 +32,7 @@ class MergedManifestTest {
         val app = info.applicationInfo!!
         assertEquals(0, app.flags and ApplicationInfo.FLAG_ALLOW_BACKUP)
         assertEquals(0, app.flags and ApplicationInfo.FLAG_USES_CLEARTEXT_TRAFFIC)
-        assertNotEquals(0, app.networkSecurityConfigRes)
+        assertFalse(android.security.NetworkSecurityPolicy.getInstance().isCleartextTrafficPermitted)
 
         fun service(name: String): ServiceInfo = pm.getServiceInfo(
             ComponentName(context.packageName, "com.firangi.agent.$name"), PackageManager.GET_META_DATA)
