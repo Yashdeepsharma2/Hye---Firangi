@@ -4,7 +4,9 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 
 ## Numbered pending tasks — main checklist
 
-**Total: 820 individual tasks**: 191 completed aur 629 pending, 100 phases aur 5 shared categories mein. Partial code, mocks, drafts ya plans ko completion mat samjho. Ek task tabhi check/remove karo jab uska implementation aur zaroori verification poora ho; task numbers stable rakho.
+**Total: 820 individual tasks**: 192 completed aur 628 pending, 100 phases aur 5 shared categories mein. Partial code, mocks, drafts ya plans ko completion mat samjho. Ek task tabhi check/remove karo jab uska implementation aur zaroori verification poora ho; task numbers stable rakho.
+
+**Current auth verification:** Hosted push [#52958495323](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52958495323), `42f5f49`, passed backend/source and disposable single-node Mongo with no skips. OTP cooldown tests use fake queues and artificially aged timestamps; seven stale transfer-identity array cases and 17 malformed cooldown/eligibility cases use real BSON. Local backend 930 passed / 97 skipped, source 45 passed and pip check passed. No live mail, production, physical-device or partition/crash proof.
 
 **Current calculator verification:** Exact-rational reference tests independently cross-check arithmetic, linear equations, percentage, GST and EMI values; local backend **930 passed / 69 skipped**, source **45 passed**, pip check passed. This is numerical test evidence, not third-party financial, tax, translation, speech or device approval. Hosted push [#52955808699](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52955808699) passed backend/source and disposable Mongo; Android, failover and container were not run on that push.
 
@@ -142,7 +144,7 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [ ] **Task 54:** Har future endpoint ke liye rate-limit coverage decide karo.
 - [ ] **Task 55:** Provider-wide send budget implement karo. *Partial: shared-database per-attempt hourly/daily guard for configured SMTP and retries implemented; provider-account-wide scope, external sender coordination, actual quota and production verification pending. Disposable Mongo and planned-election synthetic tests passed run #52952629486; see `docs/MAIL_SEND_BUDGET.md`.*
 - [ ] **Task 56:** Edge abuse controls implement karo.
-- [ ] **Task 57:** Relevant endpoint cooldowns cover karo.
+- [x] **Task 57:** Relevant endpoint cooldowns cover karo. *Current signup resend, password-reset, session-transfer aur owner-2FA mail paths enforce 60-second server-time cooldowns; two service instances, concurrent attempts, blocked immediate retry aur artificially elapsed recovery tested on disposable Mongo in run #52958495323. Fake queue only; future endpoints, actual provider and edge abuse remain separate.*
 
 ### Phase 10 — Errors/health
 
@@ -213,9 +215,9 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [x] **Task 104:** Real replica par user session guard verify karo. *Real single-node replica par user session guard aur state-change interleavings test hue. Run #52812995194.*
 - [x] **Task 105:** Real replica par owner session guard verify karo. *Real single-node replica par owner session guard aur state-change interleavings test hue. Run #52812995194.*
 - [ ] **Task 106:** Har future protected route par appropriate guard lagao.
-- [ ] **Task 107:** Sensitive writes mein current session atomically check karo.
-- [ ] **Task 108:** Sensitive writes mein session version atomically check karo.
-- [ ] **Task 109:** Sensitive writes mein account state atomically check karo.
+- [ ] **Task 107:** Sensitive writes mein current session atomically check karo. *Partial: transfer start/confirmation now require scalar live session identity inside transactions; stale array mutations tested in #52958495323. This does not cover all sensitive writes.*
+- [ ] **Task 108:** Sensitive writes mein session version atomically check karo. *Partial: transfer transactions require a matching scalar version, tested against stale array mutations in #52958495323; coverage of all sensitive writes remains pending.*
+- [ ] **Task 109:** Sensitive writes mein account state atomically check karo. *Partial: reset request and transfer transactions now reject malformed scalar eligibility/session fields; tested with synthetic malformed BSON in #52958495323. Coverage of all sensitive writes remains pending.*
 - [x] **Task 110:** In-flight work ke session rechecks design karo. *In-flight session recheck aur atomic write fence ka design docs/SAFE_AUTHORIZATION_DESIGN.md mein; implementation aur review pending.*
 - [x] **Task 111:** Streams ke session rechecks design karo. *Stream lifetime, non-touching recheck, fail-closed teardown aur test policy docs/SAFE_AUTHORIZATION_DESIGN.md mein; stream implementation pending.*
 - [x] **Task 112:** Pre-auth edge limits design karo. *Pre-auth edge limits, trusted proxy boundary, fail-closed aur deployment tests ka design docs/SAFE_AUTHORIZATION_DESIGN.md mein; deployment pending.*
