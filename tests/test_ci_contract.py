@@ -21,7 +21,7 @@ class CIContractTests(unittest.TestCase):
 
     def test_replica_job_is_disposable_and_never_uses_credentials(self):
         workflow = (ROOT / ".github/workflows/backend-ci.yml").read_text()
-        for fragment in ("  mongo-integration:", "127.0.0.1:27017:27017", "mongo:7.0.16 --replSet rs0",
+        for fragment in ("  mongo-integration:", "127.0.0.1:27017:27017", '"$CI_MONGO_IMAGE" --replSet rs0',
                          "backend-api/tools/initialize_ci_replica.py", "backend-api/tools/assert_no_ci_skips.py",
                          "MONGO_TEST_URI: mongodb://127.0.0.1:27017/?replicaSet=rs0",
                          "MONGO_REPLICA_TEST_URI: mongodb://127.0.0.1:27017/?replicaSet=rs0",
