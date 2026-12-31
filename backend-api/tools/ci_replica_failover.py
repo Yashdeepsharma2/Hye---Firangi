@@ -14,6 +14,7 @@ from pymongo import MongoClient
 from pymongo.errors import AutoReconnect, PyMongoError
 
 from app.core.security import consume_nonce, issue_nonce
+from app.core.rate_limiter import Policy, RateLimiter, RateLimitUnavailable, Rule
 
 PORTS = (27117, 27118, 27119)
 NODES = [f"127.0.0.1:{port}" for port in PORTS]
@@ -90,6 +91,12 @@ async def experiment():
         assert await consume_nonce(db, consumed) is True
         untouched = await issue_nonce(db, ttl_seconds=300)
         raced = await issue_nonce(db, ttl_seconds=300)
+        limiter = RateLimiter(db, secret="synthetic-test-only-secret-32-bytes-long", timeout_seconds=5,
+                              policies={"login": Policy(Rule(100, 300), Rule(2, 300))})
+        ip, email = "192.0.2.10", "synthetic@example.com"
+        assert (await limiter.check("login", ip=ip, email=email)).allowed
+        assert (await limiter.check("login", ip=ip, email=email)).allowed
+        assert not (await limiter.check("login", ip=ip, email=email)).allowed
         barrier = asyncio.Event()
         async def contender():
             await barrier.wait()
@@ -98,11 +105,20 @@ async def experiment():
             except (PyMongoError, asyncio.TimeoutError):
                 # Unknown outcome: never count an error as non-consumption.
                 return None
+        async def limiter_contender():
+            await barrier.wait()
+            try:
+                return (await limiter.check("login", ip=ip, email=email)).allowed
+            except RateLimitUnavailable:
+                # Unknown write or election outage must not allow a request.
+                return None
         jobs = [asyncio.create_task(contender()) for _ in range(30)]
+        limit_jobs = [asyncio.create_task(limiter_contender()) for _ in range(12)]
         transition = asyncio.create_task(asyncio.to_thread(step_down, old))
         barrier.set()
         await asyncio.wait_for(transition, 40)
         results = await asyncio.wait_for(asyncio.gather(*jobs), 40)
+        limit_results = await asyncio.wait_for(asyncio.gather(*limit_jobs), 40)
         new = await wait_for_new_primary(client, old)
         assert new != old
         assert await consume_nonce(db, consumed) is False  # majority-acknowledged before election
@@ -113,7 +129,11 @@ async def experiment():
         later = await consume_nonce(db, raced)
         assert sum(result is True for result in results) + int(later) <= 1
         assert await consume_nonce(db, raced) is False
-        print("Nonce majority-write race and one planned primary stepdown passed; unknown outcomes preserved")
+        assert not any(result is True for result in limit_results)
+        blocked = await limiter.check("login", ip=ip, email=email)
+        assert not blocked.allowed and blocked.retry_after > 0
+        assert (await limiter.check("login", ip=ip, email="other@example.com")).allowed
+        print("Nonce and rate-limit majority-write races and planned primary stepdown passed")
     finally:
         try:
             await client.drop_database(db.name)

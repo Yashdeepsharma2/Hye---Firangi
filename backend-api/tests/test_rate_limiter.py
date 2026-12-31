@@ -37,6 +37,10 @@ class FakeCollection:
         self.failure = None
         self.duplicate_once = False
 
+    def with_options(self, **kwargs):
+        assert kwargs["write_concern"].document == {"w": "majority"}
+        return self
+
     async def find_one_and_update(self, query, pipeline, *, upsert, return_document):
         assert upsert and return_document == ReturnDocument.AFTER
         self.calls.append((copy.deepcopy(query), copy.deepcopy(pipeline)))
@@ -178,6 +182,7 @@ def test_database_failure_and_invalid_response_fail_closed(caplog):
             await limiter(db).check("login", ip="192.0.2.1", email="user@example.com")
         assert "sensitive" not in str(error.value)
         class BrokenCollection:
+            def with_options(self, **kwargs): return self
             async def find_one_and_update(self, *args, **kwargs):
                 return {"last_allowed": True, "events": [], "observed_at": datetime.now(timezone.utc)}
         class BrokenDatabase:
@@ -193,6 +198,7 @@ def test_timeout_fails_closed_without_automatic_retry():
     async def exercise():
         class Slow:
             calls = 0
+            def with_options(self, **kwargs): return self
             async def find_one_and_update(self, *args, **kwargs):
                 self.calls += 1
                 await asyncio.sleep(1)
