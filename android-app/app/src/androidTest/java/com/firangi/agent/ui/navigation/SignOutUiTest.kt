@@ -1,6 +1,8 @@
 package com.firangi.agent.ui.navigation
 
 import android.content.Context
+import android.content.ContextWrapper
+import android.content.SharedPreferences
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
@@ -143,5 +145,36 @@ class SignOutUiTest {
             compose.waitUntil(15_000) { compose.onAllNodesWithText("Signed out.").fetchSemanticsNodes().isNotEmpty() }
             assertEquals(1, cancelled.get())
         } finally { id?.let(StopRegistry.global::unregister) }
+    }
+    @Test fun storageWriteFailureNeverClaimsLocalSignOutSucceeded() {
+        var failCommit = false
+        val faultyContext = object : ContextWrapper(context) {
+            override fun getSharedPreferences(file: String, mode: Int): SharedPreferences {
+                val original = super.getSharedPreferences(file, mode)
+                if (file != name) return original
+                return object : SharedPreferences by original {
+                    override fun edit(): SharedPreferences.Editor {
+                        val editor = original.edit()
+                        return object : SharedPreferences.Editor by editor {
+                            override fun commit(): Boolean = if (failCommit) false else editor.commit()
+                        }
+                    }
+                }
+            }
+        }
+        store = SecureStore(faultyContext, name)
+        client = SessionClient(store, server.url("/").toString(), transport)
+        server.enqueue(MockResponse().setResponseCode(200).setBody("""{"active":true}"""))
+        server.enqueue(MockResponse().setResponseCode(204))
+        launch()
+        compose.waitUntil(15_000) { compose.onAllNodesWithText("Sign out").fetchSemanticsNodes().isNotEmpty() }
+        failCommit = true
+        compose.onNodeWithText("Sign out").performScrollTo().performClick()
+        compose.waitUntil(15_000) {
+            compose.onAllNodesWithText("Sign-out could not be completed on this device.", substring = true)
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        assertEquals("synthetic-token" to "user", runBlocking { SecureStore(context, name).session() })
+        assertEquals(2, server.requestCount)
     }
 }
