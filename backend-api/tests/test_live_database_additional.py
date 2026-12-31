@@ -430,3 +430,44 @@ def test_live_signup_otp_expiry_or_deletion_during_verification(interference):
                 task.cancel()
                 await asyncio.gather(task, return_exceptions=True)
     run_scenario(scenario)
+
+
+def test_live_http_password_reset_send_and_confirm_limits():
+    import httpx
+    from app.config import Settings
+    from app.core.rate_limiter import POLICIES, RateLimiter
+    from app.main import create_app
+    from test_login import EMAIL, SECRET
+    from test_password_reset import CODE, NEW
+
+    class RecordingReset:
+        def __init__(self):
+            self.sent = 0
+            self.confirmed = 0
+        async def request(self, *, email):
+            assert email == EMAIL
+            self.sent += 1
+        async def confirm(self, *, email, otp, new_password):
+            assert email == EMAIL and otp == CODE and new_password == NEW
+            self.confirmed += 1
+            return False
+
+    async def scenario(db):
+        await create_indexes(db)
+        app = create_app(Settings(_env_file=None))
+        app.state.rate_limiter = RateLimiter(db, secret=SECRET)
+        app.state.password_reset = RecordingReset()
+        transport = httpx.ASGITransport(app=app, client=("127.0.0.1", 1234))
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+            for _ in range(POLICIES["otp_send"].email.limit):
+                assert (await client.post("/auth/password/reset/request", json={"email": EMAIL})).status_code == 202
+            denied = await client.post("/auth/password/reset/request", json={"email": EMAIL})
+            assert denied.status_code == 429 and int(denied.headers["retry-after"]) > 0
+            assert app.state.password_reset.sent == POLICIES["otp_send"].email.limit
+            body = {"email": EMAIL, "otp": CODE, "new_password": NEW}
+            for _ in range(POLICIES["otp_verify"].email.limit):
+                assert (await client.post("/auth/password/reset/confirm", json=body)).status_code == 400
+            denied = await client.post("/auth/password/reset/confirm", json=body)
+            assert denied.status_code == 429 and int(denied.headers["retry-after"]) > 0
+            assert app.state.password_reset.confirmed == POLICIES["otp_verify"].email.limit
+    run_scenario(scenario)
