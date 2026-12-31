@@ -971,9 +971,8 @@ def test_live_synthetic_owner_credential_change_invalidates_old_state(monkeypatc
     async def scenario(db):
         await create_indexes(db)
         await db.owner_config.insert_one(owner_record(twofa=True))
-        queue, svc = FakeQueue(), make_service(db, FakeQueue())
-        # Keep access to exactly the same queue used by the service.
-        queue = svc._queue
+        queue = FakeQueue()
+        svc = make_service(db, queue)
         try:
             await svc.login(await svc.authenticate(EMAIL, PASSWORD))
             old_token = await svc.confirm(await svc.authenticate(EMAIL, PASSWORD), CODE)
