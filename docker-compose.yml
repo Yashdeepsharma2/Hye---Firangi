@@ -1,7 +1,7 @@
 # Local standalone MongoDB for development only; transaction-backed auth requires a replica set.
 services:
   mongo:
-    image: mongo:7
+    image: mongo:7@sha256:2e7d41a1f44c2298ee549ab9be485f1e09fc80864b39d55b2a738d7bd8651208
     restart: unless-stopped
     ports:
       - "127.0.0.1:27017:27017"

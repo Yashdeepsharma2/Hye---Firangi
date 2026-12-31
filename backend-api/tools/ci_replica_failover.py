@@ -28,6 +28,7 @@ from app.services.integrity_check import IntegrityCheckService, IntegrityRejecte
 from app.services.owner_logout import OwnerLogoutService, OwnerLogoutUnavailable
 from app.services.login import LoginService, LoginUnavailable
 from app.services.password_reset import PasswordResetService, ResetUnavailable
+from app.services.session_cleanup import SessionCleanup
 from app.models.email_otp import EmailOTP
 from app.models.user import User
 from app.services.signup_verification import SignupVerificationService, VerificationUnavailable
@@ -189,6 +190,20 @@ async def reset_fixture(db, email):
     return user, otp, old_password, new_password, code, secret
 
 
+async def cleanup_fixture(db):
+    now = datetime.now(timezone.utc)
+    records = []
+    for index in range(200):
+        stale = index < 180
+        records.append({"_id": ObjectId(), "email": f"cleanup-{index}@example.com",
+            "active_session_id": str(uuid.uuid4()), "session_version": 2,
+            "session_expires_at": now + timedelta(minutes=40),
+            "session_last_activity_at": now - timedelta(minutes=40) if stale else now,
+            "session_started_at": now - timedelta(minutes=41), "session_phone_label": "My phone"})
+    await db.users.with_options(write_concern=WriteConcern("majority")).insert_many(records)
+    return records[:180], records[180:]
+
+
 async def integrity_fixture(db):
     now = datetime.now(timezone.utc)
     apk, cert, dex = "a" * 64, "b" * 64, "c" * 64
@@ -247,6 +262,7 @@ async def experiment():
         assert (await limiter.check("login", ip=ip, email=email)).allowed
         assert (await limiter.check("login", ip=ip, email=email)).allowed
         assert not (await limiter.check("login", ip=ip, email=email)).allowed
+        stale_sessions, fresh_sessions = await cleanup_fixture(db)
         integrity, integrity_session, make_evidence = await integrity_fixture(db)
         integrity_consumed = await integrity.challenge(integrity_session)
         await integrity.check(integrity_session, make_evidence(integrity_consumed))
@@ -316,6 +332,14 @@ async def experiment():
             except IntegrityUnavailable:
                 return "unknown"
         integrity_jobs = [asyncio.create_task(integrity_contender()) for _ in range(6)]
+        async def cleanup_contender():
+            await barrier.wait()
+            try:
+                await SessionCleanup(db, batch_size=25).run_once()
+                return "complete"
+            except (PyMongoError, asyncio.TimeoutError):
+                return "unknown"  # May have committed a prefix of the batch.
+        cleanup_jobs = [asyncio.create_task(cleanup_contender()) for _ in range(4)]
         transition = asyncio.create_task(asyncio.to_thread(step_down, old))
         barrier.set()
         await asyncio.wait_for(transition, 40)
@@ -323,6 +347,8 @@ async def experiment():
         limit_results = await asyncio.wait_for(asyncio.gather(*limit_jobs), 40)
         owner_results = await asyncio.wait_for(asyncio.gather(*owner_jobs), 40)
         integrity_results = await asyncio.wait_for(asyncio.gather(*integrity_jobs), 40)
+        cleanup_results = await asyncio.wait_for(asyncio.gather(*cleanup_jobs), 40)
+        assert all(item in ("complete", "unknown") for item in cleanup_results)
         new = await wait_for_new_primary(client, old)
         assert new != old
         release.set()
@@ -418,6 +444,17 @@ async def experiment():
         later = await consume_nonce(db, raced)
         assert sum(result is True for result in results) + int(later) <= 1
         assert await consume_nonce(db, raced) is False
+        # Subsequent bounded passes are the regular worker schedule, not a claim
+        # that an earlier interrupted write did not commit. Check every record.
+        for _ in range(3):
+            await asyncio.wait_for(asyncio.gather(*(SessionCleanup(db, batch_size=25).run_once()
+                                                   for _ in range(4))), 40)
+        for original in stale_sessions:
+            saved = await db.users.find_one({"_id": original["_id"]})
+            assert saved["active_session_id"] is None and saved["session_version"] == 3
+        for original in fresh_sessions:
+            saved = await db.users.find_one({"_id": original["_id"]})
+            assert saved["active_session_id"] == original["active_session_id"] and saved["session_version"] == 2
         try:
             await integrity.check(integrity_session, make_evidence(integrity_consumed))
             raise AssertionError("Already-consumed integrity challenge was accepted")
@@ -461,7 +498,7 @@ async def experiment():
             assert saved["active_session_id"] is None and saved["session_version"] == principal.session_version + 1
         finally:
             await client.drop_database(race_db.name)
-        print("Nonce, integrity, limiter and auth checks passed a planned primary stepdown")
+        print("Nonce, integrity, limiter, cleanup and auth checks passed a planned primary stepdown")
     finally:
         try:
             await client.drop_database(db.name)

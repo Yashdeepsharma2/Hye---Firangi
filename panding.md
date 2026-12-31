@@ -4,11 +4,15 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 
 ## Numbered pending tasks — main checklist
 
-**Total: 820 individual tasks**: 141 completed aur 679 pending, 100 phases aur 5 shared categories mein. Partial code, mocks, drafts ya plans ko completion mat samjho. Ek task tabhi check/remove karo jab uska implementation aur zaroori verification poora ho; task numbers stable rakho.
+**Total: 820 individual tasks**: 146 completed aur 674 pending, 100 phases aur 5 shared categories mein. Partial code, mocks, drafts ya plans ko completion mat samjho. Ek task tabhi check/remove karo jab uska implementation aur zaroori verification poora ho; task numbers stable rakho.
 
 **Dependencies:** Real accounts, sensitive data, secrets aur payments tab tak use na karo jab tak relevant security, consent, infrastructure aur release blockers close na hon. Agent endpoints fail-closed hain; billing/activation previews working paid flows nahi hain. Mock, scripted-wire aur host checks live replica, provider ya Android device tests nahi hain.
 
-**Latest verification (current work):** Hosted manual [run 52899658549](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52899658549) passed backend/source, disposable single-node MongoDB, container smoke aur three-node planned-stepdown failover jobs; Android debug/JVM job was still running at this update. Failover covered nonce, limiter, signup verification, login, reset, owner logout aur integrity challenges in one controlled election; uncertain outcomes were not assumed to fail. It does not establish partition/crash/rollback, provider, production or physical-device behavior. Local backend **907 passed, 59 skipped**, source **38 passed**; `pip check`, compileall aur diff check passed. Android accessibility disablement was separately verified by successful manual run #52898320637.
+**Latest image verification:** Hosted manual [run 52905602935](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52905602935) passed backend, MongoDB single-node, three-node election and container smoke with digest-pinned Mongo images; Android debug job was still running at this update. Hosted push #52905632482 passed backend/source and single-node replica. Local backend 907 passed / 61 skipped; source 39 passed; pip check and compileall passed. Digest pinning is not publisher-signature verification.
+
+**Previous verification:** Hosted [run 52904879983](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52904879983) passed backend/source and disposable single-node replica tests, including integrity alert throttles and cleanup query checks. Manual [run 52904797430](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52904797430) passed three-node planned-election cleanup, backend, single-node Mongo and container jobs; Android job was still running at this update. Tests use synthetic data and fake mail. No production load, actual provider delivery, sharding, partition or crash guarantees.
+
+**Previous verification:** Hosted manual [run 52899658549](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52899658549) passed backend/source, disposable single-node MongoDB, container smoke aur three-node planned-stepdown failover jobs; Android debug/JVM job was still running at this update. Failover covered nonce, limiter, signup verification, login, reset, owner logout aur integrity challenges in one controlled election; uncertain outcomes were not assumed to fail. It does not establish partition/crash/rollback, provider, production or physical-device behavior. Local backend **907 passed, 59 skipped**, source **38 passed**; `pip check`, compileall aur diff check passed. Android accessibility disablement was separately verified by successful manual run #52898320637.
 
 **Previous verification:** Hosted manual [run 52890380706](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52890380706), `a3a9c53`, passed backend/source, disposable single-node replica without skips, container smoke aur Android debug/JVM/API 35 emulator. Synthetic proxy/CA aur fake mail use hue; no real providers, production pins, physical devices ya multi-node failover. Local backend 899 passed, 56 skipped; source 38 passed. Earlier manual runs #52889415261 and #52889670664 failed a CONNECT assertion; corrected before this passing run.
 
@@ -222,9 +226,9 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [x] **Task 137:** Cleanup aur touch race test karo. *Gated cleanup se pehle simulated concurrent touch par fresh session intact raha; single-node only. Run #52812995194.*
 - [x] **Task 138:** Cleanup aur login race test karo. *Replica gated cleanup ke saath login replacement aur cleanup-first ordering mein naya session preserve hua.*
 - [x] **Task 139:** Multiple cleanup workers test karo. *Teen simultaneous cleanup workers ne stale sessions ek-ek baar revoke kiye aur fresh session preserve kiya. Run #52812995194.*
-- [ ] **Task 140:** Cleanup indexes aur sharding assumptions verify karo.
+- [ ] **Task 140:** Cleanup indexes aur sharding assumptions verify karo. *Disposable single-node fixture par query execution statistics aur session TTL-index absence test hue; deployment-specific indexes aur sharding verification pending. Run #52904879983.*
 - [x] **Task 141:** Owner/user role isolation test karo. *User aur owner tokens corresponding guards mein accept aur cross-role reject hue live replica par. Run #52812995194.*
-- [ ] **Task 142:** Cleanup load aur failover test karo.
+- [x] **Task 142:** Cleanup load aur failover test karo. *Four cleanup workers, 180 stale/20 fresh synthetic sessions aur bounded follow-up passes ke saath disposable three-node planned election test hua. Run #52904797430; production capacity, partitions aur sharding pending.*
 - [ ] **Task 143:** Owner business routes implement karo.
 - [ ] **Task 144:** Owner mutations mein atomic authorization implement karo.
 
@@ -311,7 +315,7 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [x] **Task 199:** Tamper-event TTL aur indexes live verify karo. *Tamper indexes ke names, keys/options aur synthetic expired/future event TTL live verify hua; production retention review pending.*
 - [ ] **Task 200:** Spoofed-report abuse controls review karo.
 - [ ] **Task 201:** Tamper-event privacy aur retention review karo.
-- [ ] **Task 202:** Tamper-report throttling live test karo.
+- [x] **Task 202:** Tamper-report throttling live test karo. *Real single-node Mongo alert buckets par concurrent subject burst, global cap aur artificially aged window recovery test hua; fake mail queue. Run #52904879983; Brevo aur deployment abuse tests pending.*
 - [ ] **Task 203:** Brevo owner alert live verify karo.
 
 ### Phase 30 — Invalid-app screen
@@ -1000,10 +1004,10 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 ### Phase 95 — Backend tests
 
 - [x] **Task 692:** Hosted disposable replica CI result inspect karo. *Hosted replica job ka run aur annotation inspect kiya; job start nahi hua, isliye live replica test pass nahi hua.*
-- [ ] **Task 693:** Real replica-set backend integration coverage implement/run karo. *Hosted disposable single-node replica integration tests passed; broader replica coverage aur multi-node failover pending hai.*
+- [x] **Task 693:** Real replica-set backend integration coverage implement/run karo. *Disposable single-node backend integration suite aur three-node planned failover tests hosted par run hue. Runs #52904879983 and #52904797430; billing, sharding, partitions, production aur live provider coverage pending.*
 - [ ] **Task 694:** Real Brevo integration coverage implement/run karo.
 - [ ] **Task 695:** Provider integration coverage implement/run karo.
-- [ ] **Task 696:** Authentication races test karo. *Hosted single-node replica test user session replacement, ban aur idle-before-touch exercise karta hai; broader auth races pending hain.*
+- [x] **Task 696:** Authentication races test karo. *Single-node replica par concurrent login, signup verification/resend, reset/login, reset/transfer aur guarded session races test hue; planned election par login/reset/signup bhi test hue. Runs #52904879983 and #52904797430; schedules limited, independent review pending.*
 - [x] **Task 697:** Session transfer races test karo. *Single-node disposable replica par concurrent transfer confirmations, logout/transfer race aur reset/transfer race tests run hue; fake mail, limited schedules aur failover alag pending. Run #52899658549.*
 - [x] **Task 698:** Integrity races test karo. *Single-node replica par concurrent integrity nonce checks aur disposable three-node planned-election challenge race run hue. Run #52899658549; metadata attestation nahi aur other failure modes pending.*
 - [ ] **Task 699:** Approval aur redemption coverage implement/run karo.
@@ -1045,7 +1049,7 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [ ] **Task 726:** GitHub Actions logs access aur inspect karo.
 - [x] **Task 727:** Backend CI ko fix karke rerun karo. *Discriminator validator fix ke baad hosted backend/source job run 52800538755 passed.*
 - [x] **Task 728:** MongoDB integration CI ko fix karke rerun karo. *Hosted disposable single-node replica integration job run 52800538755 passed; multi-node failover pending.*
-- [ ] **Task 729:** MongoDB image digest verify aur pin karo.
+- [x] **Task 729:** MongoDB image digest verify aur pin karo. *CI aur development Compose image digests hosted runner se resolve karke pin kiye; disposable single-node, three-node aur container smoke tests passed. Run #52905602935. Publisher signature/provenance, updates aur production image approval alag pending.*
 - [x] **Task 730:** Android test pipeline implement karo. *Manual debug workflow ne JVM tests aur instrumentation APK assembly pass ki; device tests aur complete automated pipeline pending hain.* *Manual debug pipeline ab app/test APK build, JVM tests aur API 35 emulator instrumentation chalati hai; physical-device matrix aur release signing alag pending. Run #52812995194.*
 - [ ] **Task 731:** Android build pipeline implement karo. *Manual official dev-debug assembly passed; production/release build, pinned toolchain aur publish pipeline pending hain.*
 - [ ] **Task 732:** Android signing aur publish pipeline implement karo.

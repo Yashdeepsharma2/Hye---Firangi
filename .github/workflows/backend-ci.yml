@@ -8,6 +8,10 @@ on:
 permissions:
   contents: read
 
+env:
+  CI_MONGO_IMAGE: mongo:7.0.16@sha256:c630c59342c1493d50345136df2af14a76b9e827dd5316bfabee07a0880a5f3a
+  DEV_MONGO_IMAGE: mongo:7@sha256:2e7d41a1f44c2298ee549ab9be485f1e09fc80864b39d55b2a738d7bd8651208
+
 jobs:
   android-debug:
     # Only a deliberate manual run builds Android. The reusable workflow is
@@ -79,8 +83,17 @@ jobs:
       - name: Start disposable loopback-bound MongoDB
         run: |
           docker run -d --rm --name firangi-ci-mongo -p 127.0.0.1:27017:27017 \
-            mongo:7.0.16 --replSet rs0 --bind_ip_all
+            "$CI_MONGO_IMAGE" --replSet rs0 --bind_ip_all
           python backend-api/tools/initialize_ci_replica.py
+      - name: Inspect pulled MongoDB image digest
+        run: |
+          digest="$(docker image inspect "$CI_MONGO_IMAGE" --format '{{index .RepoDigests 0}}')"
+          [[ "$digest" == "mongo@${CI_MONGO_IMAGE#*@}" ]]
+          docker pull "$DEV_MONGO_IMAGE"
+          compose_digest="$(docker image inspect "$DEV_MONGO_IMAGE" --format '{{index .RepoDigests 0}}')"
+          [[ "$compose_digest" == "mongo@${DEV_MONGO_IMAGE#*@}" ]]
+          echo "::notice title=Verified CI MongoDB image digest::$digest"
+          echo "::notice title=Verified development MongoDB image digest::$compose_digest"
       - name: Run backend tests including live replica-set tests
         env:
           PYTHONPATH: backend-api
@@ -116,7 +129,7 @@ jobs:
         run: |
           for port in 27117 27118 27119; do
             docker run -d --rm --network host --name "firangi-failover-$port" \
-              mongo:7.0.16 --replSet firangiFailover --bind_ip 127.0.0.1 --port "$port"
+              "$CI_MONGO_IMAGE" --replSet firangiFailover --bind_ip 127.0.0.1 --port "$port"
           done
       - name: Run nonce, limiter and auth checks during failover
         env:

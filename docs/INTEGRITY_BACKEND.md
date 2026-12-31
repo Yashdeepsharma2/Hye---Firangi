@@ -19,3 +19,7 @@ Mock tests cover matching/unverified response, mismatch, replay/concurrency, ses
 ## Concurrent release-read cleanup
 
 After consuming a nonce, release metadata reads run in an asyncio task group. A failed read or caller cancellation cancels and awaits its sibling; failures return a sanitized unavailable result. A nonce already consumed is not restored on failure or cancellation; obtain a fresh challenge instead of replaying. Driver cancellation does not guarantee an already-issued server read stopped. Fake tests cover sibling failure and cancellation; real replica behavior remains unverified. This metadata comparison is not attestation.
+
+## Disposable MongoDB throttling test
+
+Hosted single-node replica run 52904879983 exercised the real shared MongoDB subject and global hourly alert buckets: a concurrent burst for one synthetic subject, six subjects in total, and artificial ageing of stored timestamps. A fake queue was used; this does not test Brevo, mail delivery, malicious multi-account campaigns, production load or the deployment's edge controls. Window ageing was simulated rather than waiting an hour. Alerts remain best effort and do not attest tampering.

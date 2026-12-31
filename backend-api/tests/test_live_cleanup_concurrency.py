@@ -411,3 +411,32 @@ def test_live_login_commit_during_reset_is_revoked_by_reset(monkeypatch):
             await login.close()
             await reset.close()
     run_scenario(scenario)
+
+
+def test_live_cleanup_query_plan_and_account_ttl_guard():
+    """Measure a small unsharded fixture; never extrapolate to production scale."""
+    async def scenario(db):
+        now = datetime.now(timezone.utc)
+        docs = []
+        for i in range(30):
+            doc = user_doc(session_last_activity_at=now - timedelta(minutes=40) if i < 15 else now)
+            doc["email"] = f"explain{i}@example.com"
+            docs.append(doc)
+        await db.users.insert_many(docs)
+        await db.owner_config.insert_one({"_id": "primary", "active_session_id": str(uuid.uuid4()),
+            "session_version": 2, "session_expires_at": now + timedelta(minutes=10),
+            "session_last_activity_at": now - timedelta(minutes=15)})
+        user_plan = await db.command({"explain": {"find": "users", "filter": SessionCleanup._query(1800000, False)},
+                                      "verbosity": "executionStats"})
+        owner_plan = await db.command({"explain": {"find": "owner_config", "filter": SessionCleanup._query(600000, True)},
+                                       "verbosity": "executionStats"})
+        assert user_plan["executionStats"]["nReturned"] == 15
+        assert user_plan["executionStats"]["totalDocsExamined"] >= 15
+        assert owner_plan["executionStats"]["nReturned"] == 1
+        assert owner_plan["executionStats"]["totalDocsExamined"] == 1
+        for collection in (db.users, db.owner_config):
+            indexes = await collection.index_information()
+            for info in indexes.values():
+                if "expireAfterSeconds" in info:
+                    assert not {"session_expires_at", "session_last_activity_at"} & {key for key, _ in info["key"]}
+    run_scenario(scenario)

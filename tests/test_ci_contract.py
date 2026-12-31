@@ -21,7 +21,7 @@ class CIContractTests(unittest.TestCase):
 
     def test_replica_job_is_disposable_and_never_uses_credentials(self):
         workflow = (ROOT / ".github/workflows/backend-ci.yml").read_text()
-        for fragment in ("  mongo-integration:", "127.0.0.1:27017:27017", "mongo:7.0.16 --replSet rs0",
+        for fragment in ("  mongo-integration:", "127.0.0.1:27017:27017", '"$CI_MONGO_IMAGE" --replSet rs0',
                          "backend-api/tools/initialize_ci_replica.py", "backend-api/tools/assert_no_ci_skips.py",
                          "MONGO_TEST_URI: mongodb://127.0.0.1:27017/?replicaSet=rs0",
                          "MONGO_REPLICA_TEST_URI: mongodb://127.0.0.1:27017/?replicaSet=rs0",
@@ -30,6 +30,18 @@ class CIContractTests(unittest.TestCase):
         script = (ROOT / "backend-api/tools/initialize_ci_replica.py").read_text()
         self.assertIn('"host": "127.0.0.1:27017"', script)
         self.assertNotIn('os.environ', script)
+
+    def test_mongodb_references_are_pinned_and_used_by_jobs_and_compose(self):
+        workflow = (ROOT / ".github/workflows/backend-ci.yml").read_text()
+        compose = (ROOT / "docker-compose.yml").read_text()
+        ci = "mongo:7.0.16@sha256:c630c59342c1493d50345136df2af14a76b9e827dd5316bfabee07a0880a5f3a"
+        dev = "mongo:7@sha256:2e7d41a1f44c2298ee549ab9be485f1e09fc80864b39d55b2a738d7bd8651208"
+        self.assertIn(f"CI_MONGO_IMAGE: {ci}", workflow)
+        self.assertIn(f"DEV_MONGO_IMAGE: {dev}", workflow)
+        self.assertIn(f"image: {dev}", compose)
+        self.assertIn('"$CI_MONGO_IMAGE" --replSet rs0', workflow)
+        self.assertIn('"$CI_MONGO_IMAGE" --replSet firangiFailover', workflow)
+        self.assertIn('docker pull "$DEV_MONGO_IMAGE"', workflow)
 
     def test_ci_skip_check_rejects_empty_and_skipped_suites(self):
         import importlib.util
