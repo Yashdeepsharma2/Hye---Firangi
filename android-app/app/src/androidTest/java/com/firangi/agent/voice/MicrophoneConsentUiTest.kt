@@ -4,9 +4,13 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -50,17 +54,20 @@ class MicrophoneConsentUiTest {
                     }
                 }
             }
+            val store = remember { SecureStore(base, name) }
             CompositionLocalProvider(LocalContext provides fake) {
-                WakeSettingsSection(SecureStore(base, name), mic.value, notifications.value)
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    WakeSettingsSection(store, mic.value, notifications.value)
+                }
             }
         }
         compose.onNodeWithText("Start 10-second local mic test").assertIsNotEnabled()
         compose.runOnIdle { mic.value = true; notifications.value = true; ForegroundPresence.activityResumed = true }
-        compose.onNodeWithText("Start 10-second local mic test").performClick()
+        compose.onNodeWithText("Start 10-second local mic test").performScrollTo().performClick()
         compose.onNodeWithText("Firangi will access the microphone", substring = true).assertExists()
         compose.onNodeWithText("Cancel").performClick()
         assertTrue(calls.isEmpty())
-        compose.onNodeWithText("Start 10-second local mic test").performClick()
+        compose.onNodeWithText("Start 10-second local mic test").performScrollTo().performClick()
         compose.onNodeWithText("Start test").performClick()
         compose.runOnIdle {
             assertEquals(1, calls.size)
