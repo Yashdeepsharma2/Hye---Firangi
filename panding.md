@@ -665,11 +665,11 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 
 ### Phase 63 — Prompts
 
-- [ ] **Task 428:** Prompt language aur identity evaluate karo.
-- [ ] **Task 429:** Untrusted input separation evaluate karo. *Code progress: Disconnected agent request/response models mein Unicode/control boundary add hui; untrusted-data separation ki full security review pending hai.*
-- [ ] **Task 430:** Prompt task context evaluate karo.
-- [ ] **Task 431:** Prompt-injection controls evaluate karo. *Code progress: Bidi/control rejection source add hua; ye prompt-injection prevention ya independent evaluation nahi hai.*
-- [ ] **Task 432:** Prompt sensitive-data controls evaluate karo. *Code progress: Text boundary source add hui; sensitive-data redaction/provider privacy review abhi pending hai.*
+- [ ] **Task 428:** Prompt language aur identity evaluate karo. *Fixed prompt language/identity and synthetic JSON serialization reviewed in docs/PROMPT_BOUNDARY_REVIEW.md; real-model language/identity evaluation pending.*
+- [ ] **Task 429:** Untrusted input separation evaluate karo. *Source and synthetic serialization review docs/PROMPT_BOUNDARY_REVIEW.md mein; model instruction separation aur independent security assessment pending.*
+- [ ] **Task 430:** Prompt task context evaluate karo. *Synthetic task/observation JSON boundaries reviewed; real model context evaluation and verified task state integration pending. See docs/PROMPT_BOUNDARY_REVIEW.md.*
+- [ ] **Task 431:** Prompt-injection controls evaluate karo. *Synthetic serialization tests and source review only; no prompt-injection resistance proof or independent evaluation. See docs/PROMPT_BOUNDARY_REVIEW.md.*
+- [ ] **Task 432:** Prompt sensitive-data controls evaluate karo. *Builder does not redact synthetic sensitive markers; real privacy controls, provider handling and independent review pending. See docs/PROMPT_BOUNDARY_REVIEW.md.*
 - [ ] **Task 433:** Prompt output ko authorization se independent rakho.
 
 ### Phase 64 — Action schema
