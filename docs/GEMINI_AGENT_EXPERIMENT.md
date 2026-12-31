@@ -34,3 +34,7 @@ Before enabling agent endpoints, design and verify: real app attestation if requ
 ## Unverified experimental text boundary
 
 The disconnected request and response models now include source-level checks rejecting malformed surrogate code points, C0/C1 controls other than tabs/newlines, and selected hidden bidi direction controls. Normal multilingual text and joiners remain allowed. These checks are not redaction, prompt-injection prevention, authorization, content moderation or a guarantee that private data will not reach a provider. Their new regression tests have not been run in this batch, and the public agent endpoints remain unavailable.
+
+### Fail-closed regression gate
+
+The backend suite inventories all `/agent/` endpoints and exercises them in both synthetic development and production configuration with provider keys/models present, forged consent/plan/integrity headers and agent service traps. Authenticated requests remain 503 without reading request bodies or calling provider, quota or context services. This tests the current disabled routes; it is not a proof that future routes are safe, nor consent, authorization, quota, attestation or provider-readiness approval. The test intentionally fails when a new `/agent/` route is added so its security boundary must be reviewed. Live single-node replica tests separately cover a real guard/limiter; failover and production controls remain pending.

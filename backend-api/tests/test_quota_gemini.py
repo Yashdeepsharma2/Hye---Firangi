@@ -376,3 +376,49 @@ def test_sdk_closes_both_clients_after_provider_error_even_when_async_close_fail
                                        prompt=build_chat(chat("private-prompt")), routing=routing()))
     assert error.value.status == 503 and "private" not in str(error.value)
     assert events == ["async-close", "sync-close"]
+
+
+@pytest.mark.parametrize("environment", ["development", "production"])
+def test_all_agent_routes_remain_closed_even_when_provider_settings_and_forged_flags_exist(environment):
+    """No real provider, quota or consent claims are established by these values."""
+    import httpx
+    from fastapi.routing import APIRoute
+
+    async def scenario():
+        settings = Settings(_env_file=None, app_env=environment,
+            mongo_uri="mongodb://localhost/test", brevo_smtp_user="synthetic",
+            brevo_smtp_pass="synthetic", brevo_sender_email="sender@example.com",
+            owner_email="owner@example.com", expected_cert_sha256="0" * 64,
+            app_signing_secret="x" * 40, gemini_api_keys="synthetic",
+            gemini_chat_model="example-chat", gemini_step_model="example-step")
+        app = create_app(settings)
+        app.dependency_overrides[require_active_session] = lambda: principal()
+        limiter = FakeLimiter()
+        app.state.rate_limiter = limiter
+        class Trap:
+            def __getattribute__(self, name):
+                raise AssertionError("disabled routes must not touch agent services")
+        for key in ("agent_gateway", "quota_service", "integrity_service", "context_memory", "usage_store"):
+            setattr(app.state, key, Trap())
+        routes = {(method, route.path) for route in app.routes if isinstance(route, APIRoute)
+                  for method in route.methods if route.path.startswith("/agent/")}
+        # Any new endpoint needs an explicit safety review and this test updated.
+        assert routes == {("POST", "/agent/chat"), ("POST", "/agent/step")}
+        body_reads = []
+        async def forbidden_body():
+            body_reads.append(True)
+            raise AssertionError("disabled endpoint must not consume the request body")
+            yield b"private"  # pragma: no cover
+        transport = httpx.ASGITransport(app=app, client=("127.0.0.1", 1234))
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+            for _, path in sorted(routes):
+                response = await client.post(path, content=forbidden_body(), headers={
+                    "X-Consent": "true", "X-Plan": "owner", "X-Integrity-Verified": "true",
+                    "X-User-Id": "synthetic-private"})
+                assert response.status_code == 503
+                assert response.json()["error"]["code"] == "AGENT_GUARDS_UNAVAILABLE"
+                assert response.headers["cache-control"] == "no-store"
+                assert "synthetic-private" not in response.text
+        assert body_reads == []
+        assert limiter.calls == ["agent", "agent"]
+    run(scenario())
