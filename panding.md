@@ -4,7 +4,7 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 
 ## Numbered pending tasks — main checklist
 
-**Total: 820 individual tasks**: 183 completed aur 637 pending, 100 phases aur 5 shared categories mein. Partial code, mocks, drafts ya plans ko completion mat samjho. Ek task tabhi check/remove karo jab uska implementation aur zaroori verification poora ho; task numbers stable rakho.
+**Total: 820 individual tasks**: 184 completed aur 636 pending, 100 phases aur 5 shared categories mein. Partial code, mocks, drafts ya plans ko completion mat samjho. Ek task tabhi check/remove karo jab uska implementation aur zaroori verification poora ho; task numbers stable rakho.
 
 **Latest completed verification:** Manual [#52941618623](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/52941618623), `7ed0401`, passed backend, disposable Mongo, planned failover, container and Android debug/JVM/API 35 emulator (61 cases, zero skips). Storage failure is injected, not a real Keystore failure; four debug ABI ELF headers are not device/release support proof.
 
@@ -514,7 +514,7 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [ ] **Task 323:** Protected actions ko overlay safety se integrate karo.
 - [ ] **Task 324:** Screenshot flow ko overlay safety se integrate karo.
 - [ ] **Task 325:** Overlay hide barrier real device par verify karo.
-- [ ] **Task 326:** Secure-window aur occlusion behavior review karo.
+- [x] **Task 326:** Secure-window aur occlusion behavior review karo. *Internal source/platform-guidance review docs/OVERLAY_RISK_REVIEW.md mein; app currently does not establish secure-window or overlay-hiding guarantees. Implementation, device/compositor tests aur independent review alag pending.*
 - [ ] **Task 327:** Compositor aur touch behavior independent device review se verify karo.
 
 ### Phase 49 — Sounds/haptics
