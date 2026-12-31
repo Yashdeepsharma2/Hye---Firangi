@@ -23,3 +23,7 @@ After consuming a nonce, release metadata reads run in an asyncio task group. A 
 ## Disposable MongoDB throttling test
 
 Hosted single-node replica run 52904879983 exercised the real shared MongoDB subject and global hourly alert buckets: a concurrent burst for one synthetic subject, six subjects in total, and artificial ageing of stored timestamps. A fake queue was used; this does not test Brevo, mail delivery, malicious multi-account campaigns, production load or the deployment's edge controls. Window ageing was simulated rather than waiting an hour. Alerts remain best effort and do not attest tampering.
+
+## Internal privacy and retention review
+
+The source-level inventory and unresolved deployment, legacy-record, backup, mail and legal questions are in [INTEGRITY_EVENT_PRIVACY_REVIEW.md](INTEGRITY_EVENT_PRIVACY_REVIEW.md). This is not an independent review or approval.
