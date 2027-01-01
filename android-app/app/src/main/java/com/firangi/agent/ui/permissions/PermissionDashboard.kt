@@ -101,7 +101,10 @@ fun PermissionDashboard(secureStore: SecureStore, onBack: () -> Unit) {
         if (!now.notifications || !now.microphoneChannel || !now.mic) context.stopService(Intent(context, MicSelfTestService::class.java))
         status = now
     }
-    val request = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { refresh() }
+    val request = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        refresh()
+        if (!granted) error = "Permission allow nahi hui. Agar request dobara na dikhe, App settings se permission badlein."
+    }
     val projectionRequest = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode == Activity.RESULT_OK && result.data != null) {
             try {
@@ -141,9 +144,9 @@ fun PermissionDashboard(secureStore: SecureStore, onBack: () -> Unit) {
         Text("Permissions optional hain. Sirf zaroorat par allow karein; app bina permission ke bhi chal sakti hai.")
         if (warning.isNotEmpty()) { Text(warning, color = MaterialTheme.colorScheme.error); TextButton(onClick = { warning = "" }) { Text("Dismiss warning") } }
         if (error.isNotEmpty()) { Text(error, color = MaterialTheme.colorScheme.error); TextButton(onClick = { error = "" }) { Text("Dismiss") } }
-        PermissionCard("Microphone", status.mic, "Microphone optional hai. Aapki confirmation par local mic test ya system recognition preview chal sakta hai; wake listening abhi available nahi hai.", actionTag = "mic_setup") { explanation = "mic" }
+        PermissionCard("Microphone", status.mic, "Microphone optional hai. Aapki confirmation par local mic test ya system recognition preview chal sakta hai; wake listening abhi available nahi hai.", statusTag = "mic_permission_status", actionTag = "mic_setup") { explanation = "mic" }
         WakeSettingsSection(secureStore, status.mic, status.notifications)
-        PermissionCard("Notifications", status.notifications, "Updates aur screen-session controls ke liye notifications chahiye. Individual channels bhi check karein.", actionTag = "notifications_setup") { explanation = "notifications" }
+        PermissionCard("Notifications", status.notifications, "Updates aur screen-session controls ke liye notifications chahiye. Individual channels bhi check karein.", statusTag = "notification_permission_status", actionTag = "notifications_setup") { explanation = "notifications" }
         Text("Screen-session channel: ${if (status.projectionChannel) "available or not created" else "blocked"}")
         Text("Microphone-test channel: ${if (status.microphoneChannel) "available or not created" else "blocked"}")
         PermissionCard("Display over other apps", status.overlay, "Edge handle doosri apps ke upar dikhega; tap sirf visual wake preview hai. Voice start nahi hoti. Preview 2 minute mein band hota hai.", statusTag = "overlay_permission_status", actionTag = "overlay_setup") { explanation = "overlay" }

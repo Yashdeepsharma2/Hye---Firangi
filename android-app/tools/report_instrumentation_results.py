@@ -31,6 +31,7 @@ REQUIRED_CLASSES = {
     "com.firangi.agent.voice.LocalCommandsUiTest": 8,
     "com.firangi.agent.ui.security.LockoutAccessibilityTest": 2,
     "com.firangi.agent.ui.permissions.PermissionAccessibilityTest": 1,
+    "com.firangi.agent.ui.permissions.MicrophoneDenialTest": 1,
 }
 
 
@@ -71,7 +72,7 @@ def main(directory):
     # Short, fixed-name coverage evidence remains visible through check-run
     # annotations even where runner log archives cannot be retrieved.
     tracked = ("OverlayPermissionTest", "OverlaySettingsNavigatorTest", "OverlayResumeTest",
-               "PermissionDisclosureTest", "AccessibilityBindingTest", "EdgeHandleViewTest",
+               "PermissionDisclosureTest", "MicrophoneDenialTest", "AccessibilityBindingTest", "EdgeHandleViewTest",
                "FeatureChannelsTest", "FeedbackPreferencesTest", "FeedbackControlsTest", "SignOutUiTest",
                "NotificationListenerLifecycleTest", "ForegroundShortcutTest", "MicrophoneConsentUiTest",
                "LockoutAccessibilityTest", "PermissionAccessibilityTest", "OverlayTaskRemovalTest",
