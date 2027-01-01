@@ -24,6 +24,7 @@ fun VoiceToolsScreen(onBack: () -> Unit) {
 @Composable
 internal fun VoiceToolsScreenContent(
     onBack: () -> Unit,
+    flashlightFactory: (Context) -> FlashlightControl = { AndroidFlashlight.create(it) },
     recognitionFactory: (Context, (String, String?) -> Unit) -> RecognitionControl,
 ) {
     val context = LocalContext.current
@@ -36,6 +37,7 @@ internal fun VoiceToolsScreenContent(
         recognitionFactory(context) { message, text -> recognitionStatus = message; transcript = text.orEmpty() }
     }
     val speech = remember(context) { SpeechPreview(context) { speechStatus = it } }
+    val flashlight = remember(context) { flashlightFactory(context) }
     var sample by remember { mutableStateOf(SpeechSample.ENGLISH) }
     var speed by remember { mutableFloatStateOf(1f) }
     var pitch by remember { mutableFloatStateOf(1f) }
@@ -47,15 +49,15 @@ internal fun VoiceToolsScreenContent(
     var input by remember { mutableStateOf("") }
     var pending by remember { mutableStateOf<LocalProposal?>(null) }
     var pendingEpoch by remember { mutableLongStateOf(-1L) }
-    DisposableEffect(lifecycle, speech, recognition) {
+    DisposableEffect(lifecycle, speech, recognition, flashlight) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_PAUSE) {
-                speech.stop("Speech preview stopped."); recognition.cancel("Recognition stopped.")
+                speech.stop("Speech preview stopped."); recognition.cancel("Recognition stopped."); flashlight.stop()
                 transcript = ""; input = ""; status = ""; pending = null; confirmSpeech = false; confirmRecognition = false
             }
         }
         lifecycle.lifecycle.addObserver(observer)
-        onDispose { lifecycle.lifecycle.removeObserver(observer); speech.stop(); recognition.cancel(); transcript = ""; input = ""; status = ""; pending = null }
+        onDispose { lifecycle.lifecycle.removeObserver(observer); speech.stop(); recognition.cancel(); flashlight.stop(); transcript = ""; input = ""; status = ""; pending = null }
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Experimental voice & local tools", style = MaterialTheme.typography.headlineSmall)
@@ -111,7 +113,7 @@ internal fun VoiceToolsScreenContent(
             OutlinedButton(onClick = { speech.stop("Speech preview stopped.") }) { Text("Stop speech") }
         }
         Text("Reviewed local commands", style = MaterialTheme.typography.titleMedium)
-        Text("Exact phrases only: battery, wifi settings, bluetooth settings, sound settings, display settings, accessibility settings, notification settings, location settings, airplane mode settings, device settings, alarms, open calculator, open calendar, timer 1 minute, timer 2 minutes (1–60), टाइमर २ मिनट. Some Hindi/Hinglish aliases are supported. Notification settings opens this app’s settings. Settings are opened only; no setting is changed automatically. App commands ask Android to choose a compatible app, which may receive that request. Review each action before running it.")
+        Text("Exact phrases only: flashlight on, flashlight off, torch on, torch off, टॉर्च चालू, टॉर्च बंद, battery, wifi settings, bluetooth settings, sound settings, display settings, accessibility settings, notification settings, location settings, airplane mode settings, device settings, alarms, open calculator, open calendar, timer 1 minute, timer 2 minutes (1–60), टाइमर २ मिनट. Some Hindi/Hinglish aliases are supported. Notification settings opens this app’s settings. Flashlight commands request the rear torch only after confirmation; Firangi requests off on leaving this screen, emergency stop or after one minute. Device controls remain available if that fails. Settings are opened only; no setting is changed automatically. App commands ask Android to choose a compatible app, which may receive that request. Review each action before running it.")
         Text("Text stays in this screen's memory; your keyboard provider may process it. Do not enter secrets.")
         OutlinedTextField(value = input, onValueChange = {
             if (it.length <= 80) { input = it; pending = null }
@@ -127,7 +129,7 @@ internal fun VoiceToolsScreenContent(
                 Button(onClick = {
                     pending = null
                     if (!ForegroundPresence.activityResumed || StopRegistry.global.snapshot() != pendingEpoch) status = "Action cancelled; review it again."
-                    else status = LocalCommandExecutor.execute(context, command)
+                    else status = LocalCommandExecutor.execute(context, command, flashlight, pendingEpoch)
                 }) { Text("Confirm action") }
                 OutlinedButton(onClick = { pending = null; status = "Action cancelled." }) { Text("Cancel") }
             }

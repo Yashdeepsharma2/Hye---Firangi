@@ -10,6 +10,8 @@ trap 'rm -rf "$tmp"' EXIT
 "$compiler" -classpath "$ANDROID_JAR" \
   "$root/android-app/app/src/main/java/com/firangi/agent/voice/LocalCommands.kt" \
   "$root/android-app/app/src/main/java/com/firangi/agent/voice/LocalCommandExecutor.kt" \
+  "$root/android-app/app/src/main/java/com/firangi/agent/voice/AndroidFlashlight.kt" \
+  "$root/android-app/app/src/main/java/com/firangi/agent/voice/FlashlightSession.kt" \
   "$root/android-app/app/src/main/java/com/firangi/agent/voice/SpeechSamples.kt" \
   "$root/android-app/app/src/main/java/com/firangi/agent/voice/SpeechPreview.kt" \
   "$root/android-app/app/src/main/java/com/firangi/agent/voice/OnDeviceSpeechPreview.kt" \

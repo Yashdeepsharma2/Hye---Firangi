@@ -22,6 +22,17 @@ class LocalCommandsTest {
         }
     }
 
+    @Test fun flashlightPhrasesAreExact() {
+        for ((phrase, command) in mapOf("flashlight on" to LocalCommand.FLASHLIGHT_ON,
+                "torch on" to LocalCommand.FLASHLIGHT_ON, "टॉर्च चालू" to LocalCommand.FLASHLIGHT_ON,
+                "flashlight off" to LocalCommand.FLASHLIGHT_OFF, "torch off" to LocalCommand.FLASHLIGHT_OFF,
+                "टॉर्च बंद" to LocalCommand.FLASHLIGHT_OFF)) {
+            assertEquals(phrase, command, LocalCommands.parse(phrase)?.command)
+        }
+        for (phrase in listOf("flashlight on now", "torch", "flashlight toggle", "torch on\n"))
+            assertNull(phrase, LocalCommands.parse(phrase))
+    }
+
     @Test fun appCommandsAreExactAndSettingsNeverChangeASettingDirectly() {
         for ((phrase, expected) in mapOf("open calculator" to LocalCommand.OPEN_CALCULATOR,
                 "कैलकुलेटर खोलो" to LocalCommand.OPEN_CALCULATOR,

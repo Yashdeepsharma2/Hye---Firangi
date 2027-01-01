@@ -4,7 +4,8 @@ import java.util.Locale
 
 /** Deliberately small exact-command grammar; parsing never executes an action. */
 enum class LocalCommand(val label: String) {
-    BATTERY("Show battery level"), WIFI_SETTINGS("Open Wi-Fi settings"),
+    BATTERY("Show battery level"), FLASHLIGHT_ON("Request flashlight on"),
+    FLASHLIGHT_OFF("Request flashlight off"), WIFI_SETTINGS("Open Wi-Fi settings"),
     BLUETOOTH_SETTINGS("Open Bluetooth settings"), SOUND_SETTINGS("Open sound settings"),
     DISPLAY_SETTINGS("Open display settings"), ACCESSIBILITY_SETTINGS("Open accessibility settings"),
     NOTIFICATION_SETTINGS("Open this app’s notification settings"), LOCATION_SETTINGS("Open location settings"),
@@ -28,6 +29,9 @@ class LocalProposal private constructor(val command: LocalCommand, val minutes: 
 
 object LocalCommands {
     private val commands = mapOf(
+        "flashlight on" to LocalCommand.FLASHLIGHT_ON, "torch on" to LocalCommand.FLASHLIGHT_ON,
+        "flashlight off" to LocalCommand.FLASHLIGHT_OFF, "torch off" to LocalCommand.FLASHLIGHT_OFF,
+        "टॉर्च चालू" to LocalCommand.FLASHLIGHT_ON, "टॉर्च बंद" to LocalCommand.FLASHLIGHT_OFF,
         "battery" to LocalCommand.BATTERY, "battery status" to LocalCommand.BATTERY,
         "बैटरी" to LocalCommand.BATTERY, "बैटरी स्थिति" to LocalCommand.BATTERY,
         "wifi settings" to LocalCommand.WIFI_SETTINGS, "wi-fi settings" to LocalCommand.WIFI_SETTINGS,

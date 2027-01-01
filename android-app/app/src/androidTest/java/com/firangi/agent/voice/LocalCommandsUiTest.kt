@@ -50,7 +50,15 @@ class LocalCommandsUiTest {
         fun result(text: String) { report?.invoke("Result (review before using):", text) }
     }
 
-    private fun content(recognition: FakeRecognition? = null) {
+    private class FakeFlashlight : FlashlightControl {
+        var onCalls = 0
+        var offCalls = 0
+        override fun turnOn(expectedEpoch: Long): String { onCalls++; return "Fake on requested" }
+        override fun turnOff(): String { offCalls++; return "Fake off requested" }
+        override fun stop() { }
+    }
+
+    private fun content(recognition: FakeRecognition? = null, flashlight: FakeFlashlight? = null) {
         compose.setContent {
             val activity = LocalContext.current
             val fake = remember(activity) {
@@ -62,12 +70,12 @@ class LocalCommandsUiTest {
                 }
             }
             CompositionLocalProvider(LocalContext provides fake) {
-                if (recognition == null) VoiceToolsScreen(onBack = {})
+                if (recognition == null && flashlight == null) VoiceToolsScreen(onBack = {})
                 else {
                     val factory: (Context, (String, String?) -> Unit) -> RecognitionControl = remember {
-                        { _, report -> recognition.apply { this.report = report } }
+                        { ctx, report -> recognition?.apply { this.report = report } ?: OnDeviceSpeechPreview(ctx, report) }
                     }
-                    VoiceToolsScreenContent(onBack = {}, recognitionFactory = factory)
+                    VoiceToolsScreenContent(onBack = {}, flashlightFactory = { ctx -> flashlight ?: AndroidFlashlight.create(ctx) }, recognitionFactory = factory)
                 }
             }
         }
@@ -78,6 +86,26 @@ class LocalCommandsUiTest {
         compose.onNodeWithText("Type a supported phrase").performScrollTo().performTextClearance()
         compose.onNodeWithText("Type a supported phrase").performTextInput(phrase)
         compose.onNodeWithText("Review command").performScrollTo().performClick()
+    }
+
+    @Test fun flashlightRequiresExactReviewAndSeparateConfirmation() {
+        val flashlight = FakeFlashlight()
+        content(flashlight = flashlight)
+        review("torch on")
+        compose.onNodeWithText("Confirm: Request flashlight on.", substring = true).assertExists()
+        compose.runOnIdle { assertEquals(0, flashlight.onCalls) }
+        compose.onNodeWithText("Cancel").performScrollTo().performClick()
+        compose.runOnIdle { assertEquals(0, flashlight.onCalls) }
+        review("टॉर्च चालू")
+        compose.onNodeWithText("Confirm action").performScrollTo().performClick()
+        compose.runOnIdle { assertEquals(1, flashlight.onCalls) }
+        review("torch off")
+        compose.onNodeWithText("Confirm action").performScrollTo().performClick()
+        compose.runOnIdle { assertEquals(1, flashlight.offCalls) }
+        review("torch on")
+        compose.runOnIdle { StopRegistry.global.stop() }
+        compose.onNodeWithText("Confirm action").performScrollTo().performClick()
+        compose.runOnIdle { assertEquals(1, flashlight.onCalls) }
     }
 
     @Test fun timerNeedsSpecificConfirmationAndBindsReviewedDuration() {
