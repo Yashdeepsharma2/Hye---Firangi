@@ -31,8 +31,13 @@ internal fun safeRecognitionText(raw: String?): String? {
     return raw.trim().takeIf { it.isNotEmpty() }
 }
 
+internal interface RecognitionControl {
+    fun start(language: SpeechSample, expectedEpoch: Long)
+    fun cancel(message: String? = null)
+}
+
 /** Explicit activity-only one-shot preview; never invokes commands or a backend itself. Main thread only. */
-class OnDeviceSpeechPreview(context: Context, private val report: (String, String?) -> Unit) {
+internal class OnDeviceSpeechPreview(context: Context, private val report: (String, String?) -> Unit) : RecognitionControl {
     private val app = context.applicationContext
     private val handler = Handler(Looper.getMainLooper())
     private var recognizer: SpeechRecognizer? = null
@@ -40,7 +45,7 @@ class OnDeviceSpeechPreview(context: Context, private val report: (String, Strin
     private var timeout: Runnable? = null
     private var generation = 0L
 
-    fun start(language: SpeechSample, expectedEpoch: Long) {
+    override fun start(language: SpeechSample, expectedEpoch: Long) {
         cancel()
         if (Build.VERSION.SDK_INT < 31 || !ForegroundPresence.activityResumed ||
             app.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
@@ -95,7 +100,7 @@ class OnDeviceSpeechPreview(context: Context, private val report: (String, Strin
                 .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1))
         } catch (_: Exception) { cancel("Recognition unavailable or interrupted.") }
     }
-    fun cancel(message: String? = null) {
+    override fun cancel(message: String?) {
         generation++
         timeout?.let { handler.removeCallbacks(it) }; timeout = null
         registration?.let { StopRegistry.global.unregister(it) }; registration = null

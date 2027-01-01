@@ -1,6 +1,7 @@
 package com.firangi.agent.voice
 
 import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
 import android.provider.AlarmClock
@@ -33,7 +34,15 @@ class LocalCommandsUiTest {
     private var failure: RuntimeException? = null
     @After fun cleanup() { ForegroundPresence.activityResumed = previousPresence }
 
-    private fun content() {
+    private class FakeRecognition : RecognitionControl {
+        var report: ((String, String?) -> Unit)? = null
+        var starts = 0
+        override fun start(language: SpeechSample, expectedEpoch: Long) { starts++ }
+        override fun cancel(message: String?) { if (message != null) report?.invoke(message, null) }
+        fun result(text: String) { report?.invoke("Result (review before using):", text) }
+    }
+
+    private fun content(recognition: FakeRecognition? = null) {
         compose.setContent {
             val activity = LocalContext.current
             val fake = remember(activity) {
@@ -44,7 +53,15 @@ class LocalCommandsUiTest {
                     }
                 }
             }
-            CompositionLocalProvider(LocalContext provides fake) { VoiceToolsScreen(onBack = {}) }
+            CompositionLocalProvider(LocalContext provides fake) {
+                if (recognition == null) VoiceToolsScreen(onBack = {})
+                else {
+                    val factory: (Context, (String, String?) -> Unit) -> RecognitionControl = remember {
+                        { _, report -> recognition.apply { this.report = report } }
+                    }
+                    VoiceToolsScreenContent(onBack = {}, recognitionFactory = factory)
+                }
+            }
         }
         compose.runOnIdle { ForegroundPresence.activityResumed = true }
     }
@@ -92,6 +109,27 @@ class LocalCommandsUiTest {
         review("device settings")
         compose.onNodeWithText("Confirm action").performScrollTo().performClick()
         compose.runOnIdle { assertEquals(Settings.ACTION_SETTINGS, started.single().action) }
+    }
+
+    @Test fun recognizedTextNeedsConsentReviewAndSeparateConfirmation() {
+        val recognition = FakeRecognition()
+        content(recognition)
+        compose.onNodeWithText("Start one-shot recognition").performScrollTo().performClick()
+        compose.runOnIdle { assertEquals(0, recognition.starts) }
+        compose.onNodeWithText("Start").performClick()
+        compose.runOnIdle { assertEquals(1, recognition.starts); recognition.result("wifi settings") }
+        compose.runOnIdle { assertTrue(started.isEmpty()) }
+        compose.onNodeWithText("Review transcript as a command").performScrollTo().performClick()
+        compose.onNodeWithText("Confirm: Open Wi-Fi settings.", substring = true).assertExists()
+        compose.runOnIdle { assertTrue(started.isEmpty()) }
+        compose.onNodeWithText("Confirm action").performScrollTo().performClick()
+        compose.runOnIdle { assertEquals(Settings.ACTION_WIFI_SETTINGS, started.single().action) }
+        compose.onNodeWithText("Start one-shot recognition").performScrollTo().performClick()
+        compose.onNodeWithText("Start").performClick()
+        compose.runOnIdle { StopRegistry.global.stop(); recognition.result("device settings") }
+        compose.onNodeWithText("Review transcript as a command").performScrollTo().performClick()
+        compose.onNodeWithText("Recognition is no longer current. Start again.").performScrollTo().assertExists()
+        compose.runOnIdle { assertEquals(1, started.size) }
     }
 
     @Test fun applicationRequestUsesNarrowCategoryOnlyAfterConfirmation() {

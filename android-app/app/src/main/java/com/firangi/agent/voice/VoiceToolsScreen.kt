@@ -1,5 +1,6 @@
 package com.firangi.agent.voice
 
+import android.content.Context
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -17,13 +18,23 @@ import com.firangi.agent.ui.privacy.DocumentChecklistSection
 /** Manual tools only. One-shot transcripts can be explicitly reviewed; there is no wake listener. */
 @Composable
 fun VoiceToolsScreen(onBack: () -> Unit) {
+    VoiceToolsScreenContent(onBack) { context, report -> OnDeviceSpeechPreview(context, report) }
+}
+
+@Composable
+internal fun VoiceToolsScreenContent(
+    onBack: () -> Unit,
+    recognitionFactory: (Context, (String, String?) -> Unit) -> RecognitionControl,
+) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current
     var status by remember { mutableStateOf("") }
     var speechStatus by remember { mutableStateOf("Not playing") }
     var recognitionStatus by remember { mutableStateOf("Not listening") }
     var transcript by remember { mutableStateOf("") }
-    val recognition = remember(context) { OnDeviceSpeechPreview(context) { message, text -> recognitionStatus = message; transcript = text.orEmpty() } }
+    val recognition = remember(context, recognitionFactory) {
+        recognitionFactory(context) { message, text -> recognitionStatus = message; transcript = text.orEmpty() }
+    }
     val speech = remember(context) { SpeechPreview(context) { speechStatus = it } }
     var sample by remember { mutableStateOf(SpeechSample.ENGLISH) }
     var speed by remember { mutableFloatStateOf(1f) }
