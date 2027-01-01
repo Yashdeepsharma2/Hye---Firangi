@@ -5,16 +5,22 @@
 !Dockerfile
 !requirements.txt
 !app/
+app/*
 !app/*.py
 !app/core/
+app/core/*
 !app/core/*.py
 !app/db/
+app/db/*
 !app/db/*.py
 !app/models/
+app/models/*
 !app/models/*.py
 !app/routes/
+app/routes/*
 !app/routes/*.py
 !app/services/
+app/services/*
 !app/services/*.py
 # Explicit defense in depth for common local credential names.
 .env
