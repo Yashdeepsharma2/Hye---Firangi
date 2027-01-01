@@ -151,11 +151,13 @@ def test_replica_transaction_atomicity_claim_fencing_and_unknown_terminal_state(
             replacement = await outbox.claim(committed)
             assert replacement is not None and replacement.token != old_lease.token
             assert not await outbox.begin(old_lease)
-            assert await outbox.begin(replacement)
+            begins = await asyncio.gather(*(outbox.begin(replacement) for _ in range(12)))
+            assert begins.count(True) == 1
             # A sending record is never automatically re-claimed after a crash.
             assert await outbox.claim(committed) is None
             assert not await outbox.finish(old_lease, "accepted")
-            assert await outbox.finish(replacement, "unknown")
+            finishes = await asyncio.gather(*(outbox.finish(replacement, "unknown") for _ in range(12)))
+            assert finishes.count(True) == 1
             assert not await outbox.finish(replacement, "accepted")
             assert await outbox.claim(committed) is None
             assert (await db[COLLECTION].find_one({"_id": committed}))["state"] == "unknown"
@@ -243,6 +245,11 @@ def test_replica_applied_begin_with_lost_response_does_not_reclaim():
             assert "synthetic lost response" not in str(error.value)
             assert (await db[COLLECTION].find_one({"_id": intent}))["state"] == "sending"
             assert not await outbox.begin(lease)
+            assert await outbox.claim(intent) is None
+            # The final state may also commit before its reply disappears.
+            with pytest.raises(OutboxUnavailable):
+                await SyntheticOutbox(LostReplyDatabase(db)).finish(lease, "unknown")
+            assert (await db[COLLECTION].find_one({"_id": intent}))["state"] == "unknown"
             assert await outbox.claim(intent) is None
         finally:
             try:
