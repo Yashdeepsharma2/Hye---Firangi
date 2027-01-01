@@ -1,6 +1,7 @@
 """Synthetic unit tests for manual own-run CI log inspection."""
 import importlib.util
 import unittest
+from unittest import mock
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -37,6 +38,22 @@ class CiLogInspectionTests(unittest.TestCase):
         self.assertEqual((999, 1100), inspector.inspect_logs(a, b))
         for logs in (("", b), (a, ""), (a + a, b), (a, b + b), ("0 passed in 1.0s", b)):
             with self.assertRaises(ValueError): inspector.inspect_logs(*logs)
+
+    def test_cli_download_does_not_disclose_failure_or_raw_log(self):
+        def failed(*args, **kwargs):
+            return mock.Mock(returncode=1, stderr=b"https://example.invalid/?secret=PRIVATE_VALUE EOF")
+        with mock.patch.object(inspector.subprocess, "run", side_effect=failed):
+            with self.assertRaises(inspector.LogDownloadError) as raised:
+                inspector.api_log("a/b", "123", 4)
+            self.assertNotIn("PRIVATE_VALUE", raised.exception.category)
+            self.assertNotIn("example.invalid", raised.exception.category)
+            self.assertIn("eof", raised.exception.category)
+        def success(command, **kwargs):
+            self.assertEqual(command, ["gh", "run", "view", "123", "--job", "4", "--log", "--repo", "a/b"])
+            kwargs["stdout"].write(b"synthetic log")
+            return mock.Mock(returncode=0, stderr=b"")
+        with mock.patch.object(inspector.subprocess, "run", side_effect=success):
+            self.assertEqual("synthetic log", inspector.api_log("a/b", "123", 4))
 
     def test_workflow_limits_job_to_manual_prior_same_branch_and_read_only(self):
         workflow = (ROOT / ".github/workflows/backend-ci.yml").read_text()

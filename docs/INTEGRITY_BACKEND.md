@@ -29,3 +29,10 @@ Hosted single-node replica run 52904879983 exercised the real shared MongoDB sub
 The source-level inventory and unresolved deployment, legacy-record, backup, mail and legal questions are in [INTEGRITY_EVENT_PRIVACY_REVIEW.md](INTEGRITY_EVENT_PRIVACY_REVIEW.md). This is not an independent review or approval.
 
 The internal abuse-control source review and its unresolved production/independent-review gates are in [INTEGRITY_ABUSE_REVIEW.md](INTEGRITY_ABUSE_REVIEW.md).
+
+## Candidate independent attestation design
+
+A server-verified, action-bound future architecture and acceptance matrix are
+described in [INDEPENDENT_ATTESTATION_DESIGN.md](INDEPENDENT_ATTESTATION_DESIGN.md).
+It is a design only: no provider is selected or integrated and no current
+metadata response becomes authorization or independent attestation.
