@@ -55,7 +55,7 @@ build/secret management. The actual deployment/build pipeline remains unaudited.
 | 54 | Current route/source inventory and change detector added; future routes, early invalid-request coverage and edge policies remain open. |
 | 55 | Shared-database attempt guard exists; external senders and provider-account-wide coverage remain open. |
 | 56 | Actual edge/proxy selection and tested controls are not present. |
-| 59 | Health reports maintenance; it does not enforce maintenance on other routes. |
+| 59 | Production HTTP middleware added with exact health/logout exemptions; local/replica evidence and real-deployment limits are tracked in `panding.md`. |
 | 60 | Actual reverse-proxy log collection, configuration and privacy review are unknown. |
 | 61 | Actual hosting, retention, platform/agent logs and redaction review are unknown. |
 | 62 | Operational monitoring, ownership and real alert paths are not deployed or tested. |

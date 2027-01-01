@@ -9,11 +9,36 @@ The endpoint reads `app_settings` and the latest **published** `app_releases` re
 ```
 
 - Uptime is seconds since successful API startup, measured with a monotonic clock. Each API process has its own uptime.
-- `maintenance` comes from the global settings record. When true, status is `maintenance` but HTTP status remains 200. The endpoint **does not enforce maintenance** or block other routes; an enforcement guard is future work.
+- `maintenance` comes from the global settings record. When true, status is `maintenance` but HTTP status remains 200. Separately, the production HTTP maintenance middleware described below blocks new non-exempt requests; `/health` itself is not the enforcement mechanism.
 - The minimum version comes from the highest-version published release with valid metadata; unpublished drafts are ignored. If no published release exists, the minimum is `null`, not an assumed official release. Release metadata validation does not prove APK origin or signature.
 - Missing/invalid settings, invalid published release metadata, an unavailable database, or a read timeout returns HTTP 503 `HEALTH_UNAVAILABLE`. The two asynchronous reads are grouped: if either fails or the request is cancelled, the sibling task is cancelled and awaited. A cancelled driver task does not guarantee that an already-issued database operation stopped on the server. The explicit seed creates the settings and an unpublished draft. If MongoDB is unavailable at startup, the API itself cannot start.
 
 This is an operational status endpoint, not a payment, quota, SMTP, Gemini, or complete deployment readiness check. It is currently public and exposes maintenance and version information; evaluate network access and monitoring needs before deployment.
+
+## Production maintenance policy
+
+In `APP_ENV=production`, every new HTTP request except exact `GET /health`,
+`POST /auth/logout` and `POST /owner/logout` reads `app_settings/global` from
+the primary with majority read concern. A true flag, missing/malformed record,
+read error or timeout produces the same generic no-store 503 before route/body
+processing; no database details or request body are exposed. A false flag allows
+the usual authentication and route guards to run. Logout exceptions still
+require their normal active user/owner session and may themselves fail if the
+database is unavailable. Health is status only. Development intentionally does
+not enforce this gate; production cannot opt out via configuration.
+
+This adds a database read and up to two seconds' wait to most production requests;
+assess database capacity and edge load protection before deployment. It is not a
+cancellation barrier: requests admitted before a transition may complete afterward.
+A majority read is not proof of a linearizable or globally synchronized cutover;
+operator changes must be majority acknowledged and mixed-version workers,
+in-flight jobs, secondary services and caches require a coordinated maintenance
+procedure. WebSockets, background jobs and future non-HTTP routes are not covered.
+No administrative switch UI exists. A timeout cancels local waiting, not
+necessarily the server operation. Restore, failover, partitions and actual hosting
+remain to be tested. Unit/ASGI tests cover fail-closed behavior, exact exemptions,
+correlation/no-store and in-flight behavior; a disposable replica test checks
+majority-written transitions and real HTTP middleware without an external proxy.
 
 ## Structured error response
 

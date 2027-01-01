@@ -19,7 +19,7 @@ The command loads the root `.env` if present; environment variables take precede
 ## What is created
 
 - `owner_config`, `_id: primary`: normalized `email`, Argon2id `password_hash`, `alert_email`, `is_owner: true`, `unlimited_quota: true`, initial `email_2fa_enabled`, and creation timestamp. The quota flags are metadata only; experimental owner login is described in [OWNER_LOGIN.md](OWNER_LOGIN.md), Phase 20 adds a separate owner guard; unlimited quota bypass is not implemented. The initial 2FA flag defaults to false and is not changed on reseed.
-- `app_settings`, `_id: global`: Firangi display name, “Hey Firangi” wake phrase, configured Gemini model, optional UPI values, maintenance disabled, strict single-session flag enabled, and creation timestamp. Enforcement of the flags is future work.
+- `app_settings`, `_id: global`: Firangi display name, “Hey Firangi” wake phrase, configured Gemini model, optional UPI values, maintenance disabled, strict single-session flag enabled, and creation timestamp. Production HTTP maintenance enforcement is separate from health status; see `HEALTH_AND_LOGGING.md`. Strict single-session behavior has separate route-specific guards and limitations.
 - `app_releases`, `version_code: 0`: an **unpublished draft**, with no download URL or expected hashes and minimum version zero. It is not an official APK. Future updater code must ignore drafts and validate official release metadata.
 - `plans`, `plan_id: starter`, `pro`, `ultra`, and `owner`: inactive initial records and planning quotas described in [PLAN_LIMITS.md](PLAN_LIMITS.md). Owner is non-public and owner-only; the seed refuses an existing owner plan that lacks these restrictions. No quota or access enforcement is implemented yet.
 

@@ -13,7 +13,7 @@ are not assessed by this APIRoute-only test; adding those requires separate revi
 
 | Method and path | Present source policy / limitation |
 |---|---|
-| GET `/`, `/health` | Public; no application rate limiter. Health reads database and reports maintenance but does not enforce it. Edge protection is needed. |
+| GET `/`, `/health` | Public; no application rate limiter. Health reads database and reports maintenance. Production middleware separately gates `/` and exempts health. Edge protection is needed. |
 | GET `/auth/profile` | User session, `profile` bucket after session validation. |
 | POST `/auth/signup`, `/auth/signup/resend` | `otp_send` bucket; resend also has a server-time cooldown. Validation precedes route limiter. |
 | POST `/auth/signup/verify` | `otp_verify` bucket. |

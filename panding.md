@@ -161,7 +161,7 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 ### Phase 10 — Errors/health
 
 - [x] **Task 58:** Live health reads aur read failures test karo. *Container test mein live health read aur MongoDB stop ke baad no-store 503 verify hua; production deployment alag pending. Run #52812995194.*
-- [ ] **Task 59:** Maintenance policy enforcement verify karo.
+- [ ] **Task 59:** Maintenance policy enforcement verify karo. *Production HTTP gate added with primary/majority reads, fail-closed errors, health and authenticated logout exceptions, and fake ASGI tests; disposable replica CI verification pending. Not an in-flight cancellation barrier; actual deployment/mixed versions remain unverified.*
 - [ ] **Task 60:** Proxy logs ki privacy review karo.
 - [ ] **Task 61:** Hosting logs aur redaction review karo.
 - [ ] **Task 62:** Monitoring implement aur verify karo.
@@ -1327,7 +1327,7 @@ Neeche purana phase-wise consolidated summary aur uske baad historical progress 
 - **Phase 07 — Plan seed:** Inactive plan records aur preserve-on-reseed behavior live DB par verify karo; real prices, limits, activation aur owner access policy decide/implement karo. Sample plans quota enforce nahi karte.
 - **Phase 08 — Storage models:** Live MongoDB/BSON roundtrip, indexes, sensitive-field handling aur validation ko future repositories/routes ke saath test karo; models khud authorization ya payment enforcement nahi hain.
 - **Phase 09 — Rate limiting:** Current auth/integrity JSON-model routes par 16 KiB/5 second bounded intake + duplicate-key, nonfinite JSON (float-overflow notation samet) aur ambiguous framing guards add hain; ye edge limits ya global provider budget nahi hain. Live concurrent MongoDB pipeline/failover aur trusted proxy/IP behavior test karo; har future endpoint, provider-wide send budget, edge abuse controls aur relevant cooldowns cover karo. Existing guards multiple routes par hain, sab future routes par automatic nahi.
-- **Phase 10 — Errors/health:** API responses/errors par forced no-store, selected auth/integrity request bounds aur timeout/size/media errors ke generic codes add/test hain; proxy behavior unverified hai. Concurrent health reads Motor Futures ke saath coroutine-wrapped hain; scripted driver reads aur failure/cancellation ke fake tests add hain; live health/read failure, maintenance policy enforcement, proxy/hosting logs aur redaction review karo; monitoring/alerting aur production error handling verify karo.
+- **Phase 10 — Errors/health:** API responses/errors par forced no-store, selected auth/integrity request bounds aur timeout/size/media errors ke generic codes add/test hain; proxy behavior unverified hai. Concurrent health reads Motor Futures ke saath coroutine-wrapped hain; scripted driver reads aur failure/cancellation ke fake tests add hain; live health/read failure, maintenance policy enforcement evidence, proxy/hosting logs aur redaction review karo; monitoring/alerting aur production error handling verify karo.
 
 ### 11–20: Signup, sessions aur owner access
 
@@ -1731,7 +1731,7 @@ Neeche purana phase-wise consolidated summary aur uske baad historical progress 
 - [x] ✅ Mocked health, database failures, invalid requests, secret redaction aur partial-response failure tests pass; Docker/local Uvicorn command mein access logs disable kiye.
 - ⏳ Isolated live MongoDB par health read test run karna aur Docker image/startup verify karna; yahan server/Docker available nahi hain.
 - ⏳ Reverse proxy, cloud aur third-party logs ka privacy audit karna; safe application logger unhe control nahi karta.
-- ⏳ Maintenance enforcement aur future auth/billing-specific error codes implement karna; health endpoint sirf status report karta hai.
+- ⏳ Production maintenance middleware ka replica/deployment verification aur future auth/billing-specific error codes pending; health endpoint khud sirf status report karta hai.
 - ⏳ Live verification aur deployment log audit ke baad Phase 10 final acceptance mark karna.
 
 ### Verification results
