@@ -54,6 +54,12 @@ The application middleware overrides `Cache-Control` with `no-store` and adds `P
 
 Current auth and integrity JSON-model routes have bounded request intake before parsing; scope, limits and limitations are documented in [REQUEST_BOUNDS.md](REQUEST_BOUNDS.md). These are not edge/proxy protections.
 
+## Optional one-shot health probe
+
+`HEALTH_PROBE_REFERENCE.md` describes an opt-in process that returns sanitized
+health/maintenance/unavailable status. It is not scheduled, deployed or connected
+to notifications and does not establish real uptime or alert delivery.
+
 ## Logging and privacy
 
 The `firangi` application logger emits JSON with only timestamp, level, an allowlisted event/error code, status, and valid request ID. Unrecognized extras, nested metadata, raw message text, and exception details are omitted, so OTPs, passwords, SMTP/Gemini keys, tokens, UTRs, and request bodies are not deliberately recorded by this logger. This is data minimization, not a general-purpose redactor for arbitrary logs. Future code must use the safe logger and must not log secrets elsewhere.
