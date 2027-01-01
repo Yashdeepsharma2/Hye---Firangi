@@ -62,6 +62,7 @@ class CIContractTests(unittest.TestCase):
         container_job = workflow.split("  container-smoke:", 1)[1].split("  tests:", 1)[0]
         self.assertIn("github.event_name == 'workflow_dispatch'", container_job)
         self.assertIn("backend-api/tools/ci_container_smoke.sh", container_job)
+        self.assertIn("backend-api/tools/ci_edge_proxy_smoke.sh", container_job)
         self.assertIn("docker compose -p firangici down -v", container_job)
         self.assertNotIn("${{ secrets.", container_job)
         script = (ROOT / "backend-api/tools/ci_container_smoke.sh").read_text()
