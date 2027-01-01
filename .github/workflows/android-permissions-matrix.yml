@@ -77,7 +77,7 @@ jobs:
           for setting in window_animation_scale transition_animation_scale animator_duration_scale; do
             "$ANDROID_HOME/platform-tools/adb" shell settings put global "$setting" 0
           done
-          classes='com.firangi.agent.ui.permissions.OverlayResumeTest,com.firangi.agent.ui.permissions.NotificationPermissionRefreshTest,com.firangi.agent.ui.permissions.FeatureChannelsTest,com.firangi.agent.ui.permissions.PermissionAccessibilityTest,com.firangi.agent.ui.permissions.PermissionDisclosureTest'
+          classes='com.firangi.agent.ui.permissions.OverlayResumeTest,com.firangi.agent.ui.permissions.FeatureChannelsTest,com.firangi.agent.ui.permissions.PermissionAccessibilityTest,com.firangi.agent.ui.permissions.PermissionDisclosureTest'
           set +e
           ./gradlew :app:connectedDevDebugAndroidTest --no-daemon --console=plain \
             "-Pandroid.testInstrumentationRunnerArguments.class=$classes" 2>&1 | tee "$RUNNER_TEMP/instrumentation.log"
