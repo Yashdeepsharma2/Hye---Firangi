@@ -118,7 +118,7 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [ ] **Task 28:** Real inbox delivery test karo.
 - [ ] **Task 29:** Bounce aur rejection behavior test karo.
 - [x] **Task 30:** Mail retry aur uncertain delivery behavior verify karo. *Actual SMTP client aur local scripted STARTTLS server par acceptance, temporary/permanent DATA rejection, lost response, bounded retry aur TLS failure test hue; real Brevo/inbox delivery alag pending. Run #52887812065.*
-- [ ] **Task 31:** Durable mail outbox implement karo. *Payload-free, disconnected Mongo state-transition experiment added; replica verification pending. No message payload, auth integration, encryption, worker, provider delivery or operational recovery implemented. See docs/DURABLE_MAIL_OUTBOX_DESIGN.md.*
+- [ ] **Task 31:** Durable mail outbox implement karo. *Payload-free, disconnected Mongo state-transition experiment added; single-node disposable replica tests passed in run #53116418781, including synthetic process exits and lost responses. No message payload, auth integration, encryption, worker, provider delivery or operational recovery implemented. See docs/DURABLE_MAIL_OUTBOX_DESIGN.md.*
 - [ ] **Task 32:** Mail recovery procedure implement/test karo. *Failure cases and prerequisites documented in docs/DURABLE_MAIL_OUTBOX_DESIGN.md; provider-specific operator recovery, live delivery, monitoring and tested durable recovery remain pending.*
 
 ### Phase 06 — Initial seed

@@ -48,11 +48,15 @@ A timeout/cancellation is an unknown outcome, not a failed write or permission
 to dispatch. This experiment does not itself make a safe outbox or guarantee
 exactly-once delivery. Do not use it with real accounts, production data or mail.
 
-Tests include fake-driver validation and optional disposable-replica transaction,
-concurrent-claim, stale-lease, malformed-state and terminal-unknown scenarios.
-Only see `panding.md` for whether live replica tests passed. They do not prove
-partitions, worker pauses around external sends, key management, provider
-semantics or actual business-state consistency. A future implementation needs
+Tests include fake-driver validation and disposable-replica transaction,
+concurrent-claim/begin/finish, stale-lease, malformed-state and terminal-unknown
+scenarios. The replica job in [manual run #53116418781](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/53116418781)
+passed with no skipped backend cases at `f039d66`. It uses an isolated
+single-node replica: response loss is injected after a successful database call,
+and abrupt worker exits are synthetic and do not perform a send. These tests do
+not prove real network partitions, replica election behavior for this prototype,
+worker pauses around external sends, key management, provider semantics or actual
+business-state consistency. A future implementation needs
 independently reviewed payload protection, purpose-specific eligibility,
 retention, controlled integration and the acceptance checks below.
 
