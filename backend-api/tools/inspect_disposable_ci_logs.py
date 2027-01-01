@@ -92,14 +92,15 @@ def api_log(path: str) -> str:
             # The CLI may include a signed URL in stderr; classify without
             # printing any part of it. Do not store diagnostic text.
             error = result.stderr.decode("utf-8", errors="replace").lower()
-            category = next((code for code in ("401", "403", "404", "429", "500", "502", "503")
+            category = next((code for code in ("301", "302", "307", "308", "401", "403", "404", "429", "500", "502", "503")
                              if re.search(r"\b" + code + r"\b", error)), None)
             if category is None:
                 terms = ("eof", "redirect", "permission", "unauthorized", "forbidden", "not found",
                          "connection", "network", "timeout", "certificate", "tls", "dns", "binary",
-                         "too large", "write", "file", "limit", "api", "authentication", "http")
+                         "too large", "write", "file", "limit", "api", "authentication", "http",
+                         "failed", "error", "unavailable", "stdout", "stderr", "redirects")
                 category = next((term for term in terms if term in error), "other")
-            raise LogDownloadError(f"{category}; exit {result.returncode}")
+            raise LogDownloadError(f"{category}; exit {result.returncode}; stderr bytes {len(result.stderr)}; output bytes {file.tell()}")
         size = file.tell()
         if not 0 < size < MAX_LOG_BYTES:
             raise ValueError("Invalid log size")
