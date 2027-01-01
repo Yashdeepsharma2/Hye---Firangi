@@ -3,6 +3,7 @@ name: Android permission emulator matrix (manual)
 # Synthetic emulator coverage, not physical OEM/device or release evidence.
 on:
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read

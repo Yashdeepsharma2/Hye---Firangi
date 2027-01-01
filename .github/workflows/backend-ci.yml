@@ -24,6 +24,11 @@ jobs:
     if: ${{ github.event_name == 'workflow_dispatch' }}
     uses: ./.github/workflows/android-synthetic-release-check.yml
 
+  android-permissions-matrix:
+    # Selected emulator versions, triggered explicitly via the existing manual workflow.
+    if: ${{ github.event_name == 'workflow_dispatch' }}
+    uses: ./.github/workflows/android-permissions-matrix.yml
+
   container-smoke:
     # Disposable development configuration only; no external secrets/accounts.
     if: ${{ github.event_name == 'workflow_dispatch' }}
