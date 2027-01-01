@@ -152,4 +152,36 @@ for i in $(seq 1 30); do
 done
 [[ "$found" == true ]] || { echo '::error title=Synthetic release::Sign-in screen not observed'; exit 1; }
 "$adb" uninstall com.firangi.agent >/dev/null
-printf '%s\n' '::notice title=Synthetic release fixture::Two-pass test-key APK, R8/native mapping, resource canary, selected manifest boundaries and API 35 sign-in passed. Not a real release, attestation or production/device proof.'
+
+# Install a real synthetic feature split beside the same base APK. The policy is
+# intentionally fail closed: the current digest only covers the base APK.
+cat > "$SYNTHETIC_WORK/split-manifest.xml" <<'SPLIT'
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.firangi.agent" split="ci_synthetic" android:versionCode="1"
+    android:isFeatureSplit="true">
+    <application android:hasCode="false" />
+</manifest>
+SPLIT
+"$ANDROID_HOME/build-tools/35.0.0/aapt2" link --manifest "$SYNTHETIC_WORK/split-manifest.xml" \
+    -I "$ANDROID_HOME/platforms/android-35/android.jar" --min-sdk-version 26 --target-sdk-version 35 \
+    -o "$SYNTHETIC_WORK/split-unsigned.apk"
+"$ANDROID_HOME/build-tools/35.0.0/zipalign" -f 4 "$SYNTHETIC_WORK/split-unsigned.apk" "$SYNTHETIC_WORK/split-aligned.apk"
+"$ANDROID_HOME/build-tools/35.0.0/apksigner" sign --ks "$SYNTHETIC_WORK/test-only.p12" --ks-key-alias fixture \
+    --ks-pass pass:testonly123 --key-pass pass:testonly123 --out "$SYNTHETIC_WORK/split.apk" "$SYNTHETIC_WORK/split-aligned.apk"
+"$adb" install-multiple "$SYNTHETIC_WORK/synthetic.apk" "$SYNTHETIC_WORK/split.apk" >/dev/null
+"$adb" shell pm path com.firangi.agent > "$SYNTHETIC_WORK/split-paths.txt"
+grep -q 'split_ci_synthetic.apk' "$SYNTHETIC_WORK/split-paths.txt"
+"$adb" shell am start -W -n com.firangi.agent/.MainActivity > "$SYNTHETIC_WORK/split-start.txt"
+grep -q 'Status: ok' "$SYNTHETIC_WORK/split-start.txt"
+split_blocked=false
+for i in $(seq 1 30); do
+    "$adb" shell uiautomator dump /sdcard/firangi-split-ui.xml >/dev/null 2>&1 || true
+    "$adb" shell cat /sdcard/firangi-split-ui.xml > "$SYNTHETIC_WORK/split-ui.xml" 2>/dev/null || true
+    if grep -q 'text="App verification unavailable"' "$SYNTHETIC_WORK/split-ui.xml"; then split_blocked=true; break; fi
+    if grep -q 'text="Sign in"' "$SYNTHETIC_WORK/split-ui.xml"; then break; fi
+    sleep 2
+done
+[[ "$split_blocked" == true ]] || { echo '::error title=Synthetic split::Split install did not reach the expected lockout'; exit 1; }
+grep -q 'Required verification information is unavailable.' "$SYNTHETIC_WORK/split-ui.xml"
+"$adb" uninstall com.firangi.agent >/dev/null
+printf '%s\n' '::notice title=Synthetic release fixture::Two-pass test-key APK, R8/native mapping, resource canary, selected manifest boundaries, API 35 sign-in and split lockout passed. Not a real release, attestation or production/device proof.'
