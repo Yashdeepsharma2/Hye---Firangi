@@ -21,7 +21,19 @@ done
 cat > "$tmp/Dockerfile" <<'DOCKERFILE'
 FROM python:3.11-slim
 COPY . /context/
-RUN python -c 'from pathlib import Path; p=Path("/context"); good=["requirements.txt","app/main.py","app/core/module.py"]; bad=[".env",".env.production","credentials.json","app/core/.env.production","app/core/secret.pem","app/core/data.json","app/core/__pycache__/cache.py","tests/leak.py","tools/leak.py"]; assert all((p/x).is_file() for x in good), "required context source missing"; assert not any((p/x).exists() for x in bad), "disallowed synthetic file in build context"'
 DOCKERFILE
-docker build --tag "$image" "$tmp"
+if ! docker build --tag "$image" "$tmp"; then
+  echo '::error title=Docker context test::Synthetic context image did not build'
+  exit 1
+fi
+# Paths are fixed synthetic fixture names, never real deployment data.
+docker run --rm "$image" python -c '
+from pathlib import Path
+p=Path("/context")
+good=["requirements.txt","app/main.py","app/core/module.py"]
+bad=[".env",".env.production","credentials.json","app/core/.env.production","app/core/secret.pem","app/core/data.json","app/core/__pycache__/cache.py","tests/leak.py","tools/leak.py"]
+errors = ["missing "+x for x in good if not (p/x).is_file()] + ["unexpected "+x for x in bad if (p/x).exists()]
+for error in errors: print("::error title=Docker context test::"+error)
+raise SystemExit(bool(errors))
+'
 echo '::notice title=Docker context filter::Synthetic allow/deny cases passed; not a secret scan or deployment verification.'
