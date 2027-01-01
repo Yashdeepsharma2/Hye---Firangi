@@ -29,7 +29,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Synthetic activity launch only: no clock, settings app, microphone, or physical device. */
+/** Synthetic recognition/intent tests plus one real emulator Settings launch; no physical device. */
 @RunWith(AndroidJUnit4::class)
 class LocalCommandsUiTest {
     @get:Rule val compose = createComposeRule()
@@ -41,7 +41,11 @@ class LocalCommandsUiTest {
     private class FakeRecognition : RecognitionControl {
         var report: ((String, String?) -> Unit)? = null
         var starts = 0
-        override fun start(language: SpeechSample, expectedEpoch: Long) { starts++ }
+        var startFailure: String? = null
+        override fun start(language: SpeechSample, expectedEpoch: Long) {
+            starts++
+            startFailure?.let { report?.invoke(it, null) }
+        }
         override fun cancel(message: String?) { if (message != null) report?.invoke(message, null) }
         fun result(text: String) { report?.invoke("Result (review before using):", text) }
     }
@@ -134,6 +138,17 @@ class LocalCommandsUiTest {
         compose.onNodeWithText("Review transcript as a command").performScrollTo().performClick()
         compose.onNodeWithText("Recognition is no longer current. Start again.").performScrollTo().assertExists()
         compose.runOnIdle { assertEquals(1, started.size) }
+    }
+
+    @Test fun unavailableRecognitionOffersNoBackendFallbackOrAutomaticCommand() {
+        val recognition = FakeRecognition().apply { startFailure = "No on-device recognition service is available on this device." }
+        content(recognition)
+        compose.onNodeWithText("Start one-shot recognition").performScrollTo().performClick()
+        compose.onNodeWithText("Start").performClick()
+        compose.onNodeWithText("Recognition: No on-device recognition service is available on this device.").performScrollTo().assertExists()
+        compose.onNodeWithText("Review transcript as a command").assertDoesNotExist()
+        compose.onNodeWithText("Manual tools only. No wake listener, backend audio fallback, or automatic voice action is connected.").performScrollTo().assertExists()
+        compose.runOnIdle { assertEquals(1, recognition.starts); assertTrue(started.isEmpty()) }
     }
 
     @Test fun applicationRequestUsesNarrowCategoryOnlyAfterConfirmation() {

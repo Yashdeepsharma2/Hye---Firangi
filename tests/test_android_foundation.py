@@ -214,8 +214,10 @@ class AndroidFoundationTests(unittest.TestCase):
         recognition = (src / "voice/OnDeviceSpeechPreview.kt").read_text()
         for part in ("isOnDeviceRecognitionAvailable", "createOnDeviceSpeechRecognizer", "RECORD_AUDIO", "ForegroundPresence.activityResumed", "register(expectedEpoch)", "EXTRA_PREFER_OFFLINE", "20_000", "recognizer?.cancel()", "recognizer?.destroy()"):
             self.assertIn(part, recognition)
-        for forbidden in ("LocalCommands.parse", "okhttp", "java.net", "FileOutputStream"):
+        for forbidden in ("LocalCommands.parse", "okhttp", "java.net", "FileOutputStream",
+                          "SessionClient", "ApiNetwork", "HttpURLConnection", "WebView", "createSpeechRecognizer("):
             self.assertNotIn(forbidden, recognition)
+        self.assertIn("No backend fallback or automatic commands.", (src / "voice/VoiceToolsScreen.kt").read_text())
         speech = (src / "voice/SpeechPreview.kt").read_text()
         for part in ("isNetworkConnectionRequired", "register(expectedEpoch)", "options.sample.words", "engine?.stop()", "engine?.shutdown()", "15_000"):
             self.assertIn(part, speech)
