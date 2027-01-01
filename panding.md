@@ -4,7 +4,7 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 
 ## Numbered pending tasks — main checklist
 
-**Total: 820 individual tasks**: 213 completed aur 607 pending, 100 phases aur 5 shared categories mein. Partial code, mocks, drafts ya plans ko completion mat samjho. Ek task tabhi check/remove karo jab uska implementation aur zaroori verification poora ho; task numbers stable rakho.
+**Total: 820 individual tasks**: 214 completed aur 606 pending, 100 phases aur 5 shared categories mein. Partial code, mocks, drafts ya plans ko completion mat samjho. Ek task tabhi check/remove karo jab uska implementation aur zaroori verification poora ho; task numbers stable rakho.
 
 **Latest CI/log and design verification:** Manual [#53076419688](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/53076419688), `f6f2ed3`, verified backend/source, disposable Mongo and planned election, container, Android debug/synthetic release (102 emulator cases, zero failures/skips), and a read-only job that inspected selected logs from completed same-branch run #53075573442. It reported 959 backend passes and 1,062 disposable replica cases without skips, without printing raw logs. Earlier direct API log-download attempts failed; the successful job uses `gh run view --job --log`. An independent-provider, server-verified attestation **design only** is documented; no attestation provider is selected, integrated, independently reviewed or enabled. Local backend 959 passed/103 skipped, source checks 52 passed and pip check passed. See `docs/CI_LOG_INSPECTION.md` and `docs/INDEPENDENT_ATTESTATION_DESIGN.md`.
 
@@ -118,8 +118,8 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [ ] **Task 28:** Real inbox delivery test karo.
 - [ ] **Task 29:** Bounce aur rejection behavior test karo.
 - [x] **Task 30:** Mail retry aur uncertain delivery behavior verify karo. *Actual SMTP client aur local scripted STARTTLS server par acceptance, temporary/permanent DATA rejection, lost response, bounded retry aur TLS failure test hue; real Brevo/inbox delivery alag pending. Run #52887812065.*
-- [ ] **Task 31:** Durable mail outbox implement karo.
-- [ ] **Task 32:** Mail recovery procedure implement/test karo.
+- [ ] **Task 31:** Durable mail outbox implement karo. *Proposed transaction, lease/fencing, uncertain SMTP outcome, secret custody and verification boundaries documented in docs/DURABLE_MAIL_OUTBOX_DESIGN.md; no outbox or durable worker implemented.*
+- [ ] **Task 32:** Mail recovery procedure implement/test karo. *Failure cases and prerequisites documented in docs/DURABLE_MAIL_OUTBOX_DESIGN.md; provider-specific operator recovery, live delivery, monitoring and tested durable recovery remain pending.*
 
 ### Phase 06 — Initial seed
 
@@ -155,19 +155,19 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [x] **Task 53:** Trusted proxy aur client IP behavior test karo. *Uvicorn loopback tests ne disabled, untrusted aur trusted proxy peer behavior verify kiya; hosted container smoke ne running process ka proxy-header flag verify kiya. Run #52886318915; deployed proxy configuration separately pending.*
 - [ ] **Task 54:** Har future endpoint ke liye rate-limit coverage decide karo. *Current 23 business routes inventoried in docs/ROUTE_ABUSE_INVENTORY.md and a method/path/handler change detector added. It is not guard enforcement; early invalid/unauthenticated traffic, future routes and deployed edge policy remain pending.*
 - [ ] **Task 55:** Provider-wide send budget implement karo. *Partial: shared-database per-attempt hourly/daily guard for configured SMTP and retries implemented; provider-account-wide scope, external sender coordination, actual quota and production verification pending. Disposable Mongo and planned-election synthetic tests passed run #52952629486; see `docs/MAIL_SEND_BUDGET.md`.*
-- [ ] **Task 56:** Edge abuse controls implement karo.
+- [ ] **Task 56:** Edge abuse controls implement karo. *Internal NGINX reference implements peer rate/connection/body limits and selected forwarded-header controls; synthetic single-peer tests passed #53100374343. No deployed TLS edge, trusted proxy chain, distributed abuse testing or production tuning; see docs/EDGE_PROXY_REFERENCE.md.*
 - [x] **Task 57:** Relevant endpoint cooldowns cover karo. *Current signup resend, password-reset, session-transfer aur owner-2FA mail paths enforce 60-second server-time cooldowns; two service instances, concurrent attempts, blocked immediate retry aur artificially elapsed recovery tested on disposable Mongo in run #52958495323. Fake queue only; future endpoints, actual provider and edge abuse remain separate.*
 
 ### Phase 10 — Errors/health
 
 - [x] **Task 58:** Live health reads aur read failures test karo. *Container test mein live health read aur MongoDB stop ke baad no-store 503 verify hua; production deployment alag pending. Run #52812995194.*
 - [x] **Task 59:** Maintenance policy enforcement verify karo. *Production HTTP gate checked with fake ASGI tests and majority-written on/off/malformed transitions on a disposable Mongo replica, including real ASGI requests (#53095820837). Exact health/authenticated-logout exemptions and fail-closed errors apply; already-admitted work, non-HTTP/background jobs, mixed versions and real deployment remain outside this test.*
-- [ ] **Task 60:** Proxy logs ki privacy review karo.
+- [ ] **Task 60:** Proxy logs ki privacy review karo. *Internal reference disables access/error logs and synthetic query marker absent in container logs (#53100374343); actual proxy, platform/CDN logs, sanitized observability and privacy review remain pending.*
 - [ ] **Task 61:** Hosting logs aur redaction review karo.
 - [ ] **Task 62:** Monitoring implement aur verify karo.
 - [ ] **Task 63:** Alerting implement aur verify karo.
 - [ ] **Task 64:** Production error handling verify karo.
-- [ ] **Task 65:** Proxy par no-store behavior verify karo.
+- [x] **Task 65:** Proxy par no-store behavior verify karo. *Isolated reference NGINX tested against deliberately cacheable synthetic upstream and real disposable API; no-store passed for 200/404/413/429/502 and an upstream outage, plus real API 200/503 (#53100374343). Actual production ingress/CDN and caches remain unverified.*
 
 ### Phase 11 — Signup
 
@@ -2251,6 +2251,12 @@ Synthetic ASGI/FastAPI aur math intake tests add/update kiye; profile Unicode ke
 - The disconnected context-memory prototype caps each task at the earliest of its original token expiry, session expiry and absolute TTL. Subsequent refreshed principals do not extend an existing task; checks use wall and monotonic deadlines. Clock-controlled tests cover expiry, rollback/forward jumps, lazy pruning and invalid wall clocks. No background erasure, logout/stop integration, fresh revocation check, cross-worker history or agent connection was added.
 - Full backend suite: **765 passed, 17 skipped, 9 warnings**. Source suite **31 passed**; `pip check`, compileall and `git diff --check` passed. Mongo replica, provider, hosted CI and Android/device tests remain unrun. No consolidated entry has been completed or removed.
 - After a workspace restore warning, all 354 files in the available saved patch matched the workspace under a reverse-apply check. The ignored Python environment was recreated from pinned development requirements; ignored third-party Android build/compile tools were not restored or tested in this batch.
+
+## Latest incremental verification — reference proxy and mail recovery design
+
+- Reference NGINX strips cacheable upstream headers and provides no-store responses, peer limits, request bounds and selected forwarding-header replacement. It is **plaintext internal-only**, not an approved TLS ingress or deployed edge. Hosted manual [#53100374343](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/53100374343), commit `8b9f52a`, passed synthetic proxy 200/404/413/429/502/outage checks and actual disposable API 200/503 through the proxy. Proxy privacy/peer-rate checks are limited to a synthetic marker and one source peer; actual CDN, logging, TLS, distributed load and deployment remain pending. See `docs/EDGE_PROXY_REFERENCE.md`.
+- The same manual run passed all jobs, including backend, disposable Mongo and planned election, container, synthetic release and **106 Android emulator cases, zero failures/skips**. Local backend suite **985 passed / 104 skipped**, repository suite **53 passed**; pip check, compileall and diff check passed. Earlier manual proxy attempts #53099421629, #53099614908 and #53099986157 failed; the latter two showed respectively client deadline too short and an outage that could produce 504 rather than the assumed 502. Tests were corrected without treating those failures as passes.
+- `docs/DURABLE_MAIL_OUTBOX_DESIGN.md` records crash, fencing, uncertain-SMTP, retention and security-review requirements only. No durable outbox, SMTP/provider reconciliation or operator recovery has been implemented; tasks 31 and 32 remain open.
 
 ## Latest incremental verification — production HTTP maintenance gate
 

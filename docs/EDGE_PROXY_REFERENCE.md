@@ -52,4 +52,4 @@ and absence of a synthetic query marker in NGINX container logs. A second
 scenario routes the actual disposable API through the proxy and checks healthy
 and Mongo-unavailable responses. No real credentials, provider, TLS endpoint,
 public proxy/CDN, production logs, multi-user load or distributed attack are
-involved. See `panding.md` for whether a particular run passed.
+involved. Hosted manual run [#53100374343](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/53100374343) passed these scenarios; see `panding.md` for scope and earlier failed attempts.
