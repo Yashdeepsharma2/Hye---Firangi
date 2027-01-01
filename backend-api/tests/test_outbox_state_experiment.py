@@ -193,3 +193,133 @@ def test_replica_rejects_expired_far_future_and_malformed_records():
             finally:
                 client.close()
     run(scenario())
+
+
+class LostReplyCollection:
+    """Test wrapper: apply one real Mongo update, then lose its response."""
+    def __init__(self, collection):
+        self.collection = collection
+
+    def with_options(self, **options):
+        return LostReplyCollection(self.collection.with_options(**options))
+
+    async def find_one_and_update(self, *args, **kwargs):
+        await self.collection.find_one_and_update(*args, **kwargs)
+        raise TimeoutError("synthetic lost response")
+
+
+class LostReplyDatabase:
+    def __init__(self, db):
+        self.db = db
+
+    def __getitem__(self, name):
+        assert name == COLLECTION
+        return LostReplyCollection(self.db[name])
+
+
+@pytest.mark.skipif(not os.getenv("MONGO_REPLICA_TEST_URI"), reason="disposable replica required")
+def test_replica_applied_begin_with_lost_response_does_not_reclaim():
+    async def scenario():
+        client = AsyncIOMotorClient(os.environ["MONGO_REPLICA_TEST_URI"], tz_aware=True,
+                                    serverSelectionTimeoutMS=5000)
+        db = client["firangi_outbox_unknown_" + uuid.uuid4().hex]
+        outbox = SyntheticOutbox(db)
+        try:
+            await db.create_collection(COLLECTION)
+            intent = new_id()
+            async with await client.start_session() as session:
+                await session.with_transaction(lambda s: outbox.enqueue(intent, expiry(), session=s),
+                    read_concern=ReadConcern("snapshot"), write_concern=WriteConcern("majority"),
+                    read_preference=ReadPreference.PRIMARY)
+            lease = await outbox.claim(intent)
+            assert lease is not None
+            with pytest.raises(OutboxUnavailable) as error:
+                await SyntheticOutbox(LostReplyDatabase(db)).begin(lease)
+            assert "synthetic lost response" not in str(error.value)
+            assert (await db[COLLECTION].find_one({"_id": intent}))["state"] == "sending"
+            assert not await outbox.begin(lease)
+            assert await outbox.claim(intent) is None
+        finally:
+            try:
+                await client.drop_database(db.name)
+            finally:
+                client.close()
+    run(scenario())
+
+
+def _isolated_worker_then_exit(pipe, uri, database_name, intent, begin):
+    """Child fixture exits abruptly after the requested DB transition; no SMTP."""
+    async def worker():
+        client = AsyncIOMotorClient(uri, tz_aware=True, serverSelectionTimeoutMS=5000)
+        store = SyntheticOutbox(client[database_name])
+        lease = await store.claim(intent, lease_seconds=30)
+        if lease is None:
+            raise RuntimeError("Synthetic claim failed")
+        if begin and not await store.begin(lease):
+            raise RuntimeError("Synthetic begin failed")
+        pipe.send(True)
+        pipe.close()
+        # Intentionally terminate the worker, without cleanup or a send.
+        os._exit(17)
+    try:
+        asyncio.run(worker())
+    except BaseException:
+        try:
+            pipe.send(False)
+            pipe.close()
+        finally:
+            os._exit(18)
+
+
+@pytest.mark.skipif(not os.getenv("MONGO_REPLICA_TEST_URI"), reason="disposable replica required")
+@pytest.mark.parametrize("begin", [False, True])
+def test_replica_abrupt_worker_exit_before_or_after_begin(begin):
+    import multiprocessing
+
+    async def scenario():
+        uri = os.environ["MONGO_REPLICA_TEST_URI"]
+        client = AsyncIOMotorClient(uri, tz_aware=True, serverSelectionTimeoutMS=5000)
+        db = client["firangi_outbox_worker_" + uuid.uuid4().hex]
+        outbox = SyntheticOutbox(db)
+        process = None
+        parent = child = None
+        try:
+            await db.create_collection(COLLECTION)
+            intent = new_id()
+            async with await client.start_session() as session:
+                await session.with_transaction(lambda s: outbox.enqueue(intent, expiry(), session=s),
+                    read_concern=ReadConcern("snapshot"), write_concern=WriteConcern("majority"),
+                    read_preference=ReadPreference.PRIMARY)
+            ctx = multiprocessing.get_context("spawn")
+            parent, child = ctx.Pipe(duplex=False)
+            process = ctx.Process(target=_isolated_worker_then_exit,
+                                  args=(child, uri, db.name, intent, begin))
+            process.start()
+            child.close()
+            assert await asyncio.to_thread(parent.poll, 20), "synthetic worker timed out"
+            assert parent.recv() is True
+            await asyncio.to_thread(process.join, 10)
+            assert process.exitcode == 17
+            stored = await db[COLLECTION].find_one({"_id": intent})
+            assert stored["state"] == ("sending" if begin else "claimed")
+            if begin:
+                # No resend when the pre-send transition was committed.
+                assert await outbox.claim(intent) is None
+            else:
+                # Advance only disposable fixture data to avoid wall-clock sleep.
+                await db[COLLECTION].with_options(write_concern=WriteConcern("majority")).update_one(
+                    {"_id": intent}, {"$set": {"lease_until": datetime.now(timezone.utc) - timedelta(seconds=1)}})
+                assert await outbox.claim(intent) is not None
+        finally:
+            if process is not None and process.is_alive():
+                process.terminate()
+                await asyncio.to_thread(process.join, 5)
+            if parent is not None:
+                parent.close()
+            if child is not None:
+                child.close()
+            try:
+                await client.drop_database(db.name)
+            finally:
+                client.close()
+    run(scenario())
