@@ -1,5 +1,7 @@
 """Contract tests for the synthetic Android permission matrix reporter."""
 import importlib.util
+import contextlib
+import io
 import tempfile
 import unittest
 from pathlib import Path
@@ -27,16 +29,17 @@ class PermissionMatrixReportTest(unittest.TestCase):
     def test_complete_results_pass(self):
         with tempfile.TemporaryDirectory() as directory:
             self.write_results(directory)
-            reporter.main(directory)
+            with contextlib.redirect_stdout(io.StringIO()):
+                reporter.main(directory)
 
     def test_empty_missing_skipped_or_duplicate_results_fail(self):
         with tempfile.TemporaryDirectory() as directory:
-            with self.assertRaises(SystemExit):
+            with self.assertRaises(SystemExit), contextlib.redirect_stdout(io.StringIO()):
                 reporter.main(directory)
             first = next(iter(reporter.REQUIRED))
             for options in ({"omit": first}, {"failure": first}, {"duplicate": True}):
                 self.write_results(directory, **options)
-                with self.assertRaises(SystemExit):
+                with self.assertRaises(SystemExit), contextlib.redirect_stdout(io.StringIO()):
                     reporter.main(directory)
 
     def test_manual_workflow_covers_selected_versions(self):
