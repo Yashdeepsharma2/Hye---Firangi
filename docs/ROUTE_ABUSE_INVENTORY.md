@@ -16,7 +16,10 @@ exception review. It overrides the user-session dependency and uses fake login
 services, so it does not verify authentication, Mongo atomicity, real IP/proxy
 configuration, production flood resistance or third-party abuse controls. It
 also records examples where invalid input and missing authentication reject
-before a route bucket is consulted; these paths still need edge protection.
+before a route bucket is consulted; these paths still need edge protection. The
+backend and disposable-replica jobs in [run #53130247907](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/53130247907)
+passed with this matrix; the replica job does not turn its fake limiter or
+overridden session dependency into a live edge or production test.
 Documentation endpoints are framework routes: enabled in development, disabled in
 production. `/openapi.json`, `/docs` and `/redoc` need network restriction when
 running development. Static/mounted apps, websockets and middleware-added behavior
