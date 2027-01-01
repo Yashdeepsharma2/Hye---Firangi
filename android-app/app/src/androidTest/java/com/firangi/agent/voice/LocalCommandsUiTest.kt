@@ -1,0 +1,129 @@
+package com.firangi.agent.voice
+
+import android.content.ActivityNotFoundException
+import android.content.ContextWrapper
+import android.content.Intent
+import android.provider.AlarmClock
+import android.provider.Settings
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextClearance
+import androidx.compose.ui.test.performTextInput
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.firangi.agent.core.safety.StopRegistry
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** Synthetic activity launch only: no clock, settings app, microphone, or physical device. */
+@RunWith(AndroidJUnit4::class)
+class LocalCommandsUiTest {
+    @get:Rule val compose = createComposeRule()
+    private val previousPresence = ForegroundPresence.activityResumed
+    private val started = mutableListOf<Intent>()
+    private var failure: RuntimeException? = null
+    @After fun cleanup() { ForegroundPresence.activityResumed = previousPresence }
+
+    private fun content() {
+        compose.setContent {
+            val activity = LocalContext.current
+            val fake = remember(activity) {
+                object : ContextWrapper(activity) {
+                    override fun startActivity(intent: Intent) {
+                        failure?.let { throw it }
+                        started.add(Intent(intent))
+                    }
+                }
+            }
+            CompositionLocalProvider(LocalContext provides fake) { VoiceToolsScreen(onBack = {}) }
+        }
+        compose.runOnIdle { ForegroundPresence.activityResumed = true }
+    }
+
+    private fun review(phrase: String) {
+        compose.onNodeWithText("Type a supported phrase").performScrollTo().performTextClearance()
+        compose.onNodeWithText("Type a supported phrase").performTextInput(phrase)
+        compose.onNodeWithText("Review command").performScrollTo().performClick()
+    }
+
+    @Test fun timerNeedsSpecificConfirmationAndBindsReviewedDuration() {
+        content()
+        review("टाइमर २ मिनट")
+        compose.onNodeWithText("Confirm: Request a 2-minute timer", substring = true).assertExists()
+        compose.runOnIdle { assertTrue(started.isEmpty()) }
+        compose.onNodeWithText("Cancel").performScrollTo().performClick()
+        compose.runOnIdle { assertTrue(started.isEmpty()) }
+        review("timer 60 minutes")
+        compose.onNodeWithText("Confirm action").performScrollTo().performClick()
+        compose.runOnIdle {
+            assertEquals(1, started.size)
+            assertEquals(AlarmClock.ACTION_SET_TIMER, started[0].action)
+            assertEquals(3600, started[0].getIntExtra(AlarmClock.EXTRA_LENGTH, -1))
+            assertFalse(started[0].getBooleanExtra(AlarmClock.EXTRA_SKIP_UI, true))
+        }
+        review("timer 61 minutes")
+        compose.onNodeWithText("Phrase not supported. No action was performed.").performScrollTo().assertExists()
+        compose.runOnIdle { assertEquals(1, started.size) }
+    }
+
+    @Test fun settingsConfirmationCannotRunAfterEditStopOrBackground() {
+        content()
+        review("wifi settings")
+        compose.onNodeWithText("Confirm: Open Wi-Fi settings.", substring = true).assertExists()
+        compose.onNodeWithText("Type a supported phrase").performScrollTo().performTextInput("x")
+        compose.onNodeWithText("Confirm action").assertDoesNotExist()
+        review("wifi settings")
+        compose.runOnIdle { StopRegistry.global.stop() }
+        compose.onNodeWithText("Confirm action").performScrollTo().performClick()
+        compose.onNodeWithText("Action cancelled; review it again.").performScrollTo().assertExists()
+        review("device settings")
+        compose.runOnIdle { ForegroundPresence.activityResumed = false }
+        compose.onNodeWithText("Confirm action").performScrollTo().performClick()
+        compose.runOnIdle { assertTrue(started.isEmpty()); ForegroundPresence.activityResumed = true }
+        review("device settings")
+        compose.onNodeWithText("Confirm action").performScrollTo().performClick()
+        compose.runOnIdle { assertEquals(Settings.ACTION_SETTINGS, started.single().action) }
+    }
+
+    @Test fun applicationRequestUsesNarrowCategoryOnlyAfterConfirmation() {
+        content()
+        review("open calculator")
+        compose.onNodeWithText("Confirm: Open a calculator app.", substring = true).assertExists()
+        compose.runOnIdle { assertTrue(started.isEmpty()) }
+        compose.onNodeWithText("Confirm action").performScrollTo().performClick()
+        compose.runOnIdle {
+            val intent = started.single()
+            assertEquals(Intent.ACTION_MAIN, intent.action)
+            assertEquals(setOf(Intent.CATEGORY_APP_CALCULATOR), intent.categories)
+            assertTrue(intent.extras == null || intent.extras!!.isEmpty)
+            assertEquals(null, intent.data)
+            assertEquals(null, intent.component)
+            assertEquals(null, intent.`package`)
+        }
+        review("open calculator now")
+        compose.onNodeWithText("Phrase not supported. No action was performed.").performScrollTo().assertExists()
+        compose.runOnIdle { assertEquals(1, started.size) }
+    }
+
+    @Test fun permissionAndUnavailableFailuresGiveNoFalseSuccess() {
+        content()
+        compose.runOnIdle { failure = SecurityException("synthetic") }
+        review("location settings")
+        compose.onNodeWithText("Confirm action").performScrollTo().performClick()
+        compose.onNodeWithText("The system did not allow this action.").performScrollTo().assertExists()
+        compose.runOnIdle { failure = ActivityNotFoundException("synthetic") }
+        review("timer 1 minute")
+        compose.onNodeWithText("Confirm action").performScrollTo().performClick()
+        compose.onNodeWithText("No compatible system app is available.").performScrollTo().assertExists()
+        compose.runOnIdle { assertTrue(started.isEmpty()) }
+    }
+}

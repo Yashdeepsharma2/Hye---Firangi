@@ -100,7 +100,7 @@ fun VoiceToolsScreen(onBack: () -> Unit) {
             OutlinedButton(onClick = { speech.stop("Speech preview stopped.") }) { Text("Stop speech") }
         }
         Text("Reviewed local commands", style = MaterialTheme.typography.titleMedium)
-        Text("Exact phrases only: battery, wifi settings, bluetooth settings, sound settings, display settings, accessibility settings, notification settings, location settings, airplane mode settings, device settings, alarms, timer 1 minute, timer 2 minutes (1–60), टाइमर २ मिनट. Some Hindi/Hinglish aliases are supported. Notification settings opens this app’s settings. Settings are opened only; no setting is changed automatically. Review each action before running it.")
+        Text("Exact phrases only: battery, wifi settings, bluetooth settings, sound settings, display settings, accessibility settings, notification settings, location settings, airplane mode settings, device settings, alarms, open calculator, open calendar, timer 1 minute, timer 2 minutes (1–60), टाइमर २ मिनट. Some Hindi/Hinglish aliases are supported. Notification settings opens this app’s settings. Settings are opened only; no setting is changed automatically. App commands ask Android to choose a compatible app, which may receive that request. Review each action before running it.")
         Text("Text stays in this screen's memory; your keyboard provider may process it. Do not enter secrets.")
         OutlinedTextField(value = input, onValueChange = {
             if (it.length <= 80) { input = it; pending = null }

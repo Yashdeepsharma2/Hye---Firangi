@@ -33,6 +33,10 @@ object LocalCommandExecutor {
             LocalCommand.AIRPLANE_MODE_SETTINGS -> Intent(Settings.ACTION_AIRPLANE_MODE_SETTINGS)
             LocalCommand.DEVICE_SETTINGS -> Intent(Settings.ACTION_SETTINGS)
             LocalCommand.SHOW_ALARMS -> Intent(AlarmClock.ACTION_SHOW_ALARMS)
+            // System resolver chooses an installed app; no arbitrary package, URL,
+            // data, extras, or action inside that app is supplied.
+            LocalCommand.OPEN_CALCULATOR -> Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_CALCULATOR)
+            LocalCommand.OPEN_CALENDAR -> Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_CALENDAR)
             LocalCommand.TIMER -> {
                 val minutes = proposal.minutes ?: return "Timer unavailable."
                 if (minutes !in 1..60) return "Timer unavailable."

@@ -51,6 +51,15 @@ fun main() {
     LocalCommandExecutor.execute(context, LocalCommands.parse("notification settings")!!)
     check(context.started?.action == Settings.ACTION_APP_NOTIFICATION_SETTINGS)
     check(context.started?.extras == mapOf(Settings.EXTRA_APP_PACKAGE to context.packageName))
+    for ((phrase, category) in listOf("open calculator" to Intent.CATEGORY_APP_CALCULATOR,
+                                      "कैलेंडर खोलो" to Intent.CATEGORY_APP_CALENDAR)) {
+        context.started = null
+        LocalCommandExecutor.execute(context, LocalCommands.parse(phrase)!!)
+        check(context.started?.action == Intent.ACTION_MAIN)
+        check(context.started?.categories == setOf(category))
+        check(context.started?.extras?.isEmpty() == true)
+    }
+    check(LocalCommands.parse("open calculator now") == null)
     context.error = ActivityNotFoundException()
     check(LocalCommandExecutor.execute(context, LocalCommands.parse("timer 1 minute")!!) == "No compatible system app is available.")
     context.error = SecurityException()
