@@ -11,6 +11,11 @@ import resource
 import subprocess
 import tempfile
 
+class LogDownloadError(ValueError):
+    def __init__(self, category: str):
+        self.category = category
+
+
 MAX_LOG_BYTES = 32 * 1024 * 1024
 REPO = re.compile(r"[A-Za-z0-9_.-]{1,100}/[A-Za-z0-9_.-]{1,100}\Z")
 NUMBER = re.compile(r"[1-9][0-9]{0,19}\Z")
@@ -81,8 +86,17 @@ def api_log(path: str) -> str:
     def limit_file_size() -> None:
         resource.setrlimit(resource.RLIMIT_FSIZE, (MAX_LOG_BYTES, MAX_LOG_BYTES))
     with tempfile.TemporaryFile() as file:
-        subprocess.run(["gh", "api", path], stdout=file, stderr=subprocess.DEVNULL,
-                       timeout=90, check=True, preexec_fn=limit_file_size)
+        result = subprocess.run(["gh", "api", path], stdout=file, stderr=subprocess.PIPE,
+                                timeout=90, check=False, preexec_fn=limit_file_size)
+        if result.returncode != 0:
+            # The CLI may include a signed URL in stderr; classify without
+            # printing any part of it. Do not store diagnostic text.
+            error = result.stderr.decode("utf-8", errors="replace").lower()
+            category = next((code for code in ("401", "403", "404", "429", "500", "502", "503")
+                             if re.search(r"\b" + code + r"\b", error)), None)
+            if category is None:
+                category = "eof" if "eof" in error else "other"
+            raise LogDownloadError(category)
         size = file.tell()
         if not 0 < size < MAX_LOG_BYTES:
             raise ValueError("Invalid log size")
@@ -112,7 +126,8 @@ def main() -> None:
     except (OSError, ValueError, subprocess.SubprocessError) as error:
         # Only this fixed stage and exception category are exposed; neither API
         # messages nor raw log contents are printed.
-        category = ("command failed" if isinstance(error, subprocess.CalledProcessError)
+        category = (f"download category {error.category}" if isinstance(error, LogDownloadError)
+                    else "command failed" if isinstance(error, subprocess.CalledProcessError)
                     else "command timed out" if isinstance(error, subprocess.TimeoutExpired)
                     else "unexpected input")
         print(f"::error title=Disposable CI log inspection::{stage}: {category}; no raw log disclosed.")
