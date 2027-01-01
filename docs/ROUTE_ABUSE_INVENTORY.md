@@ -6,6 +6,17 @@ method/path/handler set in both application modes. It does **not** prove that a
 limiter, authentication, body bound or response policy runs correctly. A change
 inside an existing handler can bypass a guard without changing the inventory.
 Functional tests, reviewer inspection and live edge assessment remain necessary.
+
+The synthetic HTTP matrix in `backend-api/tests/test_route_rate_limit_matrix.py`
+checks each currently inventoried route's bucket decision or explicit no-route-
+bucket exception. With fake limiter decisions it verifies 429, limiter-unavailable
+503, no-store, bucket names and ordering including the second transfer/owner OTP
+checks. A route-set check makes a new method/path require deliberate matrix or
+exception review. It overrides the user-session dependency and uses fake login
+services, so it does not verify authentication, Mongo atomicity, real IP/proxy
+configuration, production flood resistance or third-party abuse controls. It
+also records examples where invalid input and missing authentication reject
+before a route bucket is consulted; these paths still need edge protection.
 Documentation endpoints are framework routes: enabled in development, disabled in
 production. `/openapi.json`, `/docs` and `/redoc` need network restriction when
 running development. Static/mounted apps, websockets and middleware-added behavior
