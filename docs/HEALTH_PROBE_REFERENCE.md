@@ -1,8 +1,9 @@
 # One-shot health probe — reference, not deployed monitoring
 
 `backend-api/tools/health_probe.py` is an opt-in, one-shot checker for the
-existing `/health` endpoint. It is not started by the API, container, CI, or a
-scheduler, and does not itself send alerts, retry or maintain incident state.
+existing `/health` endpoint. It is not automatically operated by the API,
+container, CI or a scheduler (CI only runs synthetic test invocations), and does
+not itself send alerts, retry or maintain incident state.
 A separate opt-in watcher with a generic webhook is described in
 `HEALTH_WATCH_REFERENCE.md`. No hosting provider, real webhook, escalation owner,
 SLO or operational monitoring has been configured or verified. Tasks 62 and 63

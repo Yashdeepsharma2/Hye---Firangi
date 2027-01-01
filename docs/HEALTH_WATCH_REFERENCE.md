@@ -1,8 +1,8 @@
 # Optional health watcher and generic webhook
 
 `backend-api/tools/health_watch.py` is an **opt-in, separate process**, not
-started by the app, Docker Compose, CI or a scheduler. It can send a minimal
-fixed JSON event to a generic HTTPS webhook based on the existing health probe.
+automatically operated by the app, Docker Compose, CI or a scheduler (CI only
+runs synthetic test invocations). It can send a minimal fixed JSON event to a generic HTTPS webhook based on the existing health probe.
 No production platform, webhook service, alert route, on-call recipient, incident
 owner, scheduling or external monitor is configured. This reference is not an
 operational uptime guarantee; tasks 62 and 63 remain open until deployed and
@@ -79,7 +79,7 @@ TLS configuration in every region or the safety of user sessions.
 ## Evidence and remaining work
 
 Tests run synthetic loopback HTTP webhooks and disposable local HTTPS certificates
-to exercise status transitions, threshold/reset behavior, fixed payloads,
+to exercise multi-sample outage/recovery, threshold/reset behavior, fixed payloads,
 certificate/hostname validation, bad configuration, redirects, 4xx/5xx and lost
 responses, no implicit retries and sanitized output. They do not test a real
 webhook provider, paging, uptime coverage, OS supervision, partitions, production
