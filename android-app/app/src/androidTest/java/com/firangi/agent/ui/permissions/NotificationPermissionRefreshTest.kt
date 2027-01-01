@@ -65,7 +65,7 @@ class NotificationPermissionRefreshTest {
             check(shell("pm grant ${context.packageName} android.permission.POST_NOTIFICATIONS").isBlank())
         }
         setMode("allow")
-        assertTrue(NotificationManagerCompat.from(context).areNotificationsEnabled())
+        assertTrue("Notification app-op should be enabled after initial grant", NotificationManagerCompat.from(context).areNotificationsEnabled())
         compose.runOnIdle {
             owner.registry.handleLifecycleEvent(Lifecycle.Event.ON_CREATE)
             owner.registry.handleLifecycleEvent(Lifecycle.Event.ON_START)
@@ -98,12 +98,12 @@ class NotificationPermissionRefreshTest {
         compose.onNodeWithTag("notification_permission_status").assertTextEquals("Allowed")
         pause()
         setMode("ignore")
-        assertFalse(NotificationManagerCompat.from(context).areNotificationsEnabled())
+        assertFalse("Notification app-op should be disabled after ignore", NotificationManagerCompat.from(context).areNotificationsEnabled())
         resume()
         compose.onNodeWithTag("notification_permission_status").assertTextEquals("Not allowed")
         pause()
         setMode("allow")
-        assertTrue(NotificationManagerCompat.from(context).areNotificationsEnabled())
+        assertTrue("Notification app-op should be enabled after re-allow", NotificationManagerCompat.from(context).areNotificationsEnabled())
         resume()
         compose.onNodeWithTag("notification_permission_status").assertTextEquals("Allowed")
     }

@@ -1,6 +1,7 @@
 package com.firangi.agent.ui.permissions
 
 import android.Manifest
+import android.accessibilityservice.AccessibilityServiceInfo
 import android.app.Activity
 import android.content.Context
 import android.content.pm.PackageManager
@@ -56,6 +57,10 @@ class MicrophoneDenialTest {
         assertEquals("Mic must be denied before this test", PackageManager.PERMISSION_DENIED,
             ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO))
         clearFlags()
+        val automation = instrumentation.uiAutomation
+        val info = automation.serviceInfo
+        info.flags = info.flags or AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS
+        automation.serviceInfo = info
     }
 
     @After fun cleanup() {
@@ -74,10 +79,20 @@ class MicrophoneDenialTest {
         val deadline = SystemClock.uptimeMillis() + 10_000
         var clicked = false
         while (!clicked && SystemClock.uptimeMillis() < deadline) {
-            val root = instrumentation.uiAutomation.rootInActiveWindow
-            for (prefix in listOf("com.google.android.permissioncontroller", "com.android.permissioncontroller")) {
-                val button = root?.findAccessibilityNodeInfosByViewId("$prefix:id/permission_deny_button")?.firstOrNull()
-                if (button != null && button.performAction(AccessibilityNodeInfo.ACTION_CLICK)) {
+            val automation = instrumentation.uiAutomation
+            val roots = listOfNotNull(automation.rootInActiveWindow) + automation.windows.mapNotNull { it.root }
+            for (root in roots) {
+                if (root.packageName?.toString() !in setOf("com.google.android.permissioncontroller", "com.android.permissioncontroller")) continue
+                val candidates = mutableListOf<AccessibilityNodeInfo>()
+                for (prefix in listOf("com.google.android.permissioncontroller", "com.android.permissioncontroller")) {
+                    for (id in listOf("permission_deny_button", "permission_deny_and_dont_ask_again_button")) {
+                        candidates.addAll(root.findAccessibilityNodeInfosByViewId("$prefix:id/$id"))
+                    }
+                }
+                for (label in listOf("Don't allow", "Don’t allow", "Deny")) {
+                    candidates.addAll(root.findAccessibilityNodeInfosByText(label).filter { it.text?.toString() == label })
+                }
+                if (candidates.any { it.performAction(AccessibilityNodeInfo.ACTION_CLICK) }) {
                     clicked = true
                     break
                 }
