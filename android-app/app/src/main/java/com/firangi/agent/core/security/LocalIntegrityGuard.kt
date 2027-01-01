@@ -57,7 +57,7 @@ object LocalIntegrityGuard {
             if (native.debuggerDetected) return LocalVerdict.Blocked(BlockReason.DEBUGGER, safeUrl)
             if (native.instrumentationDetected) return LocalVerdict.Blocked(BlockReason.INSTRUMENTATION, safeUrl)
             // Split APK digests need an explicit, separately reviewed release format.
-            if (!context.applicationInfo.splitSourceDirs.isNullOrEmpty())
+            if (!supportsSingleApk(context.applicationInfo.splitSourceDirs))
                 return LocalVerdict.Blocked(BlockReason.UNAVAILABLE, safeUrl)
             if (DexDigests.aggregate(File(context.applicationInfo.sourceDir)) != dex)
                 return LocalVerdict.Blocked(BlockReason.DEX, safeUrl)
@@ -96,6 +96,9 @@ object LocalIntegrityGuard {
         }
         if (bytes.size > 4096) null else officialUrl(JSONObject(bytes.toString(Charsets.UTF_8)).optString("official_url"))
     } catch (_: Exception) { null }
+
+    // Until a reviewed digest format covers every installed split, reject them.
+    internal fun supportsSingleApk(splitSourceDirs: Array<String>?): Boolean = splitSourceDirs.isNullOrEmpty()
 
     fun officialUrl(value: String): String? = GithubReleaseUrl.validate(value)
 }

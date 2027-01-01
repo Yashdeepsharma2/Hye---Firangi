@@ -1,12 +1,16 @@
 package com.firangi.agent.core.session
 
 import android.content.Context
+import android.content.SharedPreferences
+import androidx.security.crypto.EncryptedSharedPreferences
+import androidx.security.crypto.MasterKey
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.firangi.agent.BuildConfig
 import com.firangi.agent.core.storage.SecureStore
 import java.util.UUID
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -28,7 +32,10 @@ import org.junit.runner.RunWith
 /** Synthetic loopback TLS and disposable encrypted preferences, debug builds only. */
 @RunWith(AndroidJUnit4::class)
 class SessionClientNetworkTest {
-    private fun withClient(block: suspend (MockWebServer, SecureStore, SessionClient) -> Unit) = runBlocking {
+    private fun withClient(
+        makeStore: (Context, String) -> SecureStore = { context, name -> SecureStore(context, name) },
+        block: suspend (MockWebServer, SecureStore, SessionClient) -> Unit,
+    ) = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val name = "test_session_client_" + UUID.randomUUID()
         val certificate = HeldCertificate.Builder().addSubjectAlternativeName("localhost")
@@ -42,7 +49,7 @@ class SessionClientNetworkTest {
             .sslSocketFactory(clientTls.sslSocketFactory(), clientTls.trustManager)
             .callTimeout(10, TimeUnit.SECONDS).build()
         try {
-            val store = SecureStore(context, name)
+            val store = makeStore(context, name)
             val client = SessionClient(store, server.url("/").toString(), transport)
             block(server, store, client)
         } finally {
@@ -92,7 +99,69 @@ class SessionClientNetworkTest {
         assertEquals(BuildConfig.VERSION_CODE.toLong(), store.invalidAppVersion())
         client.restore()
         assertEquals(SessionState.Locked, client.state)
+        // A new client instance consults the persisted lock before any network call.
+        val reopened = SessionClient(store, server.url("/").toString(), OkHttpClient())
+        assertEquals(0, reopened.publicCall("/auth/login", JSONObject(), tokenRole = "user").status)
+        assertEquals(SessionState.Locked, reopened.state)
+        reopened.restore()
+        assertEquals(SessionState.Locked, reopened.state)
         assertEquals(2, server.requestCount)
+    }
+
+    @Test fun persistedLockBlocksPublicCallsEvenBeforeRestore() = withClient { server, store, client ->
+        store.saveSession("synthetic-token", "user")
+        store.markInvalidApp(BuildConfig.VERSION_CODE.toLong())
+        server.enqueue(MockResponse().setResponseCode(200).setBody("""{"access_token":"synthetic-new","token_type":"bearer"}"""))
+        assertEquals(0, client.publicCall("/auth/login", JSONObject(), tokenRole = "user").status)
+        assertEquals(SessionState.Locked, client.state)
+        client.forgetLocal()
+        assertEquals(SessionState.Locked, client.state)
+        assertFalse(client.signOut())
+        assertEquals(SessionState.Locked, client.state)
+        client.restore()
+        assertEquals(SessionState.Locked, client.state)
+        assertEquals(0, server.requestCount)
+    }
+
+    @Test fun failedLockPersistenceCannotUnlockSameClientInstance() {
+        val failCommit = AtomicBoolean(false)
+        withClient(makeStore = { context, name ->
+            val key = MasterKey.Builder(context).setKeyScheme(MasterKey.KeyScheme.AES256_GCM).build()
+            val encrypted = EncryptedSharedPreferences.create(context, name, key,
+                EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
+                EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM)
+            val faulty = object : SharedPreferences by encrypted {
+                override fun edit(): SharedPreferences.Editor {
+                    val editor = encrypted.edit()
+                    return object : SharedPreferences.Editor by editor {
+                        override fun remove(key: String?): SharedPreferences.Editor { editor.remove(key); return this }
+                        override fun putLong(key: String?, value: Long): SharedPreferences.Editor { editor.putLong(key, value); return this }
+                        override fun commit(): Boolean = if (failCommit.get()) false else editor.commit()
+                    }
+                }
+            }
+            SecureStore(context, name) { faulty }
+        }) { server, store, client ->
+            store.saveSession("synthetic-token", "user")
+            server.enqueue(MockResponse().setResponseCode(200).setBody("""{"active":true}"""))
+            client.restore()
+            assertEquals(SessionState.Active("user"), client.state)
+            failCommit.set(true)
+            server.enqueue(MockResponse().setResponseCode(403).setBody("""{"error":{"code":"INVALID_APP_INTEGRITY"}}"""))
+            assertEquals("INVALID_APP", client.protectedCall("/auth/session").signal)
+            assertEquals(SessionState.Locked, client.state)
+            // Simulates commit failure, not a real Keystore failure or process restart.
+            failCommit.set(false)
+            client.restore()
+            assertEquals(SessionState.Locked, client.state)
+            assertEquals(0, client.publicCall("/auth/login", JSONObject(), tokenRole = "user").status)
+            assertEquals(0, client.protectedCall("/auth/session").status)
+            client.forgetLocal()
+            assertEquals(SessionState.Locked, client.state)
+            assertFalse(client.signOut())
+            assertEquals(SessionState.Locked, client.state)
+            assertEquals(2, server.requestCount)
+        }
     }
 
     @Test fun queuedCallCannotReuseCredentialsAfterConcurrentRevocation() = withClient { server, store, client ->

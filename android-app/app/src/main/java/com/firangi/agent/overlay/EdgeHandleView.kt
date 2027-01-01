@@ -38,12 +38,16 @@ class EdgeHandleView(context: Context, private val onMove: (Int, Int) -> Unit,
 
     init {
         contentDescription = "Firangi preview handle. Tap for manual wake preview, drag to move; accessibility actions move it."
+        minimumWidth = kotlin.math.ceil(48f * density).toInt()
+        minimumHeight = kotlin.math.ceil(48f * density).toInt()
         isClickable = true
         isFocusable = true
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_YES
     }
     fun refreshDisplayMetrics() {
         density = resources.displayMetrics.density
+        minimumWidth = kotlin.math.ceil(48f * density).toInt()
+        minimumHeight = kotlin.math.ceil(48f * density).toInt()
         slop = ViewConfiguration.get(context).scaledTouchSlop
         invalidate()
     }

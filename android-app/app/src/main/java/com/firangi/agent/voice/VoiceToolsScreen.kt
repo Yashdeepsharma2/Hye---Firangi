@@ -1,5 +1,6 @@
 package com.firangi.agent.voice
 
+import android.content.Context
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -17,13 +18,23 @@ import com.firangi.agent.ui.privacy.DocumentChecklistSection
 /** Manual tools only. One-shot transcripts can be explicitly reviewed; there is no wake listener. */
 @Composable
 fun VoiceToolsScreen(onBack: () -> Unit) {
+    VoiceToolsScreenContent(onBack) { context, report -> OnDeviceSpeechPreview(context, report) }
+}
+
+@Composable
+internal fun VoiceToolsScreenContent(
+    onBack: () -> Unit,
+    recognitionFactory: (Context, (String, String?) -> Unit) -> RecognitionControl,
+) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current
     var status by remember { mutableStateOf("") }
     var speechStatus by remember { mutableStateOf("Not playing") }
     var recognitionStatus by remember { mutableStateOf("Not listening") }
     var transcript by remember { mutableStateOf("") }
-    val recognition = remember(context) { OnDeviceSpeechPreview(context) { message, text -> recognitionStatus = message; transcript = text.orEmpty() } }
+    val recognition = remember(context, recognitionFactory) {
+        recognitionFactory(context) { message, text -> recognitionStatus = message; transcript = text.orEmpty() }
+    }
     val speech = remember(context) { SpeechPreview(context) { speechStatus = it } }
     var sample by remember { mutableStateOf(SpeechSample.ENGLISH) }
     var speed by remember { mutableFloatStateOf(1f) }
@@ -100,7 +111,7 @@ fun VoiceToolsScreen(onBack: () -> Unit) {
             OutlinedButton(onClick = { speech.stop("Speech preview stopped.") }) { Text("Stop speech") }
         }
         Text("Reviewed local commands", style = MaterialTheme.typography.titleMedium)
-        Text("Exact phrases only: battery, wifi settings, bluetooth settings, sound settings, display settings, accessibility settings, notification settings, location settings, airplane mode settings, device settings, alarms, timer 1 minute, timer 2 minutes (1–60), टाइमर २ मिनट. Some Hindi/Hinglish aliases are supported. Notification settings opens this app’s settings. Settings are opened only; no setting is changed automatically. Review each action before running it.")
+        Text("Exact phrases only: battery, wifi settings, bluetooth settings, sound settings, display settings, accessibility settings, notification settings, location settings, airplane mode settings, device settings, alarms, open calculator, open calendar, timer 1 minute, timer 2 minutes (1–60), टाइमर २ मिनट. Some Hindi/Hinglish aliases are supported. Notification settings opens this app’s settings. Settings are opened only; no setting is changed automatically. App commands ask Android to choose a compatible app, which may receive that request. Review each action before running it.")
         Text("Text stays in this screen's memory; your keyboard provider may process it. Do not enter secrets.")
         OutlinedTextField(value = input, onValueChange = {
             if (it.length <= 80) { input = it; pending = null }

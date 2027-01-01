@@ -34,11 +34,26 @@ class AndroidFoundationTests(unittest.TestCase):
         self.assertEqual(network.find("base-config").get("cleartextTrafficPermitted"), "false")
         self.assertEqual(network.find("base-config/trust-anchors/certificates").get("src"), "system")
 
+    def test_optional_sensitive_permissions_absent_from_all_source_manifests(self):
+        restricted = {"READ_CONTACTS", "WRITE_CONTACTS", "GET_ACCOUNTS", "CALL_PHONE", "READ_CALL_LOG",
+                      "WRITE_CALL_LOG", "READ_PHONE_STATE", "READ_PHONE_NUMBERS", "PROCESS_OUTGOING_CALLS",
+                      "CAMERA", "READ_MEDIA_IMAGES", "READ_MEDIA_VIDEO", "READ_MEDIA_AUDIO",
+                      "READ_MEDIA_VISUAL_USER_SELECTED", "READ_EXTERNAL_STORAGE", "WRITE_EXTERNAL_STORAGE",
+                      "ACCESS_MEDIA_LOCATION", "MANAGE_EXTERNAL_STORAGE", "READ_CALENDAR", "WRITE_CALENDAR",
+                      "READ_SMS", "SEND_SMS", "RECEIVE_SMS", "RECEIVE_MMS", "RECEIVE_WAP_PUSH"}
+        manifests = list((APP / "src").rglob("AndroidManifest.xml"))
+        self.assertTrue(manifests)
+        for path in manifests:
+            root = ET.parse(path).getroot()
+            names = {node.get(ANDROID + "name") for node in root if node.tag in ("uses-permission", "uses-permission-sdk-23")}
+            self.assertTrue(names.isdisjoint({"android.permission." + permission for permission in restricted}), str(path))
+
     def test_build_contract_and_wrapper_integrity(self):
         build = (APP / "build.gradle.kts").read_text()
         for fragment in ("compileSdk = 35", "minSdk = 26", "targetSdk = 35", 'create("dev")',
                          'create("prod")', "isMinifyEnabled = true", "isShrinkResources = true",
-                         "validateReleaseNetworkConfig", "pre.+ReleaseBuild", "pinPrimary.get() != pinBackup.get()"):
+                         "validateReleaseNetworkConfig", "pre.+ReleaseBuild", "pinPrimary.get() != pinBackup.get()",
+                         'assets.srcDir(generateIntegrityAsset)', 'name.contains("lint", ignoreCase = true)'):
             self.assertIn(fragment, build)
         jar = ROOT / "android-app/gradle/wrapper/gradle-wrapper.jar"
         self.assertEqual(hashlib.sha256(jar.read_bytes()).hexdigest(),
@@ -67,6 +82,8 @@ class AndroidFoundationTests(unittest.TestCase):
         self.assertIn("BackHandler(enabled = verdict !is LocalVerdict.Allowed)", activity)
         self.assertIn("finishAndRemoveTask()", activity)
         self.assertIn("LocalIntegrityGuard.evaluate", activity)
+        self.assertIn("window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)", activity)
+        self.assertIn("screen_capture_notice", activity)
         guard = (src / "core/security/LocalIntegrityGuard.kt").read_text()
         self.assertIn("GET_SIGNING_CERTIFICATES", guard)
         self.assertIn("FLAG_DEBUGGABLE", guard)
@@ -88,8 +105,11 @@ class AndroidFoundationTests(unittest.TestCase):
         for fragment in ("ProtectedCall", "SessionInterceptor", "response.peekBody", "SESSION_REVOKED", "INVALID_ACCESS_TOKEN", "INVALID_APP_INTEGRITY", "store.markInvalidApp", "store.saveSession", "mutex.withLock"):
             self.assertIn(fragment, transport)
         dashboard = (root / "ui/permissions/PermissionDashboard.kt").read_text()
-        for fragment in ("ON_RESUME", "RequestPermission", "RECORD_AUDIO", "POST_NOTIFICATIONS", "canDrawOverlays", "ACTION_MANAGE_OVERLAY_PERMISSION", "ACTION_APPLICATION_DETAILS_SETTINGS"):
+        for fragment in ("ON_RESUME", "RequestPermission", "RECORD_AUDIO", "POST_NOTIFICATIONS", "canDrawOverlays", "openOverlaySettings", "ACTION_APPLICATION_DETAILS_SETTINGS"):
             self.assertIn(fragment, dashboard)
+        navigator = (root / "ui/permissions/OverlaySettingsNavigator.kt").read_text()
+        for fragment in ("ACTION_MANAGE_OVERLAY_PERMISSION", "ACTION_APPLICATION_DETAILS_SETTINGS", "ActivityNotFoundException", "SecurityException"):
+            self.assertIn(fragment, navigator)
 
     def test_sensitive_services_manifest_and_privacy_guards(self):
         manifest = ET.parse(APP / "src/main/AndroidManifest.xml").getroot()
@@ -162,7 +182,7 @@ class AndroidFoundationTests(unittest.TestCase):
         self.assertLess(capture.index("OverlaySafety.awaitHidden()"), capture.index("getMediaProjection(Activity.RESULT_OK"))
         self.assertIn("teardownUncertain", capture)
         feedback = (overlay / "FeedbackPlayer.kt").read_text()
-        for value in ("getBoolean(MUTED, true)", "RINGER_MODE_NORMAL", "performHapticFeedback", "TONE_PROP_ACK", "TONE_PROP_BEEP2", "TONE_PROP_BEEP", "TONE_PROP_NACK"):
+        for value in ("getBoolean(SOUND, false)", "getBoolean(HAPTIC, false)", "RINGER_MODE_NORMAL", "performHapticFeedback", "TONE_PROP_ACK", "TONE_PROP_BEEP2", "TONE_PROP_BEEP", "TONE_PROP_NACK"):
             self.assertIn(value, feedback)
         emergency = (src / "core/safety/EmergencyStop.kt").read_text()
         for value in ("OtpWindow.cancel()", "ProjectionService::class.java", "OverlayService::class.java"):
@@ -196,8 +216,10 @@ class AndroidFoundationTests(unittest.TestCase):
         recognition = (src / "voice/OnDeviceSpeechPreview.kt").read_text()
         for part in ("isOnDeviceRecognitionAvailable", "createOnDeviceSpeechRecognizer", "RECORD_AUDIO", "ForegroundPresence.activityResumed", "register(expectedEpoch)", "EXTRA_PREFER_OFFLINE", "20_000", "recognizer?.cancel()", "recognizer?.destroy()"):
             self.assertIn(part, recognition)
-        for forbidden in ("LocalCommands.parse", "okhttp", "java.net", "FileOutputStream"):
+        for forbidden in ("LocalCommands.parse", "okhttp", "java.net", "FileOutputStream",
+                          "SessionClient", "ApiNetwork", "HttpURLConnection", "WebView", "createSpeechRecognizer("):
             self.assertNotIn(forbidden, recognition)
+        self.assertIn("No backend fallback or automatic commands.", (src / "voice/VoiceToolsScreen.kt").read_text())
         speech = (src / "voice/SpeechPreview.kt").read_text()
         for part in ("isNetworkConnectionRequired", "register(expectedEpoch)", "options.sample.words", "engine?.stop()", "engine?.shutdown()", "15_000"):
             self.assertIn(part, speech)
@@ -331,7 +353,10 @@ class AndroidFoundationTests(unittest.TestCase):
         self.assertIn("Do not send payment or enter an activation code", preview)
         self.assertIn("Language: English (change)", preview)
         self.assertIn("modifier = Modifier.semantics { heading() }", preview)
-        for dangerous in ("SessionClient", "protectedCall", "publicCall", "OutlinedTextField", "Intent("):
+        self.assertIn('client.protectedCall("/plans")', preview)
+        self.assertIn('?.role == "user"', shell)
+        self.assertIn("Purchasing, activation and quota enforcement are not available", preview)
+        for dangerous in ("publicCall", "OutlinedTextField", "Intent("):
             self.assertNotIn(dangerous, preview)
 
     def test_otp_state_redacts_repr_and_extractor_stays_local(self):

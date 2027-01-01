@@ -6,6 +6,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -18,19 +22,19 @@ import kotlinx.coroutines.launch
 fun ProfileScreen(client: SessionClient, onBack: () -> Unit, onSessionChanged: () -> Unit) {
     val scope = rememberCoroutineScope()
     val lifecycle = LocalLifecycleOwner.current
-    var details by remember { mutableStateOf<ProfileDetails?>(null) }
-    var status by remember { mutableStateOf("") }
-    var busy by remember { mutableStateOf(false) }
-    var epoch by remember { mutableLongStateOf(0L) }
+    var details by remember(client) { mutableStateOf<ProfileDetails?>(null) }
+    var status by remember(client) { mutableStateOf("") }
+    var busy by remember(client) { mutableStateOf(false) }
+    var epoch by remember(client) { mutableLongStateOf(0L) }
     fun clear() { details = null; status = ""; epoch++ }
-    DisposableEffect(lifecycle) {
+    DisposableEffect(lifecycle, client) {
         val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_PAUSE) clear() }
         lifecycle.lifecycle.addObserver(observer)
         onDispose { lifecycle.lifecycle.removeObserver(observer); clear() }
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Account details", style = MaterialTheme.typography.headlineMedium)
+        Text("Account details", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
         Text("Read-only account details. Load your name, email and language from the server. Details may be visible to anyone viewing the screen, screenshots or accessibility services. Clear hides visible details, but a request already sent may still complete.")
         Button(enabled = !busy, onClick = {
             val submittedAt = epoch
@@ -57,7 +61,7 @@ fun ProfileScreen(client: SessionClient, onBack: () -> Unit, onSessionChanged: (
             Text("Email: ${ProfilePresentation.displayValue(profile.email)}")
             Text("Language: ${ProfilePresentation.displayValue(profile.language)}")
         }
-        if (status.isNotEmpty()) Text(status)
+        if (status.isNotEmpty()) Text(status, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(onClick = { clear() }) { Text("Clear") }
             OutlinedButton(onClick = onBack) { Text("Back") }

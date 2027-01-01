@@ -1,0 +1,15 @@
+# Stop shortcut platform constraints: internal engineering review
+
+Scope: source and Android documentation review, not a device matrix, accessibility review, reliability certification or policy approval. The current app has no shake listener or global key listener. Emergency stop is cooperative: it asks registered work and known local services to stop, and cannot undo remote work already authorized or guarantee process execution after kill.
+
+## Shake
+
+Android's [sensor overview](https://developer.android.com/develop/sensors-and-location/sensors/sensors_overview#sensors-practices) says on Android 9+ background apps do not receive continuous accelerometer or gyroscope events, and recommends foreground detection or an appropriately eligible foreground service. Sensors can be absent and vary by device; listeners should be unregistered when no longer needed. Android 12+ also restricts [foreground-service starts from the background](https://developer.android.com/develop/background-work/services/fgs/restrictions-bg-start), with further rules for while-in-use permissions on Android 14+. None of this establishes that a persistent shake monitor is permitted for this app, reliable under OEM restrictions or suitable for accessibility. Motion thresholds could produce false triggers and continuous monitoring has battery/privacy implications.
+
+Decision: do not claim or enable a background shake shortcut. Before considering a visible-screen, explicitly opted-in shake gesture, separately establish sensor availability, lifecycle registration/unregistration, accidental-trigger and accessibility behavior, power use, test coverage and consent. A foreground service or battery-optimization exception is not a guarantee of delivery and must not be introduced merely to bypass restrictions.
+
+## Hardware/global shortcut
+
+`MainActivity.dispatchKeyEvent` observes volume-down only while that activity receives key events. It delegates every event to the OS, resets the detector when the activity pauses, and the option is default-off. It is not a global shortcut and cannot be relied upon on the lock screen, in another app, when the process is dead or when hardware/OEM behavior prevents delivery. Android documents Activity/View key callbacks and warns that soft input methods do not necessarily send key events in its [keyboard input guide](https://developer.android.com/develop/ui/views/touch-and-input/keyboard-input/commands). This code cannot promise exclusive delivery or override system accessibility and volume shortcuts. It also cannot prevent a volume change when the stop gesture is recognized.
+
+Decision: retain an explicit in-app stop and notification stop where applicable. Do not claim the foreground key gesture is a system-wide emergency mechanism. A genuinely global solution requires a separately supported OS integration, explicit user consent, documented system permissions, security/accessibility review and physical-device tests; accessibility/window access must not be enabled to work around this constraint. Review the relevant target API and current store policy again before any release.

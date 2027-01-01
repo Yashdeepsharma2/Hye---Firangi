@@ -88,7 +88,9 @@ android {
             // Signing is deliberately not configured in source. Release APK is unsigned until supplied externally.
         }
     }
-    sourceSets.getByName("main").assets.srcDir(integrityAssets)
+    // The producing task is the asset source. Lint model tasks also get an
+    // explicit dependency below because AGP does not propagate this to them.
+    sourceSets.getByName("main").assets.srcDir(generateIntegrityAsset)
     buildFeatures { compose = true; buildConfig = true }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -155,7 +157,7 @@ val validateReleaseIntegrity = tasks.register("validateReleaseIntegrity") {
 }
 tasks.configureEach {
     if (name.matches(Regex("pre.+ReleaseBuild"))) dependsOn(validateReleaseNetworkConfig, validateReleaseIntegrity)
-    if (name.matches(Regex("merge.+Assets"))) dependsOn(generateIntegrityAsset)
+    if (name.matches(Regex("merge.+Assets")) || name.contains("lint", ignoreCase = true)) dependsOn(generateIntegrityAsset)
 }
 
 kapt { correctErrorTypes = true }
@@ -174,6 +176,8 @@ dependencies {
     implementation("com.google.dagger:hilt-android:2.52")
     kapt("com.google.dagger:hilt-compiler:2.52")
     implementation("androidx.security:security-crypto:1.1.0")
+    // Tink references these annotations; keep them available to release R8.
+    implementation("com.google.errorprone:error_prone_annotations:2.36.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     debugImplementation("androidx.compose.ui:ui-tooling")

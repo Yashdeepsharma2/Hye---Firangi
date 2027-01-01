@@ -902,3 +902,763 @@ def test_live_integrity_alert_throttling_per_subject_and_global():
         await reject(subjects[0])
         assert len(queue.jobs) == 6
     run_scenario(scenario)
+
+
+def test_live_lost_login_response_recovers_through_password_and_transfer_otp(monkeypatch):
+    """Simulated lost HTTP response; real Mongo and limiter, fake mail, no device."""
+    import httpx
+    from pydantic import SecretStr
+    from app.config import Settings
+    from app.core.active_session import ActiveSessionGuard
+    from app.core.rate_limiter import RateLimiter
+    from app.main import create_app
+    from app.services.login import LoginService
+    from test_login import EMAIL, PASSWORD, SECRET, user_record
+    from test_session_transfer import service as transfer_service
+    from test_signup_verification import FakeQueue
+
+    code = "654321"
+    monkeypatch.setattr("app.services.session_transfer.generate_otp", lambda: code)
+
+    async def scenario(db):
+        await create_indexes(db)
+        await db.users.insert_one(user_record())
+        app = create_app(Settings(_env_file=None))
+        app.state.rate_limiter = RateLimiter(db, secret=SECRET)
+        app.state.login_service = LoginService(db, secret=SecretStr(SECRET))
+        app.state.active_session_guard = ActiveSessionGuard(db, secret=SecretStr(SECRET))
+        queue = FakeQueue()
+        app.state.session_transfer = transfer_service(db, queue)
+        transport = httpx.ASGITransport(app=app, client=("127.0.0.1", 1234))
+        try:
+            async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+                credentials = {"email": EMAIL, "password": PASSWORD}
+                first = await client.post("/auth/login", json={**credentials, "phone_label": "My phone"})
+                assert first.status_code == 200 and first.headers["cache-control"] == "no-store"
+                # We retain the token only for later revocation assertion; the
+                # simulated caller treats the login response as lost.
+                lost = first.json()["access_token"]
+                repeated = await client.post("/auth/login", json={**credentials, "phone_label": "My phone"})
+                assert repeated.status_code == 409 and repeated.json()["error"]["code"] == "SESSION_ALREADY_ACTIVE"
+                assert (await client.post("/auth/session/transfer/request", json=credentials)).status_code == 202
+                assert len(queue.jobs) == 1 and queue.jobs[0]["values"]["otp"] == code
+                result = await client.post("/auth/session/transfer/confirm", json={**credentials, "otp": code,
+                                                                                  "phone_label": "Android phone"})
+                assert result.status_code == 200 and result.headers["cache-control"] == "no-store"
+                replacement = result.json()["access_token"]
+                assert (await client.get("/auth/session", headers={"Authorization": "Bearer " + lost})).status_code == 401
+                assert (await client.get("/auth/session", headers={"Authorization": "Bearer " + replacement})).status_code == 200
+        finally:
+            await app.state.login_service.close()
+    run_scenario(scenario)
+
+
+@pytest.mark.parametrize("change", ["password", "disable_2fa"])
+def test_live_synthetic_owner_credential_change_invalidates_old_state(monkeypatch, change):
+    """Tests a synthetic CAS only; this is not an operator rotation tool or approval."""
+    from pydantic import SecretStr
+    from pymongo.write_concern import WriteConcern
+    from app.core.owner_session import OwnerSessionGuard
+    from app.core.active_session import SessionRevoked
+    from app.core.security import hash_password
+    from app.services.owner_login import InvalidOwnerCredentials
+    from test_owner_login import CODE, EMAIL, PASSWORD, SECRET, FakeQueue, make_service, owner_record
+
+    new_password = "synthetic-replacement-password"
+    codes = iter([CODE, "654321", "345678"])
+    monkeypatch.setattr("app.services.owner_login.generate_otp", lambda: next(codes))
+
+    async def scenario(db):
+        await create_indexes(db)
+        await db.owner_config.insert_one(owner_record(twofa=True))
+        queue = FakeQueue()
+        svc = make_service(db, queue)
+        try:
+            await svc.login(await svc.authenticate(EMAIL, PASSWORD))
+            old_token = await svc.confirm(await svc.authenticate(EMAIL, PASSWORD), CODE)
+            assert old_token
+            guard = OwnerSessionGuard(db, secret=SecretStr(SECRET))
+            await guard.validate(old_token)
+            await db.owner_config.update_one({"_id": "primary"}, [{"$set": {
+                "owner_otp_sent_at": {"$subtract": ["$$NOW", 61000]}}}])
+            await svc.login(await svc.authenticate(EMAIL, PASSWORD))
+            old_snapshot = await svc.authenticate(EMAIL, PASSWORD)
+            assert queue.jobs[-1]["values"]["otp"] == "654321"
+            before = await db.owner_config.find_one({"_id": "primary"})
+            changes = {"active_session_id": None, "session_expires_at": None,
+                       "session_last_activity_at": None, "owner_otp_sent_at": None}
+            if change == "password":
+                changes["password_hash"] = hash_password(new_password)
+            else:
+                changes["email_2fa_enabled"] = False
+            result = await db.owner_config.with_options(write_concern=WriteConcern("majority")).update_one({
+                "_id": "primary", "session_version": before["session_version"],
+                "owner_otp_generation": before["owner_otp_generation"], "password_hash": before["password_hash"],
+                "email_2fa_enabled": True,
+            }, {"$set": changes, "$inc": {"session_version": 1, "owner_otp_generation": 1}})
+            assert result.matched_count == 1
+            with pytest.raises(SessionRevoked):
+                await guard.validate(old_token)
+            assert await svc.confirm(old_snapshot, "654321") is None
+            jobs_before = len(queue.jobs)
+            assert await svc.login(old_snapshot) is None
+            assert len(queue.jobs) == jobs_before
+            if change == "password":
+                with pytest.raises(InvalidOwnerCredentials):
+                    await svc.authenticate(EMAIL, PASSWORD)
+                new_snapshot = await svc.authenticate(EMAIL, new_password)
+                assert await svc.login(new_snapshot) is None
+                replacement = await svc.confirm(await svc.authenticate(EMAIL, new_password), "345678")
+            else:
+                replacement = await svc.login(await svc.authenticate(EMAIL, PASSWORD))
+            assert replacement
+            await guard.validate(replacement)
+        finally:
+            await svc.close()
+    run_scenario(scenario)
+
+
+def test_live_signup_generic_responses_and_timing_samples(record_property):
+    """Compare synthetic response/timing samples, not a non-enumeration proof."""
+    import httpx
+    import statistics
+    import time
+    from pydantic import SecretStr
+    from app.config import Settings
+    from app.core.rate_limiter import Policy, RateLimiter, Rule
+    from app.main import create_app
+    from app.services.signup import SignupService
+    from test_signup import BODY, SECRET, Queue
+
+    async def scenario(db):
+        await create_indexes(db)
+        queue = Queue()
+        app = create_app(Settings(_env_file=None))
+        app.state.rate_limiter = RateLimiter(db, secret=SECRET, policies={"otp_send": Policy(Rule(100, 3600), Rule(100, 3600))})
+        app.state.signup_service = SignupService(db, queue, secret=SecretStr(SECRET))
+        transport = httpx.ASGITransport(app=app, client=("192.0.2.10", 1234))
+        new_times, duplicate_times = [], []
+        try:
+            async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+                # Establish the duplicate path before randomized paired samples.
+                assert (await client.post("/auth/signup", json=BODY)).status_code == 202
+                for i in range(8):
+                    requests = [("new", {**BODY, "email": f"new{i}@example.com"}), ("duplicate", BODY)]
+                    if i % 2: requests.reverse()
+                    for kind, body in requests:
+                        started = time.perf_counter()
+                        response = await client.post("/auth/signup", json=body)
+                        elapsed = time.perf_counter() - started
+                        assert response.status_code == 202
+                        assert response.json() == {"message": "If eligible, a verification code may be sent."}
+                        assert response.headers["cache-control"] == "no-store"
+                        (new_times if kind == "new" else duplicate_times).append(elapsed)
+            assert len(queue.jobs) == 9 and len(new_times) == len(duplicate_times) == 8
+            assert all(value > 0 for value in new_times + duplicate_times)
+            # Report only aggregate measurements; do not assert equal timing or
+            # conclude resistance to a real-world account-enumeration attack.
+            record_property("signup_new_median_ms", round(statistics.median(new_times) * 1000, 1))
+            record_property("signup_duplicate_median_ms", round(statistics.median(duplicate_times) * 1000, 1))
+        finally:
+            await app.state.signup_service.close()
+    run_scenario(scenario)
+
+
+def test_live_signup_ip_and_email_abuse_budgets():
+    """Real default MongoDB budgets and service; fake delivery, synthetic users."""
+    import httpx
+    from pydantic import SecretStr
+    from app.config import Settings
+    from app.core.rate_limiter import RateLimiter
+    from app.main import create_app
+    from app.services.signup import SignupService
+    from test_signup import BODY, SECRET, Queue
+
+    async def scenario(db):
+        await create_indexes(db)
+        queue = Queue()
+        app = create_app(Settings(_env_file=None))
+        app.state.rate_limiter = RateLimiter(db, secret=SECRET)
+        app.state.signup_service = SignupService(db, queue, secret=SecretStr(SECRET))
+        async def post(ip, email):
+            async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app, client=(ip, 1)), base_url="http://test") as client:
+                return await client.post("/auth/signup", json={**BODY, "email": email})
+        try:
+            # Three requests for one email from different IPs, then the shared
+            # email budget denies the fourth before hashing or queue submission.
+            for i in range(3):
+                assert (await post(f"198.51.100.{i+1}", "same@example.com")).status_code == 202
+            denied = await post("198.51.100.4", "same@example.com")
+            assert denied.status_code == 429 and int(denied.headers["retry-after"]) > 0
+            assert len(queue.jobs) == 1
+            # A single IP exhausting its 20-send budget across distinct accounts.
+            for i in range(20):
+                assert (await post("192.0.2.25", f"ip{i}@example.com")).status_code == 202
+            blocked = await post("192.0.2.25", "overflow@example.com")
+            assert blocked.status_code == 429 and int(blocked.headers["retry-after"]) > 0
+            assert len(queue.jobs) == 21
+            assert await db.users.count_documents({"email": "overflow@example.com"}) == 0
+        finally:
+            await app.state.signup_service.close()
+    run_scenario(scenario)
+
+
+def test_live_integrity_rejection_record_minimizes_data_and_has_expiry():
+    """Disposable replica schema/TTL-index check, not a retention or privacy sign-off."""
+    from dataclasses import replace
+    from bson import ObjectId
+    import re
+
+    async def scenario(db):
+        await create_indexes(db)
+        user = principal()
+        other = replace(user, user_id=ObjectId(), email="other@example.com")
+        svc = service(db)
+        for session in (user, user, other):
+            with pytest.raises(IntegrityRejected):
+                await svc.check(session, evidence("x" * 43))
+        records = await db.tamper_events.find({}).sort("_id", 1).to_list(length=4)
+        assert len(records) == 3
+        for item in records:
+            assert set(item) == {"_id", "user_email", "ip", "reason", "app_version", "subject_digest",
+                                 "version_code", "created_at", "expires_at"}
+            assert item["user_email"] is None and item["ip"] is None and item["app_version"] is None
+            assert item["reason"] == "invalid_nonce" and item["version_code"] == 7
+            assert re.fullmatch(r"[0-9a-f]{64}", item["subject_digest"])
+            assert item["expires_at"] - item["created_at"] == timedelta(days=30)
+            assert user.email not in repr(item) and other.email not in repr(item)
+            assert str(user.user_id) not in repr(item) and user.session_id not in repr(item)
+            assert "x" * 43 not in repr(item)
+        subjects = [item["subject_digest"] for item in records]
+        assert sorted(subjects.count(subject) for subject in set(subjects)) == [1, 2]
+        index = (await db.tamper_events.index_information())["tamper_expires_ttl"]
+        assert index["key"] == [("expires_at", 1)] and index["expireAfterSeconds"] == 0
+    run_scenario(scenario)
+
+
+def test_live_mail_send_budget_is_shared_across_workers_and_retries():
+    """Synthetic transport only; no actual provider, network delivery or deployed quota."""
+    from app.services.mail_budget import MailSendBudget
+    from app.services.brevo_smtp import BrevoMailer, render_message
+
+    async def scenario(db):
+        await create_indexes(db)
+        sent = []
+        async def fake_send(message, **kwargs):
+            sent.append(1)
+            return {}, "accepted"
+        budgets = [MailSendBudget(db, per_hour=3, per_day=5) for _ in range(12)]
+        mailers = [BrevoMailer(username="synthetic", password="synthetic", sender="sender@example.com",
+                               send=fake_send, budget=budget) for budget in budgets]
+        message = render_message(sender="sender@example.com", recipient="recipient@example.com",
+                                 template="signup_welcome", values={"name": "Synthetic"})
+        results = await asyncio.gather(*(mailer.send_once(message, "recipient@example.com", 10) for mailer in mailers))
+        assert results.count("accepted") == 3
+        assert results.count("failed") == 9 and len(sent) == 3
+        assert await db.rate_limit_windows.count_documents({"_id": {"$in": ["firangi:mail:attempts:hour:v1", "firangi:mail:attempts:day:v1"]}}) == 2
+    run_scenario(scenario)
+
+
+def test_live_mail_daily_budget_is_shared_across_synthetic_message_types():
+    """Real shared windows and fake transport; not provider-side quota enforcement."""
+    from app.services.mail_budget import MailSendBudget
+    from app.services.brevo_smtp import BrevoMailer, render_message
+
+    async def scenario(db):
+        await create_indexes(db)
+        sends = []
+        async def fake_send(message, **kwargs):
+            sends.append(str(message["Subject"]))
+            return {}, "accepted"
+        samples = [
+            ("signup_otp", {"name": "Synthetic", "otp": "012345", "expires_minutes": 10}),
+            ("password_reset_otp", {"name": "Synthetic", "otp": "123456", "expires_minutes": 10}),
+            ("session_transfer_otp", {"name": "Synthetic", "otp": "234567", "expires_minutes": 10}),
+            ("owner_2fa_otp", {"name": "Synthetic", "otp": "345678", "expires_minutes": 10}),
+        ]
+        # One earlier daily reservation models traffic from an earlier hour.
+        seed = MailSendBudget(db, per_hour=2, per_day=2)
+        assert (await seed._store.hit("firangi:mail:attempts:day:v1", seed._day)).allowed
+        async def attempt(template, values):
+            mailer = BrevoMailer(username="synthetic", password="synthetic", sender="sender@example.com",
+                send=fake_send, budget=MailSendBudget(db, per_hour=2, per_day=2))
+            message = render_message(sender="sender@example.com", recipient="recipient@example.com", template=template, values=values)
+            return await mailer.send_once(message, "recipient@example.com", 10)
+        results = await asyncio.gather(*(attempt(template, values) for template, values in samples))
+        assert results.count("accepted") == 1 and results.count("failed") == 3 and len(sends) == 1
+        hour = await db.rate_limit_windows.find_one({"_id": "firangi:mail:attempts:hour:v1"})
+        day = await db.rate_limit_windows.find_one({"_id": "firangi:mail:attempts:day:v1"})
+        assert len(hour["events"]) == 2 and len(day["events"]) == 2
+        for record in (hour, day):
+            assert set(record) == {"_id", "events", "observed_at", "last_allowed", "expires_at"}
+    run_scenario(scenario)
+
+
+@pytest.mark.parametrize("bad", ["2000-01-01", [datetime(2000, 1, 1, tzinfo=timezone.utc)], 0, False])
+def test_live_reset_cooldown_rejects_malformed_bson_timestamp(bad):
+    """Real BSON type ordering must not turn a malformed timestamp into an elapsed cooldown."""
+    from test_login import EMAIL, user_record
+    from test_password_reset import svc
+    from test_signup_verification import FakeQueue
+
+    async def scenario(db):
+        await create_indexes(db)
+        user = user_record()
+        user["reset_otp_sent_at"] = bad
+        await db.users.insert_one(user)
+        queue = FakeQueue()
+        service = svc(db, queue)
+        try:
+            await service.request(email=EMAIL)
+            assert not queue.jobs and await db.email_otps.count_documents({}) == 0
+            saved = await db.users.find_one({"_id": user["_id"]})
+            assert saved["reset_otp_generation"] == 0 and saved["reset_otp_sent_at"] == bad
+            # Legitimate elapsed server timestamp restores the documented flow.
+            await db.users.update_one({"_id": user["_id"]}, [{"$set": {"reset_otp_sent_at": {"$subtract": ["$$NOW", 61000]}}}])
+            await service.request(email=EMAIL)
+            await service.request(email=EMAIL)
+            assert len(queue.jobs) == 1 and await db.email_otps.count_documents({}) == 1
+        finally:
+            await service.close()
+    run_scenario(scenario)
+
+
+@pytest.mark.parametrize("bad", ["2000-01-01", [datetime(2000, 1, 1, tzinfo=timezone.utc)], 0, False])
+def test_live_transfer_cooldown_rejects_malformed_bson_timestamp(bad):
+    """Snapshot precedes mutation, modeling a stale but previously valid authenticated user."""
+    from app.models.user import User
+    from test_login import user_record
+    from test_session_transfer import service
+    from test_signup_verification import FakeQueue
+
+    async def scenario(db):
+        await create_indexes(db)
+        user = user_record(active_session_id=str(uuid.uuid4()), session_version=3,
+                           session_expires_at=datetime.now(timezone.utc) + timedelta(minutes=20),
+                           session_started_at=datetime.now(timezone.utc), session_phone_label="My phone")
+        snapshot = User.model_validate(user)
+        user["transfer_otp_sent_at"] = bad
+        await db.users.insert_one(user)
+        queue = FakeQueue()
+        worker = service(db, queue)
+        await worker.start(snapshot)
+        assert not queue.jobs and await db.email_otps.count_documents({}) == 0
+        saved = await db.users.find_one({"_id": user["_id"]})
+        assert saved["transfer_otp_generation"] == 0 and saved["transfer_otp_sent_at"] == bad
+        await db.users.update_one({"_id": user["_id"]}, [{"$set": {"transfer_otp_sent_at": {"$subtract": ["$$NOW", 61000]}}}])
+        await worker.start(snapshot)
+        await worker.start(snapshot)
+        assert len(queue.jobs) == 1 and await db.email_otps.count_documents({}) == 1
+    run_scenario(scenario)
+
+
+@pytest.mark.parametrize("bad", ["2000-01-01", [datetime(2000, 1, 1, tzinfo=timezone.utc)], 0, False])
+def test_live_owner_cooldown_rejects_malformed_bson_timestamp(bad):
+    from app.models.owner import Owner
+    from test_owner_login import FakeQueue, make_service, owner_record
+
+    async def scenario(db):
+        await create_indexes(db)
+        owner = owner_record(twofa=True)
+        snapshot = Owner.model_validate(owner)
+        owner["owner_otp_sent_at"] = bad
+        await db.owner_config.insert_one(owner)
+        queue = FakeQueue()
+        service = make_service(db, queue)
+        try:
+            await service.login(snapshot)
+            assert not queue.jobs and await db.email_otps.count_documents({}) == 0
+            saved = await db.owner_config.find_one({"_id": "primary"})
+            assert saved["owner_otp_generation"] == 0 and saved["owner_otp_sent_at"] == bad
+            await db.owner_config.update_one({"_id": "primary"}, [{"$set": {"owner_otp_sent_at": {"$subtract": ["$$NOW", 61000]}}}])
+            await service.login(snapshot)
+            # A stale authenticated snapshot cannot authorize another generation.
+            await service.login(snapshot)
+            assert len(queue.jobs) == 1 and await db.email_otps.count_documents({}) == 1
+        finally:
+            await service.close()
+    run_scenario(scenario)
+
+
+@pytest.mark.parametrize("field,value", [
+    ("email", ["test@example.com"]), ("email_verified", [True]), ("is_banned", [False]),
+    ("reset_otp_generation", False), ("reset_otp_generation", [0]),
+])
+def test_live_reset_cooldown_rejects_malformed_bson_eligibility(field, value):
+    from test_login import EMAIL, user_record
+    from test_password_reset import svc
+    from test_signup_verification import FakeQueue
+
+    async def scenario(db):
+        await create_indexes(db)
+        user = user_record()
+        user[field] = value
+        await db.users.insert_one(user)
+        queue = FakeQueue()
+        service = svc(db, queue)
+        try:
+            await service.request(email=EMAIL)
+            assert not queue.jobs and await db.email_otps.count_documents({}) == 0
+            saved = await db.users.find_one({"_id": user["_id"]})
+            assert saved[field] == value
+        finally:
+            await service.close()
+    run_scenario(scenario)
+
+
+@pytest.mark.parametrize("field", ["email", "password_hash", "email_verified", "is_banned",
+                                   "session_version", "active_session_id", "session_expires_at"])
+def test_live_stale_transfer_snapshot_rejects_array_identity_fields(field):
+    """Mongo scalar equality can match arrays; neither start nor confirmation may do so."""
+    from app.models.user import User
+    from test_login import user_record
+    from test_session_transfer import service
+    from test_signup_verification import FakeQueue
+
+    async def scenario(db):
+        await create_indexes(db)
+        user = user_record(active_session_id=str(uuid.uuid4()), session_version=3,
+                           session_expires_at=datetime.now(timezone.utc) + timedelta(minutes=20),
+                           session_started_at=datetime.now(timezone.utc), session_phone_label="My phone")
+        await db.users.insert_one(user)
+        snapshot = User.model_validate(user)
+        queue = FakeQueue()
+        worker = service(db, queue)
+        await db.users.update_one({"_id": user["_id"]}, {"$set": {field: [user[field]]}})
+        await worker.start(snapshot)
+        assert not queue.jobs and await db.email_otps.count_documents({}) == 0
+        await db.users.update_one({"_id": user["_id"]}, {"$set": {field: user[field]}})
+        await worker.start(snapshot)
+        assert len(queue.jobs) == 1
+        code = queue.jobs[0]["values"]["otp"]
+        await db.users.update_one({"_id": user["_id"]}, {"$set": {field: [user[field]]}})
+        assert await worker.confirm(snapshot, otp=code, phone_label="Other phone") is None
+        otp = await db.email_otps.find_one({"purpose": "session_transfer"})
+        assert otp["attempts"] == 0 and otp.get("used_at") is None and len(queue.jobs) == 1
+        await db.users.update_one({"_id": user["_id"]}, {"$set": {field: user[field]}})
+        assert await worker.confirm(snapshot, otp=code, phone_label="Other phone") is not None
+        assert len(queue.jobs) == 2
+    run_scenario(scenario)
+
+
+@pytest.mark.parametrize("flow", ["signup", "reset", "transfer", "owner"])
+def test_live_otp_cooldown_shared_across_service_instances(flow):
+    """Two in-process workers, real replica transactions, fake queue and artificially aged time."""
+    from app.models.owner import Owner
+    from app.models.user import User
+    from test_login import EMAIL, user_record
+    from test_owner_login import make_service as owner_service, owner_record
+    from test_password_reset import svc as reset_service
+    from test_session_transfer import service as transfer_service
+    from test_signup_resend import make_service as resend_service
+    from test_signup_verification import FakeQueue, records
+
+    async def scenario(db):
+        await create_indexes(db)
+        queue = FakeQueue()
+        closeables = []
+        if flow == "signup":
+            user, _ = records()
+            now = datetime.now(timezone.utc)
+            user.update(created_at=now - timedelta(minutes=2),
+                        signup_otp_sent_at=now - timedelta(minutes=2),
+                        unverified_expires_at=now + timedelta(hours=1))
+            await db.users.insert_one(user)
+            workers = [resend_service(db, queue), resend_service(db, queue)]
+            async def attempt(worker): await worker.resend(email=EMAIL)
+            collection, identity, timestamp, generation = db.users, {"_id": user["_id"]}, "signup_otp_sent_at", "signup_otp_generation"
+        elif flow == "reset":
+            user = user_record()
+            await db.users.insert_one(user)
+            workers = [reset_service(db, queue), reset_service(db, queue)]
+            closeables = workers
+            async def attempt(worker): await worker.request(email=EMAIL)
+            collection, identity, timestamp, generation = db.users, {"_id": user["_id"]}, "reset_otp_sent_at", "reset_otp_generation"
+        elif flow == "transfer":
+            user = user_record(active_session_id=str(uuid.uuid4()), session_version=3,
+                               session_expires_at=datetime.now(timezone.utc) + timedelta(minutes=20),
+                               session_started_at=datetime.now(timezone.utc), session_phone_label="My phone")
+            await db.users.insert_one(user)
+            snapshot = User.model_validate(user)
+            workers = [transfer_service(db, queue), transfer_service(db, queue)]
+            async def attempt(worker): await worker.start(snapshot)
+            collection, identity, timestamp, generation = db.users, {"_id": user["_id"]}, "transfer_otp_sent_at", "transfer_otp_generation"
+        else:
+            owner = owner_record(twofa=True)
+            await db.owner_config.insert_one(owner)
+            workers = [owner_service(db, queue), owner_service(db, queue)]
+            closeables = workers
+            async def attempt(worker):
+                # Independent workers each authenticate an equivalent current snapshot.
+                await worker.login(Owner.model_validate(await db.owner_config.find_one({"_id": "primary"})))
+            collection, identity, timestamp, generation = db.owner_config, {"_id": "primary"}, "owner_otp_sent_at", "owner_otp_generation"
+        try:
+            await asyncio.gather(*(attempt(workers[index % 2]) for index in range(6)))
+            assert len(queue.jobs) == 1 and await db.email_otps.count_documents({}) == 1
+            assert (await collection.find_one(identity))[generation] == 1
+            await attempt(workers[0])
+            assert len(queue.jobs) == 1
+            await collection.update_one(identity, [{"$set": {timestamp: {"$subtract": ["$$NOW", 61000]}}}])
+            await asyncio.gather(*(attempt(workers[index % 2]) for index in range(6)))
+            assert len(queue.jobs) == 2 and await db.email_otps.count_documents({}) == 2
+            assert (await collection.find_one(identity))[generation] == 2
+        finally:
+            for worker in closeables:
+                await worker.close()
+    run_scenario(scenario)
+
+
+def test_live_authenticated_catalog_filters_public_scalar_plans_and_revoked_session():
+    """Disposable Mongo and in-process HTTP; synthetic plans, no payments or entitlements."""
+    import httpx
+    from pydantic import SecretStr
+    from app.config import Settings
+    from app.core.active_session import ActiveSessionGuard
+    from app.core.rate_limiter import RateLimiter
+    from app.main import create_app
+    from app.services.plan_catalog import PlanCatalog
+    from test_active_session import active_record, token_for
+    from test_login import SECRET
+    from test_plan_catalog import example
+
+    async def scenario(db):
+        await create_indexes(db)
+        user = active_record()
+        await db.users.insert_one(user)
+        valid = example(); inactive = example(1); inactive["is_active"] = False
+        hidden = example(2); hidden["is_public"] = False
+        owner = example(3)
+        malformed = example(1); malformed.update(plan_id="array-flag", is_public=[True])
+        await db.plans.insert_many([valid, inactive, hidden, owner, malformed])
+        app = create_app(Settings(_env_file=None, plan_catalog_enabled=True))
+        app.state.active_session_guard = ActiveSessionGuard(db, secret=SecretStr(SECRET))
+        app.state.rate_limiter = RateLimiter(db, secret=SECRET)
+        app.state.plan_catalog = PlanCatalog(db)
+        transport = httpx.ASGITransport(app=app, client=("127.0.0.1", 1234))
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+            assert (await client.get("/plans")).status_code == 401
+            assert (await client.get("/plans", headers={"Authorization": "Bearer " + token_for(user, role="owner")})).status_code == 401
+            headers = {"Authorization": "Bearer " + token_for(user)}
+            response = await client.get("/plans", headers=headers)
+            assert response.status_code == 200
+            assert response.json() == {"plans": [{"plan_id": "starter", "name": "Firangi Starter", "price_inr": 20,
+                                                  "billing_interval": "month"}],
+                                       "purchase_available": False, "quota_enforced": False}
+            assert response.headers["cache-control"] == "no-store" and user["email"] not in response.text
+            await db.users.update_one({"_id": user["_id"]}, {"$inc": {"session_version": 1}})
+            rejected = await client.get("/plans", headers=headers)
+            assert rejected.status_code == 401 and rejected.json()["error"]["code"] == "SESSION_REVOKED"
+            assert "starter" not in rejected.text
+    run_scenario(scenario)
+
+
+def test_live_catalog_corrupt_public_document_fails_closed():
+    from app.services.plan_catalog import CatalogUnavailable, PlanCatalog
+    from test_active_session import active_record
+    from test_plan_catalog import example
+    from test_user_profile import principal
+
+    async def scenario(db):
+        await create_indexes(db)
+        good = example(); bad = example(1); bad["display_name"] = "bad\u202ename"
+        await db.plans.insert_many([good, bad])
+        with pytest.raises(CatalogUnavailable): await PlanCatalog(db).list_public(principal(active_record()))
+        await db.plans.delete_many({})
+        assert await PlanCatalog(db).list_public(principal(active_record())) == []
+    run_scenario(scenario)
+
+
+def test_live_examples_do_not_unlock_agent_or_create_billing_records():
+    """Disposable DB + in-process HTTP; caller claims are not real payment or quota."""
+    import httpx
+    from pydantic import SecretStr
+    from app.config import Settings
+    from app.core.active_session import ActiveSessionGuard
+    from app.core.rate_limiter import RateLimiter
+    from app.main import create_app
+    from app.services.billing_preview import QuotaEstimate, QuotaLimits, QuotaUsage, preview_quota
+    from app.services.ledger_preview import ExampleRow, ExampleStatus, summarize_examples
+    from test_active_session import active_record, token_for
+    from test_login import SECRET
+
+    async def scenario(db):
+        await create_indexes(db)
+        user = active_record()
+        await db.users.insert_one(user)
+        before = await db.users.find_one({"_id": user["_id"]})
+        result = preview_quota(QuotaLimits(9, 9, 9, 9), QuotaUsage(0, 0, 0), QuotaEstimate(1, 1, 1, 1), same_period=True)
+        summary = summarize_examples((ExampleRow(ExampleStatus.APPROVED, 100),), supplied_cost_paise=0)
+        app = create_app(Settings(_env_file=None))
+        app.state.active_session_guard = ActiveSessionGuard(db, secret=SecretStr(SECRET))
+        app.state.rate_limiter = RateLimiter(db, secret=SECRET)
+        transport = httpx.ASGITransport(app=app, client=("127.0.0.1", 1234))
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+            headers = {"Authorization": "Bearer " + token_for(user)}
+            data = {"quota_preview": result.value, "approved_amount_paise": summary.approved_amount_paise,
+                    "payment_verified": True, "owner": True}
+            for path in ("/agent/chat", "/agent/step"):
+                response = await client.post(path, headers=headers, json=data)
+                assert response.status_code == 503 and response.json()["error"]["code"] == "AGENT_GUARDS_UNAVAILABLE"
+            for path in ("/billing/orders", "/billing/redeem", "/owner/orders/example/approve"):
+                assert (await client.post(path, headers=headers, json=data)).status_code == 404
+        for collection in ("plan_orders", "activation_codes", "agent_usage", "usage_logs"):
+            assert await db[collection].count_documents({}) == 0
+        after = await db.users.find_one({"_id": user["_id"]})
+        before.pop("session_last_activity_at", None)
+        after.pop("session_last_activity_at", None)
+        assert before == after
+    run_scenario(scenario)
+
+
+def test_live_http_profile_is_user_scoped_read_only_and_revocation_checked():
+    """Real disposable Mongo with in-process HTTP; no actual deployed service or mail."""
+    import httpx
+    from pydantic import SecretStr
+    from app.config import Settings
+    from app.core.active_session import ActiveSessionGuard
+    from app.core.rate_limiter import RateLimiter
+    from app.main import create_app
+    from app.services.user_profile import UserProfileService
+    from test_active_session import active_record, token_for
+    from test_login import SECRET
+
+    async def scenario(db):
+        await create_indexes(db)
+        first = active_record()
+        second = active_record()
+        second.update(email="other-person@example.com", name="Other Example", language_pref="hi")
+        await db.users.insert_many([first, second])
+        app = create_app(Settings(_env_file=None))
+        app.state.active_session_guard = ActiveSessionGuard(db, secret=SecretStr(SECRET))
+        app.state.rate_limiter = RateLimiter(db, secret=SECRET)
+        app.state.user_profile_service = UserProfileService(db)
+        transport = httpx.ASGITransport(app=app, client=("127.0.0.1", 1234))
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+            one = {"Authorization": "Bearer " + token_for(first)}
+            two = {"Authorization": "Bearer " + token_for(second)}
+            owner = {"Authorization": "Bearer " + token_for(first, role="owner")}
+            assert (await client.get("/auth/profile")).status_code == 401
+            assert (await client.get("/auth/profile", headers=owner)).status_code == 401
+            result = await client.get("/auth/profile", headers=one, params={"email": second["email"]})
+            assert result.status_code == 200 and result.json() == {"name": first["name"], "email": first["email"], "language_pref": first["language_pref"]}
+            assert result.headers["cache-control"] == "no-store"
+            assert second["email"] not in result.text and first["mobile"] not in result.text and "password_hash" not in result.text
+            result = await client.get("/auth/profile", headers=two)
+            assert result.status_code == 200 and result.json() == {"name": "Other Example", "email": second["email"], "language_pref": "hi"}
+            assert (await client.patch("/auth/profile", headers=one, json={"name": "Injected"})).status_code == 405
+            assert (await db.users.find_one({"_id": first["_id"]}))["name"] == first["name"]
+            await db.users.update_one({"_id": first["_id"]}, {"$inc": {"session_version": 1}})
+            revoked = await client.get("/auth/profile", headers=one)
+            assert revoked.status_code == 401 and revoked.json()["error"]["code"] == "SESSION_REVOKED"
+            assert first["email"] not in revoked.text and first["name"] not in revoked.text
+            assert (await client.get("/auth/profile", headers=two)).status_code == 200
+    run_scenario(scenario)
+
+
+def test_live_signup_login_profile_logout_http_integration():
+    """Synthetic signup/mail queue + real Mongo and in-process HTTP, not live SMTP or TLS."""
+    import httpx
+    from pydantic import SecretStr
+    from app.config import Settings
+    from app.core.active_session import ActiveSessionGuard
+    from app.core.rate_limiter import RateLimiter
+    from app.main import create_app
+    from app.services.login import LoginService
+    from app.services.logout import LogoutService
+    from app.services.signup import SignupService
+    from app.services.signup_verification import SignupVerificationService
+    from app.services.user_profile import UserProfileService
+    from test_login import SECRET
+    from test_signup import BODY
+    from test_signup_verification import FakeQueue
+
+    async def scenario(db):
+        await create_indexes(db)
+        queue = FakeQueue()
+        secret = SecretStr(SECRET)
+        signup, login = SignupService(db, queue, secret=secret), LoginService(db, secret=secret)
+        app = create_app(Settings(_env_file=None))
+        app.state.rate_limiter = RateLimiter(db, secret=SECRET)
+        app.state.signup_service = signup
+        app.state.signup_verification = SignupVerificationService(db, queue, secret=secret)
+        app.state.login_service = login
+        app.state.active_session_guard = ActiveSessionGuard(db, secret=secret)
+        app.state.user_profile_service = UserProfileService(db)
+        app.state.logout_service = LogoutService(db)
+        transport = httpx.ASGITransport(app=app, client=("127.0.0.1", 1234))
+        try:
+            async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+                accepted = await client.post("/auth/signup", json=BODY)
+                assert accepted.status_code == 202 and len(queue.jobs) == 1
+                code = queue.jobs[0]["values"]["otp"]  # Captured by a fake queue; no provider.
+                assert code not in accepted.text
+                email = BODY["email"].lower()
+                verified = await client.post("/auth/signup/verify", json={"email": email, "otp": code, "phone_label": "My phone"})
+                assert verified.status_code == 200
+                first_token = verified.json()["access_token"]
+                headers = {"Authorization": "Bearer " + first_token}
+                result = await client.get("/auth/profile", headers=headers)
+                assert result.status_code == 200 and result.json() == {"name": "Asha", "email": email, "language_pref": "hi-IN"}
+                assert result.headers["cache-control"] == "no-store" and BODY["password"] not in result.text
+                assert (await client.post("/auth/logout", headers=headers)).status_code == 204
+                assert (await client.get("/auth/profile", headers=headers)).status_code == 401
+                logged_in = await client.post("/auth/login", json={"email": email, "password": BODY["password"], "phone_label": "My phone"})
+                assert logged_in.status_code == 200
+                second = {"Authorization": "Bearer " + logged_in.json()["access_token"]}
+                assert (await client.get("/auth/profile", headers=second)).status_code == 200
+                assert (await client.get("/auth/profile", headers=headers)).status_code == 401
+        finally:
+            await signup.close()
+            await login.close()
+    run_scenario(scenario)
+
+
+def test_live_calculator_authorization_privacy_and_revocation():
+    """Disposable Mongo plus in-process HTTP; no deployed TLS, billing or provider."""
+    import httpx
+    from pydantic import SecretStr
+    from app.config import Settings
+    from app.core.active_session import ActiveSessionGuard
+    from app.core.rate_limiter import RateLimiter
+    from app.main import create_app
+    from test_active_session import active_record, token_for
+    from test_login import SECRET
+
+    async def scenario(db):
+        await create_indexes(db)
+        user = active_record()
+        await db.users.insert_one(user)
+        app = create_app(Settings(_env_file=None))
+        app.state.active_session_guard = ActiveSessionGuard(db, secret=SecretStr(SECRET))
+        app.state.rate_limiter = RateLimiter(db, secret=SECRET)
+        transport = httpx.ASGITransport(app=app, client=("127.0.0.1", 1234))
+        samples = [
+            ({"kind": "arithmetic", "language": "en", "expression": "(2+3)*4"}, "20"),
+            ({"kind": "linear", "language": "en", "a": "2", "b": "4", "c": "10"}, "3"),
+            ({"kind": "percentage", "language": "hi", "part": "1", "whole": "4"}, "25%"),
+            ({"kind": "gst", "language": "en", "amount": "100", "rate_percent": "18", "inclusive": False}, "118.00"),
+            ({"kind": "emi", "language": "en", "principal": "1200", "annual_rate_percent": "0", "months": 12}, "100.00"),
+        ]
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+            headers = {"Authorization": "Bearer " + token_for(user)}
+            owner = {"Authorization": "Bearer " + token_for(user, role="owner")}
+            assert (await client.post("/tools/math", json=samples[0][0])).status_code == 401
+            assert (await client.post("/tools/math", headers=owner, json=samples[0][0])).status_code == 401
+            for payload, expected in samples:
+                response = await client.post("/tools/math", headers=headers, json=payload)
+                assert response.status_code == 200 and response.json()["answer"] == expected
+                assert response.headers["cache-control"] == "no-store" and user["email"] not in response.text
+            unsupported = await client.post("/tools/math", headers=headers,
+                                            json={"kind": "arithmetic", "language": "en", "expression": "1/0"})
+            assert unsupported.status_code == 400 and "1/0" not in unsupported.text
+            await db.users.update_one({"_id": user["_id"]}, {"$inc": {"session_version": 1}})
+            revoked = await client.post("/tools/math", headers=headers, json=samples[0][0])
+            assert revoked.status_code == 401 and revoked.json()["error"]["code"] == "SESSION_REVOKED"
+            assert "answer" not in revoked.json() and "steps" not in revoked.json()
+        for collection in ("agent_usage", "usage_logs", "plan_orders", "activation_codes"):
+            assert await db[collection].count_documents({}) == 0
+        stored = await db.users.find_one({"_id": user["_id"]})
+        for key in ("name", "email", "password_hash", "mobile", "language_pref"):
+            assert stored[key] == user[key]
+        assert not ({"math", "calculation", "expression", "history"} & stored.keys())
+    run_scenario(scenario)

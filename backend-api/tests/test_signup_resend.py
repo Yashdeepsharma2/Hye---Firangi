@@ -316,7 +316,7 @@ def test_lifespan_enables_resend_only_with_smtp(monkeypatch):
         async def close(self):
             pass
     monkeypatch.setattr("app.main.MongoDatabase", Mongo)
-    monkeypatch.setattr("app.main.queue_from_settings", lambda settings: Queue())
+    monkeypatch.setattr("app.main.queue_from_settings", lambda settings, **kwargs: Queue())
     app = create_app(Settings(_env_file=None, app_signing_secret=SECRET))
     with TestClient(app):
         assert isinstance(app.state.signup_resend, SignupResendService)

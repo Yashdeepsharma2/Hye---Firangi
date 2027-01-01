@@ -46,6 +46,17 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner, ViewM
     override val viewModelStore = ViewModelStore()
     private val handler = Handler(Looper.getMainLooper())
     private val timeout = Runnable { stopSelf() }
+    // A user may revoke the overlay permission while the dashboard is not
+    // visible. Stop rather than waiting for a drag, resume, or the timeout.
+    private val permissionWatch = object : Runnable {
+        override fun run() {
+            if (!Settings.canDrawOverlays(this@OverlayService)) {
+                fail("Overlay permission unavailable")
+            } else {
+                handler.postDelayed(this, 1_000L)
+            }
+        }
+    }
     private var overlay: EdgeHandleView? = null
     private var params: WindowManager.LayoutParams? = null
     private var panel: ComposeView? = null
@@ -60,7 +71,7 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner, ViewM
     private val windows by lazy { getSystemService(WINDOW_SERVICE) as WindowManager }
     private val glow by lazy { GlowBorder(this, windows) }
     private val preferences by lazy { getSharedPreferences("edge_preview", MODE_PRIVATE) }
-    private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt().coerceAtLeast(1)
+    private fun dp(value: Int) = kotlin.math.ceil(value * resources.displayMetrics.density.toDouble()).toInt().coerceAtLeast(1)
     private fun orientationKey() = if (resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) "landscape" else "portrait"
 
     override fun onCreate() {
@@ -91,6 +102,7 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner, ViewM
             view.restartIdle()
             OverlayStatus.mutable.value = "Edge preview active (up to 2 minutes)"
             handler.postDelayed(timeout, 120_000L)
+            handler.postDelayed(permissionWatch, 1_000L)
         } catch (_: Exception) { fail("Overlay unavailable") }
         return START_NOT_STICKY
     }
@@ -268,6 +280,7 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner, ViewM
     override fun onTaskRemoved(rootIntent: Intent?) { stopSelf(); super.onTaskRemoved(rootIntent) }
     override fun onDestroy() {
         handler.removeCallbacks(timeout)
+        handler.removeCallbacks(permissionWatch)
         val panelRemoved = try { closePanel() } catch (_: Exception) { false }
         val glowRemoved = try { glow.close() } catch (_: Exception) { false }
         val stopRemoved = removeWindow(emergency)

@@ -1,6 +1,6 @@
 # Edge handle, glow and avatar previews (Phases 42–45)
 
-**Experimental source, not a production assistant.** The Android app has not been built with Gradle or run on a device/emulator. Manual wake, avatar states and border colors are **visual previews only**: they do not start the microphone, listen for speech, process OTPs, run tasks or call the backend. The real wake engine, voice-state wiring, task state machine, capture safety and background reliability remain later work. Do not infer that a preview label describes an actual action.
+**Experimental, not a production assistant.** Selected debug builds and synthetic API 35 emulator tests have run (see tracker); physical-device and production release checks have not. Manual wake, avatar states and border colors are **visual previews only**: they do not start the microphone, listen for speech, process OTPs, run tasks or call the backend. The real wake engine, voice-state wiring, task state machine, capture safety and background reliability remain later work. Do not infer that a preview label describes an actual action.
 
 ## Using the short-lived preview
 
@@ -20,6 +20,8 @@ The glow uses four narrow `TYPE_APPLICATION_OVERLAY` windows rather than a full-
 
 - `android-app/tools/run_overlay_host_checks.sh` compiles the actual pure Kotlin geometry/state model and exercises snap, clamping, degenerate screens, fractional restoration and all eight preview states. It passed using Kotlin 2.0.21 and an isolated JDK 17. This does not exercise Android windows or real gestures.
 - `android-app/tools/run_overlay_api_check.sh` type-checks the non-Compose `OverlayModel`, `EdgeHandleView` and `GlowBorder` against a caller-supplied Android API jar. It passed against an API 35 jar from the third-party [Sable/android-platforms](https://github.com/Sable/android-platforms) repository (Git blob `2d6652edf0fb6046a23638f3a2f2c6246c745b08`), not a verified official SDK. This is a compile-only check, not an Android Gradle build. `OverlayService` was additionally type-checked with simplified local Compose/lifecycle/flow stubs; that cannot establish compatibility with real dependencies.
-- Python host checks inspect source/manifest wiring. Kotlin JVM tests and Android instrumentation tap/drag and accessibility-action tests are supplied but were not run in Gradle. The Android SDK/NDK, real Compose/Hilt dependency resolution and an emulator/device remain unavailable here.
+- Python host checks inspect source/manifest wiring. Hosted API 35 debug Gradle/JVM and emulator tests exercised synthetic tap/drag, accessibility-action semantics and permission revocation; see `panding.md` for run-specific evidence. These do not verify real touch delivery, physical devices or a release build.
 
 Before acceptance, test APIs 26/32/33/34/35 and representative OEMs: drag/snap/cancel/multitouch, tapping and accessibility actions, idle tuck and animation scale, preference restoration across rotation/restart, all small/large screens, edge/back gestures, system bars/cutouts/RTL/foldables, touch-through and Android 12 obscuring rules, overlay permission revocation, settings/consent interactions, panel/animation cleanup, process kill and two-minute stop. Test real voice state and privacy-safe capture hiding when those integrations exist. Independent security, usability and Play policy review remains necessary.
+
+See [internal overlay risk review](OVERLAY_RISK_REVIEW.md) for source-level security and accessibility limitations; independent review remains open.

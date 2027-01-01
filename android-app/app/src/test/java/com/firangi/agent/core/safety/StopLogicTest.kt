@@ -1,5 +1,9 @@
 package com.firangi.agent.core.safety
 
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -28,5 +32,40 @@ class StopLogicTest {
         assertFalse(shortcut.onDown(1010, true, 0))
         shortcut.reset()
         assertFalse(shortcut.onDown(1020, true, 0))
+    }
+    @Test fun concurrentStopAndRegistrationCancelEachAttemptExactlyOnce() {
+        val executor = Executors.newFixedThreadPool(10)
+        try {
+            repeat(100) {
+                val registry = CooperativeStopRegistry()
+                val epoch = registry.snapshot()
+                val start = CountDownLatch(1)
+                val completed = CountDownLatch(10)
+                val cancelled = AtomicInteger()
+                repeat(8) {
+                    executor.execute {
+                        try {
+                            start.await()
+                            registry.register(epoch) { cancelled.incrementAndGet() }
+                        } finally { completed.countDown() }
+                    }
+                }
+                repeat(2) {
+                    executor.execute {
+                        try { start.await(); registry.stop() } finally { completed.countDown() }
+                    }
+                }
+                start.countDown()
+                assertTrue(completed.await(5, TimeUnit.SECONDS))
+                assertEquals(8, cancelled.get())
+                registry.stop()
+                assertEquals(8, cancelled.get())
+                assertNull(registry.register(epoch) { cancelled.incrementAndGet() })
+                assertEquals(9, cancelled.get())
+            }
+        } finally {
+            executor.shutdownNow()
+            assertTrue(executor.awaitTermination(5, TimeUnit.SECONDS))
+        }
     }
 }

@@ -69,7 +69,7 @@ def test_partial_startup_shutdown_continues_and_closes_mongo(monkeypatch):
         async def close(self): calls.append("mail-close")
     monkeypatch.setattr("app.main.MongoDatabase", Mongo)
     monkeypatch.setattr("app.main.SessionCleanup", Cleanup)
-    monkeypatch.setattr("app.main.queue_from_settings", lambda settings: Queue())
+    monkeypatch.setattr("app.main.queue_from_settings", lambda settings, **kwargs: Queue())
     app = create_app(Settings(_env_file=None, app_signing_secret="", brevo_smtp_user="", brevo_smtp_pass="", brevo_sender_email=""))
     with pytest.raises(RuntimeError, match="Application cleanup failed") as error:
         with TestClient(app) as client:
@@ -89,7 +89,7 @@ def test_startup_failure_closes_previously_started_services_and_mongo(monkeypatc
         def __init__(self, db): pass
         def start(self): calls.append("cleanup-start")
         async def close(self): calls.append("cleanup-close")
-    def queue_failure(settings):
+    def queue_failure(settings, **kwargs):
         raise RuntimeError("queue initialization failed")
     monkeypatch.setattr("app.main.MongoDatabase", Mongo)
     monkeypatch.setattr("app.main.SessionCleanup", Cleanup)

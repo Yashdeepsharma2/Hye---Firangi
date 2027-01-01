@@ -87,6 +87,9 @@ class SessionClient private constructor(
 
     private val mutex = Mutex()
     private var credentials: Pair<String, String>? = null
+    // A failed lock-marker write must not unlock this instance on restore or sign-in.
+    // A process restart after failed persistence is not protected by this flag.
+    private var lockedForInstance = false
     var state: SessionState = SessionState.Loading
         private set
     private val client by lazy(clientFactory)
@@ -108,9 +111,9 @@ class SessionClient private constructor(
 
     private suspend fun clearLocal() {
         credentials = null
-        try { store.clearSession(); state = SessionState.SignedOut }
+        try { store.clearSession(); state = if (lockedForInstance) SessionState.Locked else SessionState.SignedOut }
         catch (cancelled: CancellationException) { throw cancelled }
-        catch (_: Exception) { state = SessionState.Unavailable }
+        catch (_: Exception) { state = if (lockedForInstance) SessionState.Locked else SessionState.Unavailable }
     }
 
     private suspend fun processSignal(signal: Signal?) {
@@ -118,6 +121,7 @@ class SessionClient private constructor(
             Signal.REVOKED -> clearLocal()
             Signal.INVALID_APP -> {
                 credentials = null
+                lockedForInstance = true
                 // Keep the current build blocked across process restarts if secure storage works.
                 state = SessionState.Locked
                 try { store.markInvalidApp(BuildConfig.VERSION_CODE.toLong()) }
@@ -129,9 +133,12 @@ class SessionClient private constructor(
     }
 
     suspend fun restore() = withContext(Dispatchers.IO) { mutex.withLock {
+        if (lockedForInstance) { state = SessionState.Locked; return@withLock }
         state = SessionState.Loading
         try {
             if (store.invalidAppVersion() == BuildConfig.VERSION_CODE.toLong()) {
+                credentials = null
+                lockedForInstance = true
                 state = SessionState.Locked
                 return@withLock
             }
@@ -143,11 +150,26 @@ class SessionClient private constructor(
             if (signal == null) state = if (result.status == 200 && result.body?.optBoolean("active") == true)
                 SessionState.Active(current.second) else SessionState.Unavailable
         } catch (cancelled: CancellationException) { throw cancelled }
-        catch (_: Exception) { state = SessionState.Unavailable }
+        catch (_: Exception) { credentials = null; state = SessionState.Unavailable }
     } }
 
     suspend fun publicCall(path: String, data: JSONObject, tokenRole: String? = null): ApiResult =
         withContext(Dispatchers.IO) { mutex.withLock {
+            if (lockedForInstance) { state = SessionState.Locked; return@withLock ApiResult(0, null) }
+            // A new client must check the persisted lock before any public network call.
+            val persistedLock = try { store.invalidAppVersion() }
+                catch (cancelled: CancellationException) { throw cancelled }
+                catch (_: Exception) {
+                    credentials = null
+                    state = SessionState.Unavailable
+                    return@withLock ApiResult(0, null)
+                }
+            if (persistedLock == BuildConfig.VERSION_CODE.toLong()) {
+                credentials = null
+                lockedForInstance = true
+                state = SessionState.Locked
+                return@withLock ApiResult(0, null)
+            }
             try {
                 val (result, _) = execute(path, data)
                 if (tokenRole != null && result.status == 200) {
@@ -165,6 +187,7 @@ class SessionClient private constructor(
     /** Future authenticated endpoints must use this method to apply the interceptor. */
     suspend fun protectedCall(path: String, data: JSONObject? = null): ApiResult =
         withContext(Dispatchers.IO) { mutex.withLock {
+            if (lockedForInstance) { state = SessionState.Locked; return@withLock ApiResult(0, null) }
             val current = credentials ?: return@withLock ApiResult(0, null)
             try {
                 val (result, signal) = execute(path, data, current.first)

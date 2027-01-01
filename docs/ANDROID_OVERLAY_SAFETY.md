@@ -1,6 +1,6 @@
 # Overlay status, capture safety and stop controls (Phases 46–50)
 
-**Experimental source only. No Android Gradle build, emulator/device, real audio, touch policy, capture or accessibility test has run.** Do not rely on these controls for safety-critical actions, private screenshots or real account workflows. The overlay has no voice integration; a separate activity contains experimental, explicitly initiated speech previews. Real task automation and screenshot frames are not implemented.
+**Experimental; not production-ready. Selected debug builds and synthetic API 35 emulator tests have run (see tracker). No physical-device, real audio, compositor/capture or independent accessibility verification has run.** Do not rely on these controls for safety-critical actions, private screenshots or real account workflows. The overlay has no voice integration; a separate activity contains experimental, explicitly initiated speech previews. Real task automation and screenshot frames are not implemented.
 
 ## Status and quick chat previews (46–47)
 
@@ -18,7 +18,7 @@ Glow windows are narrow and use `FLAG_NOT_TOUCHABLE` and low window alpha. The h
 
 ## Sound and haptic feedback (49)
 
-Dashboard **Mute preview sounds and haptics** is on by default. If a user explicitly unmutes, demo wake/done/confirm/error events use short Android `ToneGenerator` notification-stream tones and a view haptic request. This is preview feedback only; there are no real voice/task events attached. The player checks normal ringer mode, does not request audio focus or bypass Do Not Disturb, releases the tone on completion/service stop, and uses ordinary system haptic settings. Mute preference is stored in ordinary app-private preferences and backup is disabled; if changed while a tone is active, the preference listener requests it stop. OS audio policy, DND, accessibility, device hardware and user settings can suppress sounds or vibrations. No vibration permission or microphone is needed. Actual output, mute immediacy and resource cleanup are unverified on devices.
+Dashboard **Preview sounds** and **Preview haptics** are independently opt-in and both default off. The former combined mute preference is not migrated, so an upgrade cannot silently enable either. When enabled, demo wake/done/confirm/error events may use short Android `ToneGenerator` notification-stream tones or a view haptic request. This is preview feedback only; there are no real voice/task events attached. The player checks normal ringer mode, does not request audio focus or bypass Do Not Disturb, releases the tone on completion/service stop, and uses ordinary system haptic settings. Preferences are stored in ordinary app-private preferences and backup is disabled; disabling sound while a tone is active requests it stop. Zero notification-stream volume suppresses the sound request. OS audio policy, DND, accessibility, device hardware and user settings can suppress sounds or vibrations. No vibration permission or microphone is needed. Actual output, mute immediacy and resource cleanup are unverified on devices.
 
 ## Stop controls and limitations (50)
 
@@ -32,5 +32,7 @@ An optional dashboard switch enables **double volume-down within 700ms only whil
 
 - `python3 -m unittest discover -s tests -q` checks manifest/source wiring only. It does not run Android lifecycle, window or sensor behavior.
 - `android-app/tools/run_overlay_host_checks.sh` exercises the actual pure Kotlin geometry, preview-language mapping and concurrent reference-counted safety gate; `run_stop_host_checks.sh` exercises the pure cooperative registry and volume timing with fake callbacks/key times. These are host tests, not proof of Android safety.
-- Kotlin/JVM was used to type-check selected Android-facing sources against a third-party API 35 jar and simplified local dependency stubs. Those checks are not a real Android Gradle/Compose/Hilt build and do not verify behavior. JVM JUnit and instrumentation tests, including an emergency-stop test with a fake Context, are supplied but not run.
+- Older Kotlin/JVM stub checks were compile-only. Subsequent hosted official Android debug Gradle/JVM and API 35 emulator runs passed selected permission, synthetic stop and overlay tests; see `panding.md` for exact runs. Fake contexts and emulator events do not prove physical-device, real capture or production behavior.
 - Before accepting these phases, build against the official Android SDK, run instrumented tests on API 26/32/33/34/35 and OEM devices, verify actual captured pixels with overlays active, frame/removal timing, cancellation/timeout/restart races, status language and TalkBack, foreground restrictions, DND and mute, haptic/sound hardware, volume key routing, notification stop, app-launch policy, rotation and accessibility. Independently review privacy, overlay obscuring, threat model and app-store policies. Integrate and test actual voice/automation cancellation before claiming it works.
+
+See [internal overlay risk review](OVERLAY_RISK_REVIEW.md) for source-level security and accessibility limitations; independent review remains open.

@@ -19,6 +19,11 @@ jobs:
     if: ${{ github.event_name == 'workflow_dispatch' }}
     uses: ./.github/workflows/android-manual-checks.yml
 
+  android-synthetic-release:
+    # Explicit manual verification only; ephemeral test key, no publishing.
+    if: ${{ github.event_name == 'workflow_dispatch' }}
+    uses: ./.github/workflows/android-synthetic-release-check.yml
+
   container-smoke:
     # Disposable development configuration only; no external secrets/accounts.
     if: ${{ github.event_name == 'workflow_dispatch' }}
@@ -29,6 +34,8 @@ jobs:
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
+      - name: Test synthetic Docker context filtering
+        run: bash backend-api/tools/ci_docker_context.sh
       - name: Build and smoke-test disposable containers
         run: bash backend-api/tools/ci_container_smoke.sh
       - name: Remove disposable containers and volume
@@ -139,3 +146,22 @@ jobs:
       - name: Remove disposable replica members
         if: always()
         run: docker rm -f firangi-failover-27117 firangi-failover-27118 firangi-failover-27119 || true
+
+  prior-log-inspection:
+    # A successful earlier manual run on this branch; never emits raw log lines.
+    if: ${{ github.event_name == 'workflow_dispatch' }}
+    needs: [tests, mongo-integration]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: Check out source without retained credentials
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Inspect selected prior same-branch synthetic test logs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 backend-api/tools/inspect_disposable_ci_logs.py

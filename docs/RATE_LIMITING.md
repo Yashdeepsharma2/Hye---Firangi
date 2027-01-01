@@ -1,6 +1,6 @@
 # Firangi Phase 09 — rate limiting
 
-The API contains a MongoDB-backed sliding-window limiter and a FastAPI guard helper. `POST /auth/signup` uses the `otp_send` guard after request validation and before password hashing. `POST /auth/signup/resend` shares the `otp_send` guard, `POST /auth/signup/verify` uses `otp_verify` before its transaction, and `POST /auth/login` and both session-transfer endpoints use `login` before password verification. After correct transfer credentials, request also uses `otp_send` and confirmation uses `otp_verify`. Other auth, billing, and agent route integration, live MongoDB verification, invalid-body/IP throttling and broader abuse controls remain pending. See [SIGNUP.md](SIGNUP.md).
+The API contains a MongoDB-backed sliding-window limiter and FastAPI guard helper. Current signup, verification, resend, login, transfer, password-reset and owner-auth paths use action-specific guards; authenticated integrity, profile, math and currently disabled agent routes also use guards. Signup, resend, transfer, reset and owner OTP issuance have additional server-time cooldowns where applicable. See `app/routes/` for the exact ordering: request validation can precede limits, and not every route or unauthenticated request has an IP guard. Billing routes and agent execution are not implemented. Live Mongo checks use disposable replicas and synthetic queues, not a deployed proxy or provider. Invalid-body/IP throttling and broader abuse controls remain pending. See [SIGNUP.md](SIGNUP.md).
 
 ## Initial policies
 
@@ -8,13 +8,14 @@ These conservative defaults in `app/core/rate_limiter.py` need tuning after test
 
 | Action key | Per IP | Per email |
 |---|---:|---:|
-| `login` | 20 / 15 minutes | 5 / 15 minutes |
+| `integrity_challenge` / `integrity_check` (separate buckets) | 60 / 15 minutes | 20 / 15 minutes |
+| `owner_login` / `login` (separate buckets) | 20 / 15 minutes | 5 / 15 minutes |
 | `otp_send` | 20 / hour | 3 / hour |
 | `otp_verify` | 50 / 15 minutes | 15 / 15 minutes |
 | `code_redeem` | 30 / 15 minutes | 5 / 15 minutes |
-| `agent` | 120 / minute | 60 / minute |
+| `agent` / `math` / `profile` (separate buckets) | 120 / minute | 60 / minute |
 
-Each action has separate buckets. A request consumes the IP bucket first, then its canonicalized email bucket. When the helper is called directly, invalid email still consumes an IP attempt; current HTTP routes validate input before invoking it. Since the two buckets are separate MongoDB documents, a denied or failed email check can conservatively consume an IP attempt; the pair is not an all-or-nothing transaction. Lowering a limit takes existing events into account; increasing a window cannot recover timestamps already pruned under the old window, so policy changes require a coordinated rollout. Guarding must happen before password hashing, OTP/email dispatch, code redemption, or Gemini calls. Signup verification additionally locks each OTP after five failed attempts. Signup resend has a separate 60-second MongoDB cooldown; its attempts share the 3/hour email bucket with signup, even for no-ops. Per-provider/global send budgets remain future work. Distributed users can still exhaust a shared SMTP or API quota: per-IP/email limits alone do not protect the total provider budget.
+Each action has separate buckets. A request consumes the IP bucket first, then its canonicalized email bucket. When the helper is called directly, invalid email still consumes an IP attempt; current HTTP routes validate input before invoking it. Since the two buckets are separate MongoDB documents, a denied or failed email check can conservatively consume an IP attempt; the pair is not an all-or-nothing transaction. Lowering a limit takes existing events into account; increasing a window cannot recover timestamps already pruned under the old window, so policy changes require a coordinated rollout. Guarding must happen before password hashing, OTP/email dispatch, code redemption, or Gemini calls. OTP verification has separate per-code attempt controls. Signup resend, password reset, session transfer and owner email OTP issuance use separate 60-second MongoDB cooldowns and their send attempts also share the `otp_send` buckets where the routes call it. The current Brevo transport also has an explicitly configured hourly/daily shared-database attempt cap; it covers only clients sharing that database and configured guard. It is not a discovered or account-wide provider quota. See [MAIL_SEND_BUDGET.md](MAIL_SEND_BUDGET.md). External senders or other databases can still exhaust provider quota.
 
 ## Future route integration
 
@@ -26,7 +27,7 @@ Other routes should call `await enforce_rate_limit(request, action, email=...)` 
 
 ## Storage and limitations
 
-`rate_limit_windows` uses an `_id` keyed HMAC of action, scope and normalized subject, plus event timestamps and TTL metadata; it does not store raw email or IP in these records. These identifiers are pseudonymous, not anonymous. The atomic per-bucket MongoDB update uses server `$$NOW`, prunes timestamps outside the rolling window, conditionally adds an event, and refreshes expiry. TTL cleanup is asynchronous; the update's timestamp predicate enforces the actual window. MongoDB 4.2+ pipeline updates and a timezone-aware Motor client are required.
+Request limiter buckets in `rate_limit_windows` use an `_id` keyed HMAC of action, scope and normalized subject, plus event timestamps and TTL metadata; they do not store raw email or IP. Shared mail-attempt buckets use fixed installation-wide identifiers in the same collection and do not include addresses. These identifiers are pseudonymous, not anonymous. The atomic per-bucket MongoDB update uses server `$$NOW`, prunes timestamps outside the rolling window, conditionally adds an event, and refreshes expiry. TTL cleanup is asynchronous; the update's timestamp predicate enforces the actual window. MongoDB 4.2+ pipeline updates and a timezone-aware Motor client are required.
 
 No Redis or local fallback is used. MongoDB/index unavailability makes guarded requests fail closed; retries that might duplicate an uncertain write are avoided. TTL cleanup and bounded events per bucket do not bound the number of distinct buckets under a distributed attack. Capacity monitoring, provider-wide budgets, edge/network protection and user recovery flows remain necessary.
 
@@ -35,3 +36,11 @@ Tests include a fake store for sliding behavior, concurrent requests, key privac
 ### Majority-write election behavior
 
 The MongoDB limiter explicitly requests majority write concern for each bucket update. A timeout or write-concern error remains an unknown outcome and returns unavailable, not an allowed decision; the separate IP and email writes are still not a transaction. This increases latency and can reduce availability without a voting majority; clock synchronization, server load and deployment policy remain important. A scripted-wire test checks the actual Motor command and error handling. The optional three-node, loopback-only disposable CI failover job exercises a full email bucket before, during and after one planned election. It does not model network partitions, replica rollback, process death, concurrent key rotation, edge limits or a real deployment. Hosted manual run 52899658549 passed this job on a disposable three-node replica; this is not production failover verification.
+
+### Current route inventory change detector
+
+`ROUTE_ABUSE_INVENTORY.md` lists the current source policy and uncovered routes.
+A backend test fails when a business APIRoute method/path/handler changes until
+reviewed. It is only an inventory change detector, not enforcement and not a
+substitute for behavioral or deployed-edge tests. Future endpoint policy remains
+pending.

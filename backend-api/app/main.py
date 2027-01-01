@@ -19,6 +19,8 @@ from app.routes.owner_admin import router as owner_router
 from app.routes.security_gate import router as integrity_router
 from app.routes.agent_brain import router as agent_router
 from app.routes.math_tools import router as math_router
+from app.routes.plans import router as plans_router
+from app.services.plan_catalog import PlanCatalog
 from app.services.signup import SignupService
 from app.services.signup_verification import SignupVerificationService
 from app.services.signup_resend import SignupResendService
@@ -86,7 +88,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             api.state.logout_service = LogoutService(mongo.db)
             api.state.owner_logout_service = OwnerLogoutService(mongo.db)
             api.state.user_profile_service = UserProfileService(mongo.db)
-            mail_queue = queue_from_settings(settings)
+            api.state.plan_catalog = PlanCatalog(mongo.db)
+            mail_queue = queue_from_settings(settings, db=mongo.db)
             if mail_queue is not None:
                 mail_queue.start()
             api.state.mail_queue = mail_queue
@@ -119,6 +122,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             api.state.logout_service = None
             api.state.owner_logout_service = None
             api.state.user_profile_service = None
+            api.state.plan_catalog = None
             api.state.mail_queue = None
             api.state.integrity_service = None
             api.state.login_service = None
@@ -155,6 +159,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     api.include_router(integrity_router)
     api.include_router(agent_router)
     api.include_router(math_router)
+    api.include_router(plans_router)
+    api.state.plan_catalog_enabled = settings.plan_catalog_enabled
     document_request_bounds(api)
 
     @api.get("/", tags=["foundation"])

@@ -198,7 +198,7 @@ def test_app_lifespan_starts_and_closes_configured_email_queue(monkeypatch):
     mongo = MongoDatabase("mongodb://local/firangi", client_factory=fake_factory(client, []))
     monkeypatch.setattr("app.main.MongoDatabase", lambda uri: mongo)
     settings = Settings(_env_file=None, brevo_smtp_user="smtp-user", brevo_smtp_pass="smtp-pass",
-                        brevo_sender_email="sender@example.com")
+                        brevo_sender_email="sender@example.com", brevo_send_limit_per_hour=10, brevo_send_limit_per_day=100)
     app = create_app(settings)
     with TestClient(app):
         queue = app.state.mail_queue

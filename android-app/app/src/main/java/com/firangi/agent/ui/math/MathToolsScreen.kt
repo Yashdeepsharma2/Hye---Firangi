@@ -1,5 +1,6 @@
 package com.firangi.agent.ui.math
 
+import android.content.Context
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -23,26 +24,34 @@ import org.json.JSONObject
 /** Manual calculator. It sends only submitted form fields to the backend, never the agent or a model. */
 @Composable
 fun MathToolsScreen(client: SessionClient, onBack: () -> Unit, onSessionChanged: () -> Unit) {
+    val factory = remember { { context: Context, report: (MathSpeechStatus) -> Unit -> MathSpeech(context, report) } }
+    MathToolsScreenContent(client, onBack, onSessionChanged, factory)
+}
+
+/** Allows controlled speech testing without starting an actual system provider. */
+@Composable
+internal fun MathToolsScreenContent(client: SessionClient, onBack: () -> Unit, onSessionChanged: () -> Unit,
+                                    speechFactory: (Context, (MathSpeechStatus) -> Unit) -> MathSpeechControl) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current
-    var operation by remember { mutableStateOf(MathOperation.ARITHMETIC) }
-    var language by remember { mutableStateOf("en") }
-    var first by remember { mutableStateOf("") }
-    var second by remember { mutableStateOf("") }
-    var third by remember { mutableStateOf("") }
-    var inclusive by remember { mutableStateOf(false) }
-    var status by remember { mutableStateOf("") }
-    var output by remember { mutableStateOf("") }
-    var busy by remember { mutableStateOf(false) }
-    var epoch by remember { mutableLongStateOf(0L) }
-    var spokenResult by remember { mutableStateOf<MathResultDetails?>(null) }
-    var speechStatus by remember { mutableStateOf<MathSpeechStatus?>(null) }
-    var confirmSpeech by remember { mutableStateOf(false) }
-    var speechEpoch by remember { mutableLongStateOf(-1L) }
-    var speechUiEpoch by remember { mutableLongStateOf(-1L) }
-    var speechLanguage by remember { mutableStateOf("en") }
-    val speech = remember(context) { MathSpeech(context) { speechStatus = it } }
+    var operation by remember(client) { mutableStateOf(MathOperation.ARITHMETIC) }
+    var language by remember(client) { mutableStateOf("en") }
+    var first by remember(client) { mutableStateOf("") }
+    var second by remember(client) { mutableStateOf("") }
+    var third by remember(client) { mutableStateOf("") }
+    var inclusive by remember(client) { mutableStateOf(false) }
+    var status by remember(client) { mutableStateOf("") }
+    var output by remember(client) { mutableStateOf("") }
+    var busy by remember(client) { mutableStateOf(false) }
+    var epoch by remember(client) { mutableLongStateOf(0L) }
+    var spokenResult by remember(client) { mutableStateOf<MathResultDetails?>(null) }
+    var speechStatus by remember(client) { mutableStateOf<MathSpeechStatus?>(null) }
+    var confirmSpeech by remember(client) { mutableStateOf(false) }
+    var speechEpoch by remember(client) { mutableLongStateOf(-1L) }
+    var speechUiEpoch by remember(client) { mutableLongStateOf(-1L) }
+    var speechLanguage by remember(client) { mutableStateOf("en") }
+    val speech = remember(context, speechFactory, client) { speechFactory(context) { speechStatus = it } }
 
     fun clearResult() {
         output = ""; spokenResult = null; confirmSpeech = false; speechStatus = null; epoch++
@@ -50,7 +59,7 @@ fun MathToolsScreen(client: SessionClient, onBack: () -> Unit, onSessionChanged:
     }
     fun clear() { first = ""; second = ""; third = ""; status = ""; clearResult() }
     fun t(en: String, hi: String): String = if (language == "hi") hi else en
-    DisposableEffect(lifecycle, speech) {
+    DisposableEffect(lifecycle, speech, client) {
         val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_PAUSE) clear() }
         lifecycle.lifecycle.addObserver(observer)
         onDispose { lifecycle.lifecycle.removeObserver(observer); clear() }
@@ -172,9 +181,9 @@ fun MathToolsScreen(client: SessionClient, onBack: () -> Unit, onSessionChanged:
         confirmButton = { TextButton(onClick = {
             confirmSpeech = false
             if (speechUiEpoch == epoch && speechLanguage == language && spokenResult === confirmation &&
-                ForegroundPresence.activityResumed && lifecycle.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
+                StopRegistry.global.snapshot() == speechEpoch && ForegroundPresence.activityResumed && lifecycle.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
                 speech.play(confirmation.answer, confirmation.approximate, speechLanguage, speechEpoch)
-            else status = t("Answer changed; review it again.", "उत्तर बदल गया; फिर से जाँचें।")
+            else status = t("Answer changed, speech was stopped, or the screen is inactive. Review again.", "उत्तर बदल गया, आवाज़ रोक दी गई या स्क्रीन सक्रिय नहीं है। फिर से जाँचें।")
         }) { Text(t("Read answer", "उत्तर सुनाएँ")) } }
     )
 }

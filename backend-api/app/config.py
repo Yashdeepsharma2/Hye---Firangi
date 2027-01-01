@@ -29,12 +29,17 @@ class Settings(BaseSettings):
 
     app_env: Literal["development", "production"] = "development"
     app_name: str = "Firangi"
+    # Operators must explicitly opt into the read-only catalog after validating its data.
+    plan_catalog_enabled: bool = False
     mongo_uri: SecretStr = SecretStr("mongodb://127.0.0.1:27017/firangi")
     brevo_smtp_host: str = "smtp-relay.brevo.com"
     brevo_smtp_port: int = Field(default=587, ge=1, le=65535)
     brevo_smtp_user: SecretStr = SecretStr("")
     brevo_smtp_pass: SecretStr = SecretStr("")
     brevo_sender_email: str = ""
+    # Explicit operator allocation, not a discovered or guaranteed provider quota.
+    brevo_send_limit_per_hour: int | None = Field(default=None, ge=1, le=10000)
+    brevo_send_limit_per_day: int | None = Field(default=None, ge=1, le=10000)
     gemini_api_keys: SecretStr = SecretStr("")  # Comma-separated; server-side only.
     # Explicit routing configuration for the disconnected experimental gateway.
     gemini_chat_model: str = ""
@@ -51,6 +56,13 @@ class Settings(BaseSettings):
         if not value:
             raise ValueError("must not be blank")
         return value
+
+    @field_validator("brevo_send_limit_per_hour", "brevo_send_limit_per_day", mode="before")
+    @classmethod
+    def blank_mail_budget_is_unset(cls, value: object) -> object:
+        if type(value) is bool:
+            raise ValueError("Invalid mail budget")
+        return None if isinstance(value, str) and not value.strip() else value
 
     @field_validator("gemini_chat_model", "gemini_step_model")
     @classmethod
@@ -84,6 +96,9 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def production_settings_required(self) -> "Settings":
+        if (self.brevo_send_limit_per_hour is not None and self.brevo_send_limit_per_day is not None
+                and self.brevo_send_limit_per_hour > self.brevo_send_limit_per_day):
+            raise ValueError("Mail hourly budget cannot exceed daily budget")
         if self.app_env != "production":
             return self
         missing = []
@@ -94,6 +109,9 @@ class Settings(BaseSettings):
                 missing.append(name.upper())
         for name in ("brevo_sender_email", "owner_email", "expected_cert_sha256"):
             if not getattr(self, name).strip():
+                missing.append(name.upper())
+        for name in ("brevo_send_limit_per_hour", "brevo_send_limit_per_day"):
+            if getattr(self, name) is None:
                 missing.append(name.upper())
         if missing:
             raise ValueError("production requires: " + ", ".join(missing))

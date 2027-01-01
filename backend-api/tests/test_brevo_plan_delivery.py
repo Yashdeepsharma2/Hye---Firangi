@@ -1,13 +1,23 @@
 """Phase 05: local SMTP/template tests; these do not send real email."""
 
 import asyncio
+from functools import partial
 from datetime import datetime, timedelta, timezone
 
 import pytest
 from aiosmtplib.errors import SMTPConnectError, SMTPNotSupported, SMTPResponseException
 
 from app.config import Settings
-from app.services.brevo_smtp import BrevoMailer, EmailDeliveryQueue, queue_from_settings, render_message
+from app.services.brevo_smtp import BrevoMailer as RealBrevoMailer, EmailDeliveryQueue, queue_from_settings, render_message
+
+
+class AllowTestBudget:
+    async def acquire(self):
+        return True
+
+
+# Isolated SMTP tests use a fake budget; live Mongo coverage is separate.
+BrevoMailer = partial(RealBrevoMailer, budget=AllowTestBudget())
 
 
 def run(coro):

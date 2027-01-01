@@ -139,6 +139,7 @@ class OwnerLoginService:
         async def transition(session: Any) -> tuple[str, datetime] | None:
             updated = await self._db["owner_config"].find_one_and_update({
                 **_identity(owner), "$expr": {"$and": _types() + [
+                    {"$in": [{"$type": "$owner_otp_sent_at"}, ["missing", "null", "date"]]},
                     {"$lte": [{"$ifNull": ["$owner_otp_sent_at", _EPOCH]}, {"$subtract": ["$$NOW", 60000]}]},
                 ]},
             }, {"$inc": {"owner_otp_generation": 1}, "$currentDate": {"owner_otp_sent_at": True}},

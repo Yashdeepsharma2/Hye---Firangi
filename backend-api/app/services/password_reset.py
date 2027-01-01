@@ -55,8 +55,15 @@ class PasswordResetService:
         async def transition(session: Any) -> tuple[str, datetime, str] | None:
             user = await self._db["users"].find_one_and_update({
                 "email": email, "email_verified": True, "is_banned": False,
-                "$expr": {"$lte": [{"$ifNull": ["$reset_otp_sent_at", _EPOCH]},
-                                  {"$subtract": ["$$NOW", 60000]}]},
+                "$expr": {"$and": [
+                    {"$eq": [{"$type": "$email"}, "string"]},
+                    {"$eq": [{"$type": "$email_verified"}, "bool"]},
+                    {"$eq": [{"$type": "$is_banned"}, "bool"]},
+                    {"$in": [{"$type": "$reset_otp_generation"}, ["missing", "int", "long"]]},
+                    {"$in": [{"$type": "$reset_otp_sent_at"}, ["missing", "null", "date"]]},
+                    {"$lte": [{"$ifNull": ["$reset_otp_sent_at", _EPOCH]},
+                              {"$subtract": ["$$NOW", 60000]}]},
+                ]},
             }, {"$inc": {"reset_otp_generation": 1}, "$currentDate": {"reset_otp_sent_at": True}},
                 return_document=ReturnDocument.AFTER, session=session)
             if user is None:

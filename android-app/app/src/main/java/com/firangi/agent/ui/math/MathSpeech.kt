@@ -10,8 +10,14 @@ import com.firangi.agent.voice.ForegroundPresence
 
 enum class MathSpeechStatus { UNAVAILABLE, STOPPED, STARTING, ENGINE_UNAVAILABLE, NO_VOICE, FINISHED, FAILED, READING, TIMED_OUT }
 
+/** Injectable interface for the screen; the production implementation still enforces stop/foreground checks. */
+interface MathSpeechControl {
+    fun play(answer: String, approximate: Boolean, language: String, expectedEpoch: Long)
+    fun stop(message: MathSpeechStatus? = null)
+}
+
 /** Explicitly confirmed, bounded calculator answer only. Call on the main thread. */
-class MathSpeech(context: Context, private val report: (MathSpeechStatus) -> Unit) {
+class MathSpeech(context: Context, private val report: (MathSpeechStatus) -> Unit) : MathSpeechControl {
     private val app = context.applicationContext
     private val handler = Handler(Looper.getMainLooper())
     private var generation = 0L
@@ -19,7 +25,7 @@ class MathSpeech(context: Context, private val report: (MathSpeechStatus) -> Uni
     private var registration: Long? = null
     private var timeout: Runnable? = null
 
-    fun play(answer: String, approximate: Boolean, language: String, expectedEpoch: Long) {
+    override fun play(answer: String, approximate: Boolean, language: String, expectedEpoch: Long) {
         stop()
         val text = MathSpeechText.build(answer, approximate, language)
         if (text == null || !ForegroundPresence.activityResumed) {
@@ -70,7 +76,7 @@ class MathSpeech(context: Context, private val report: (MathSpeechStatus) -> Uni
         } catch (_: Exception) { stop(MathSpeechStatus.ENGINE_UNAVAILABLE) }
     }
 
-    fun stop(message: MathSpeechStatus? = null) {
+    override fun stop(message: MathSpeechStatus?) {
         generation++
         timeout?.let { handler.removeCallbacks(it) }; timeout = null
         registration?.let { StopRegistry.global.unregister(it) }; registration = null

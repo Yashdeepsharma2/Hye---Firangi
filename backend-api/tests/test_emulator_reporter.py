@@ -22,9 +22,11 @@ def test_rejects_no_reports_skips_and_failures(tmp_path, capsys):
 
 
 def test_accepts_nonempty_success_and_escapes_controls(tmp_path, capsys):
-    (tmp_path / "TEST-a.xml").write_text('<testsuite><testcase classname="C" name="test"/></testsuite>')
+    required = "".join(f'<testcase classname="{name}" name="case{i}"/>'
+                       for name, count in reporter.REQUIRED_CLASSES.items() for i in range(count))
+    (tmp_path / "TEST-a.xml").write_text('<testsuite><testcase classname="C" name="test"/>' + required + '</testsuite>')
     reporter.main(tmp_path)
-    assert "1 passing" in capsys.readouterr().out
+    assert f"{1 + sum(reporter.REQUIRED_CLASSES.values())} passing" in capsys.readouterr().out
     reporter.annotation("hello\n::warning::bad%")
     lines = capsys.readouterr().out.splitlines()
     assert len(lines) == 1 and "%25" in lines[0]

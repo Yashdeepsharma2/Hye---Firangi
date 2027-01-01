@@ -17,6 +17,7 @@ from aiosmtplib.errors import SMTPConnectError, SMTPNotSupported, SMTPRecipients
 from email_validator import EmailNotValidError, validate_email
 
 from app.config import Settings
+from app.services.mail_budget import MailSendBudget
 
 BREVO_HOST = "smtp-relay.brevo.com"
 BREVO_PORT = 587
@@ -122,7 +123,8 @@ class BrevoMailer:
 
     def __init__(self, *, username: str, password: str, sender: str,
                  hostname: str = BREVO_HOST, port: int = BREVO_PORT,
-                 timeout_seconds: float = 15, send: Callable[..., Any] | None = None):
+                 timeout_seconds: float = 15, send: Callable[..., Any] | None = None,
+                 budget: Any = None):
         if hostname.strip().lower() != BREVO_HOST or port != BREVO_PORT:
             raise ValueError("Brevo SMTP must use smtp-relay.brevo.com port 587")
         if not username.strip() or not password.strip() or timeout_seconds <= 0:
@@ -132,21 +134,36 @@ class BrevoMailer:
         self.sender = _address(sender)
         self._timeout = timeout_seconds
         self._send = send or aiosmtplib.send
+        self._budget = budget
 
     @classmethod
-    def from_settings(cls, settings: Settings) -> "BrevoMailer":
+    def from_settings(cls, settings: Settings, *, budget: MailSendBudget) -> "BrevoMailer":
         return cls(username=settings.brevo_smtp_user.get_secret_value(),
                    password=settings.brevo_smtp_pass.get_secret_value(),
                    sender=settings.brevo_sender_email,
-                   hostname=settings.brevo_smtp_host, port=settings.brevo_smtp_port)
+                   hostname=settings.brevo_smtp_host, port=settings.brevo_smtp_port, budget=budget)
 
     async def send_once(self, message: EmailMessage, recipient: str, timeout: float) -> Literal["accepted", "retry", "failed", "unknown"]:
+        # Consume budget before each network attempt, including SMTP retries.
+        # A timeout/unknown Mongo write may have consumed capacity; do not send.
+        if self._budget is None or timeout <= 0:
+            return "failed"
+        deadline = asyncio.get_running_loop().time() + timeout
+        try:
+            allowed = await asyncio.wait_for(self._budget.acquire(), timeout=timeout)
+            if allowed is not True:
+                return "failed"
+        except Exception:
+            return "failed"
+        remaining = deadline - asyncio.get_running_loop().time()
+        if remaining <= 0:
+            return "failed"
         try:
             refused, _ = await asyncio.wait_for(self._send(
                 message, sender=self.sender, recipients=[recipient],
                 hostname=BREVO_HOST, port=BREVO_PORT, username=self._username, password=self._password,
-                start_tls=True, use_tls=False, validate_certs=True, timeout=timeout,
-            ), timeout=timeout)
+                start_tls=True, use_tls=False, validate_certs=True, timeout=remaining,
+            ), timeout=remaining)
             return "failed" if refused else "accepted"
         except SMTPResponseException as exc:
             return "retry" if 400 <= exc.code < 500 else "failed"
@@ -261,7 +278,7 @@ class EmailDeliveryQueue:
             self._queue.task_done()
 
 
-def queue_from_settings(settings: Settings) -> EmailDeliveryQueue | None:
+def queue_from_settings(settings: Settings, *, db: Any = None) -> EmailDeliveryQueue | None:
     """Enable the queue only when all credentials are configured; reject partial config."""
     configured = (settings.brevo_smtp_user.get_secret_value(),
                   settings.brevo_smtp_pass.get_secret_value(), settings.brevo_sender_email)
@@ -269,4 +286,7 @@ def queue_from_settings(settings: Settings) -> EmailDeliveryQueue | None:
         return None
     if not all(value.strip() for value in configured):
         raise ValueError("Configure all Brevo SMTP credentials and sender, or leave all blank")
-    return EmailDeliveryQueue(BrevoMailer.from_settings(settings))
+    if db is None or settings.brevo_send_limit_per_hour is None or settings.brevo_send_limit_per_day is None:
+        raise ValueError("Configured SMTP requires a shared database and explicit hourly/daily send budgets")
+    budget = MailSendBudget(db, per_hour=settings.brevo_send_limit_per_hour, per_day=settings.brevo_send_limit_per_day)
+    return EmailDeliveryQueue(BrevoMailer.from_settings(settings, budget=budget))

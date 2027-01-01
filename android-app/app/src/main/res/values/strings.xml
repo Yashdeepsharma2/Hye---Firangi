@@ -3,6 +3,7 @@
     <string name="app_name">Firangi</string>
     <string name="welcome_title">Firangi</string>
     <string name="welcome_subtitle">Android foundation in progress</string>
+    <string name="screen_capture_notice">Screenshots, recording, or casting of Firangi screens may be blocked. Other apps, keyboards, or cameras can still capture information.</string>
     <string name="welcome_notice">Sign-in and assistant features are not available yet.</string>
     <string name="integrity_checking">Checking app configuration…</string>
     <string name="integrity_debug_notice">Development build: integrity is not verified.</string>

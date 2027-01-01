@@ -1,3 +1,11 @@
+# Only the runtime app tree and build inputs are included. A filename filter is
+# not a secret scanner: other files under app/ may enter the context and image.
+**
+!Dockerfile
+!requirements.txt
+!app/
+!app/**
+# Exclude common secrets, structured local data and generated trees recursively.
 .env
 .env.*
 *.pem
@@ -7,8 +15,16 @@
 *.p12
 *.pfx
 *.p8
-.venv/
-__pycache__/
-.pytest_cache/
-*.pyc
-tests/
+**/.env
+**/.env.*
+**/*.pem
+**/*.key
+**/*.jks
+**/*.keystore
+**/*.p12
+**/*.pfx
+**/*.p8
+**/*.json
+**/__pycache__/
+**/.pytest_cache/
+**/.venv/

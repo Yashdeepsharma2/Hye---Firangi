@@ -77,7 +77,8 @@ class CIContractTests(unittest.TestCase):
                          "JAVA_HOME_17_X64", "platforms;android-35", "cmake;3.22.1",
                          ":app:assembleDevDebug", ":app:assembleDevDebugAndroidTest", ":app:testDevDebugUnitTest",
                          "system-images;android-35;google_apis;x86_64", ":app:connectedDevDebugAndroidTest",
-                         "report_instrumentation_results.py"):
+                         "report_instrumentation_results.py", "run_recognition_fake_checks.sh",
+                         "run_local_command_fake_checks.sh", "run_voice_tools_host_checks.sh"):
             self.assertIn(fragment, workflow)
         for forbidden in ("  pull_request:", "  push:", "pull_request_target", "${{ secrets.",
                           "contents: write", "id-token: write", "upload-artifact", "assembleProdRelease"):

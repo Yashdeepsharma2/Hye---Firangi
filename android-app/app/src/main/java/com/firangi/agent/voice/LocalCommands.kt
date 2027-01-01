@@ -9,7 +9,8 @@ enum class LocalCommand(val label: String) {
     DISPLAY_SETTINGS("Open display settings"), ACCESSIBILITY_SETTINGS("Open accessibility settings"),
     NOTIFICATION_SETTINGS("Open this app’s notification settings"), LOCATION_SETTINGS("Open location settings"),
     AIRPLANE_MODE_SETTINGS("Open airplane mode settings"), DEVICE_SETTINGS("Open device settings"),
-    SHOW_ALARMS("Open alarms"), TIMER("Request a timer in the clock app")
+    SHOW_ALARMS("Open alarms"), OPEN_CALCULATOR("Open a calculator app"),
+    OPEN_CALENDAR("Open a calendar app"), TIMER("Request a timer in the clock app")
 }
 
 /** Immutable proposal binds the reviewed duration to the eventual intent. */
@@ -46,6 +47,8 @@ object LocalCommands {
         "एयरप्लेन मोड सेटिंग" to LocalCommand.AIRPLANE_MODE_SETTINGS,
         "device settings" to LocalCommand.DEVICE_SETTINGS, "settings kholo" to LocalCommand.DEVICE_SETTINGS,
         "डिवाइस सेटिंग" to LocalCommand.DEVICE_SETTINGS,
+        "open calculator" to LocalCommand.OPEN_CALCULATOR, "कैलकुलेटर खोलो" to LocalCommand.OPEN_CALCULATOR,
+        "open calendar" to LocalCommand.OPEN_CALENDAR, "कैलेंडर खोलो" to LocalCommand.OPEN_CALENDAR,
         "alarms" to LocalCommand.SHOW_ALARMS, "open alarms" to LocalCommand.SHOW_ALARMS,
         "अलार्म खोलो" to LocalCommand.SHOW_ALARMS
     )

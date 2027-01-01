@@ -387,7 +387,7 @@ def test_all_agent_routes_remain_closed_even_when_provider_settings_and_forged_f
     async def scenario():
         settings = Settings(_env_file=None, app_env=environment,
             mongo_uri="mongodb://localhost/test", brevo_smtp_user="synthetic",
-            brevo_smtp_pass="synthetic", brevo_sender_email="sender@example.com",
+            brevo_smtp_pass="synthetic", brevo_sender_email="sender@example.com", brevo_send_limit_per_hour=10, brevo_send_limit_per_day=100,
             owner_email="owner@example.com", expected_cert_sha256="0" * 64,
             app_signing_secret="x" * 40, gemini_api_keys="synthetic",
             gemini_chat_model="example-chat", gemini_step_model="example-step")

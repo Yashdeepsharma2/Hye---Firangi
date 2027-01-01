@@ -3,6 +3,7 @@ package com.firangi.agent.core.storage
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import android.content.Context
+import com.firangi.agent.voice.WakeConfig
 import java.util.UUID
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -78,6 +79,27 @@ class SecureStoreTest {
         } finally {
             context.deleteSharedPreferences(name)
         }
+    }
+
+    @Test fun sensitivityOnlyWakePreferencesGetSafeDefaultsAndPersistNewConfiguration() = runTest {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val name = "test_wake_upgrade_" + UUID.randomUUID()
+        try {
+            // Simulate a partial sensitivity-only preference record; this is not an APK upgrade test.
+            val partial = SecureStore(context, name)
+            partial.saveWakeSensitivity(0.75f)
+            val reopened = SecureStore(context, name)
+            assertEquals(WakeConfig(sensitivity = 0.75f), reopened.wakeConfiguration())
+            val updated = WakeConfig(sensitivity = 0.2f, variant = "hai", debounceMs = 600, cooldownMs = 8_000)
+            reopened.saveWakeConfiguration(updated)
+            reopened.saveSession("synthetic-token", "user")
+            reopened.clearSession()
+            val afterRestart = SecureStore(context, name)
+            assertEquals(updated, afterRestart.wakeConfiguration())
+            assertNull(afterRestart.session())
+            assertTrue(runCatching { afterRestart.saveWakeConfiguration(updated.copy(variant = "invalid")) }.isFailure)
+            assertEquals(updated, SecureStore(context, name).wakeConfiguration())
+        } finally { context.deleteSharedPreferences(name) }
     }
 
 }
