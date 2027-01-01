@@ -144,3 +144,22 @@ jobs:
       - name: Remove disposable replica members
         if: always()
         run: docker rm -f firangi-failover-27117 firangi-failover-27118 firangi-failover-27119 || true
+
+  own-log-inspection:
+    # Only this manual run's disposable test logs; never emits raw log lines.
+    if: ${{ github.event_name == 'workflow_dispatch' }}
+    needs: [tests, mongo-integration]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: Check out source without retained credentials
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Inspect selected same-run synthetic test logs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 backend-api/tools/inspect_own_ci_logs.py
