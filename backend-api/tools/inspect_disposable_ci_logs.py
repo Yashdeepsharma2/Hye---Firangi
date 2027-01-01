@@ -95,8 +95,11 @@ def api_log(path: str) -> str:
             category = next((code for code in ("401", "403", "404", "429", "500", "502", "503")
                              if re.search(r"\b" + code + r"\b", error)), None)
             if category is None:
-                category = "eof" if "eof" in error else "other"
-            raise LogDownloadError(category)
+                terms = ("eof", "redirect", "permission", "unauthorized", "forbidden", "not found",
+                         "connection", "network", "timeout", "certificate", "tls", "dns", "binary",
+                         "too large", "write", "file", "limit", "api", "authentication", "http")
+                category = next((term for term in terms if term in error), "other")
+            raise LogDownloadError(f"{category}; exit {result.returncode}")
         size = file.tell()
         if not 0 < size < MAX_LOG_BYTES:
             raise ValueError("Invalid log size")
