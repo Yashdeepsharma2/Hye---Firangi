@@ -4,16 +4,25 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-spec = importlib.util.spec_from_file_location("own_ci_logs", ROOT / "backend-api/tools/inspect_own_ci_logs.py")
+spec = importlib.util.spec_from_file_location("own_ci_logs", ROOT / "backend-api/tools/inspect_disposable_ci_logs.py")
 inspector = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(inspector)
 
 
 class CiLogInspectionTests(unittest.TestCase):
     def test_validates_context_and_limits_to_completed_same_run_jobs(self):
-        inspector.validate_context("owner/repo", "123")
+        inspector.validate_context("owner/repo", "123", "arena/example")
         for repo, run in (("a/../../x", "123"), ("a/b?x=1", "123"), ("a/b", "0"), ("a/b", "1/2")):
-            with self.assertRaises(ValueError): inspector.validate_context(repo, run)
+            with self.assertRaises(ValueError): inspector.validate_context(repo, run, "arena/example")
+        for branch in ("bad?ref", "a/../b", "a//b", "-bad", "trailing/"):
+            with self.assertRaises(ValueError): inspector.validate_context("a/b", "123", branch)
+        runs = {"workflow_runs": [
+            {"id": 123, "head_branch": "arena/example", "event": "workflow_dispatch", "status": "completed", "conclusion": "success"},
+            {"id": 122, "head_branch": "other", "event": "workflow_dispatch", "status": "completed", "conclusion": "success"},
+            {"id": 121, "head_branch": "arena/example", "event": "workflow_dispatch", "status": "completed", "conclusion": "success"},
+        ]}
+        self.assertEqual("121", inspector.select_prior_run(runs, "arena/example", "123"))
+        with self.assertRaises(ValueError): inspector.select_prior_run(runs, "not-found", "123")
         jobs = [{"name": name, "id": i, "run_id": 123, "status": "completed", "conclusion": "success"}
                 for i, name in enumerate(inspector.TARGETS, 1)]
         self.assertEqual({"tests": 1, "mongo-integration": 2}, inspector.selected_jobs({"jobs": jobs}, "123"))
@@ -29,12 +38,12 @@ class CiLogInspectionTests(unittest.TestCase):
         for logs in (("", b), (a, ""), (a + a, b), (a, b + b), ("0 passed in 1.0s", b)):
             with self.assertRaises(ValueError): inspector.inspect_logs(*logs)
 
-    def test_workflow_limits_job_to_manual_same_run_and_read_only(self):
+    def test_workflow_limits_job_to_manual_prior_same_branch_and_read_only(self):
         workflow = (ROOT / ".github/workflows/backend-ci.yml").read_text()
-        job = workflow.split("  own-log-inspection:", 1)[1]
+        job = workflow.split("  prior-log-inspection:", 1)[1]
         for required in ("github.event_name == 'workflow_dispatch'", "needs: [tests, mongo-integration]",
                          "actions: read", "contents: read", "persist-credentials: false",
-                         "GH_TOKEN: ${{ github.token }}", "inspect_own_ci_logs.py"):
+                         "GH_TOKEN: ${{ github.token }}", "inspect_disposable_ci_logs.py"):
             self.assertIn(required, job)
         for forbidden in ("actions: write", "contents: write", "upload-artifact", "${{ secrets."):
             self.assertNotIn(forbidden, job)

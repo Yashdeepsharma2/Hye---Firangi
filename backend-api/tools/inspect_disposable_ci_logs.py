@@ -1,8 +1,8 @@
-"""Manual CI only: inspect this run's disposable test logs, emit counts only.
+"""Manual CI only: inspect a prior same-branch disposable run, emit counts only.
 
 No raw log lines, URLs, identifiers from logs, or credentials are printed.
 Uses the short-lived GitHub token supplied by Actions, read-only. Does not
-inspect other runs, artifacts, deployed systems or provider accounts.
+inspect other branches, artifacts, deployed systems or provider accounts.
 """
 import json
 import os
@@ -15,11 +15,27 @@ MAX_LOG_BYTES = 32 * 1024 * 1024
 REPO = re.compile(r"[A-Za-z0-9_.-]{1,100}/[A-Za-z0-9_.-]{1,100}\Z")
 NUMBER = re.compile(r"[1-9][0-9]{0,19}\Z")
 TARGETS = ("tests", "mongo-integration")
+BRANCH = re.compile(r"[A-Za-z0-9_./-]{1,200}\Z")
 
 
-def validate_context(repo: str, run_id: str) -> None:
-    if not REPO.fullmatch(repo) or not NUMBER.fullmatch(run_id):
+def validate_context(repo: str, run_id: str, branch: str) -> None:
+    if (not REPO.fullmatch(repo) or not NUMBER.fullmatch(run_id) or not BRANCH.fullmatch(branch)
+            or ".." in branch or "//" in branch or branch.startswith("-") or branch.endswith("/")):
         raise ValueError("Invalid CI context")
+
+
+def select_prior_run(payload: object, branch: str, current: str) -> str:
+    if not isinstance(payload, dict) or not isinstance(payload.get("workflow_runs"), list):
+        raise ValueError("Invalid runs response")
+    for run in payload["workflow_runs"]:
+        if not isinstance(run, dict):
+            continue
+        run_id = run.get("id")
+        if (type(run_id) is int and NUMBER.fullmatch(str(run_id)) and str(run_id) != current
+                and run.get("head_branch") == branch and run.get("event") == "workflow_dispatch"
+                and run.get("status") == "completed" and run.get("conclusion") == "success"):
+            return str(run_id)
+    raise ValueError("No eligible prior run")
 
 
 def selected_jobs(payload: object, run_id: str) -> dict[str, int]:
@@ -51,8 +67,8 @@ def inspect_logs(test_log: str, mongo_log: str) -> tuple[int, int]:
     return int(backend[0]), int(replica[0])
 
 
-def api_json(path: str) -> object:
-    result = subprocess.run(["gh", "api", path], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+def api_json(path: str, *arguments: str) -> object:
+    result = subprocess.run(["gh", "api", path, *arguments], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                             timeout=60, check=True)
     if len(result.stdout) > 1024 * 1024:
         raise ValueError("Jobs response too large")
@@ -75,10 +91,17 @@ def api_log(path: str) -> str:
 
 
 def main() -> None:
-    repo, run_id = os.environ.get("GITHUB_REPOSITORY", ""), os.environ.get("GITHUB_RUN_ID", "")
-    validate_context(repo, run_id)
-    stage = "list jobs"
+    repo = os.environ.get("GITHUB_REPOSITORY", "")
+    current = os.environ.get("GITHUB_RUN_ID", "")
+    branch = os.environ.get("GITHUB_REF_NAME", "")
+    validate_context(repo, current, branch)
+    stage = "select completed prior run"
     try:
+        runs = api_json(f"repos/{repo}/actions/workflows/backend-ci.yml/runs", "-X", "GET",
+                        "-f", f"branch={branch}", "-f", "event=workflow_dispatch",
+                        "-f", "status=success", "-f", "per_page=20")
+        run_id = select_prior_run(runs, branch, current)
+        stage = "list prior run jobs"
         jobs = selected_jobs(api_json(f"repos/{repo}/actions/runs/{run_id}/jobs?per_page=100"), run_id)
         stage = "download backend test log"
         backend_log = api_log(f"repos/{repo}/actions/jobs/{jobs['tests']}/logs")
@@ -94,7 +117,7 @@ def main() -> None:
                     else "unexpected input")
         print(f"::error title=Disposable CI log inspection::{stage}: {category}; no raw log disclosed.")
         raise SystemExit(1) from None
-    print(f"::notice title=Disposable CI log inspection::Backend {test_count} passed; "
+    print(f"::notice title=Disposable CI log inspection::Prior run {run_id}: backend {test_count} passed; "
           f"replica {replica_count} cases and no skips. No raw logs disclosed.")
 
 

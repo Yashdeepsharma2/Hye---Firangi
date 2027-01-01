@@ -145,8 +145,8 @@ jobs:
         if: always()
         run: docker rm -f firangi-failover-27117 firangi-failover-27118 firangi-failover-27119 || true
 
-  own-log-inspection:
-    # Only this manual run's disposable test logs; never emits raw log lines.
+  prior-log-inspection:
+    # A successful earlier manual run on this branch; never emits raw log lines.
     if: ${{ github.event_name == 'workflow_dispatch' }}
     needs: [tests, mongo-integration]
     runs-on: ubuntu-latest
@@ -159,7 +159,7 @@ jobs:
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
-      - name: Inspect selected same-run synthetic test logs
+      - name: Inspect selected prior same-branch synthetic test logs
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python3 backend-api/tools/inspect_own_ci_logs.py
+        run: python3 backend-api/tools/inspect_disposable_ci_logs.py
