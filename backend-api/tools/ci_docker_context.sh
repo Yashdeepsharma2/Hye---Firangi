@@ -14,6 +14,8 @@ cp "$root/backend-api/.dockerignore" "$tmp/.dockerignore"
 printf 'synthetic\n' > "$tmp/requirements.txt"
 printf 'synthetic\n' > "$tmp/app/main.py"
 printf 'synthetic\n' > "$tmp/app/core/module.py"
+# Demonstrate that unknown extensions in the app tree are NOT protected.
+printf 'synthetic\n' > "$tmp/app/core/not-a-secret.txt"
 printf 'synthetic\n' > "$tmp/app/core/__pycache__/cache.py"
 for path in .env .env.production credentials.json app/core/.env.production app/core/secret.pem app/core/data.json tests/leak.py tools/leak.py; do
   printf 'synthetic only\n' > "$tmp/$path"
@@ -30,7 +32,7 @@ fi
 docker run --rm "$image" python -c '
 from pathlib import Path
 p=Path("/context")
-good=["requirements.txt","app/main.py","app/core/module.py"]
+good=["requirements.txt","app/main.py","app/core/module.py","app/core/not-a-secret.txt"]
 bad=[".env",".env.production","credentials.json","app/core/.env.production","app/core/secret.pem","app/core/data.json","app/core/__pycache__/cache.py","tests/leak.py","tools/leak.py"]
 errors = ["missing "+x for x in good if not (p/x).is_file()] + ["unexpected "+x for x in bad if (p/x).exists()]
 for error in errors: print("::error title=Docker context test::"+error)
