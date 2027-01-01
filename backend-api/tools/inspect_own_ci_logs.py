@@ -10,7 +10,6 @@ import re
 import resource
 import subprocess
 import tempfile
-from pathlib import Path
 
 MAX_LOG_BYTES = 32 * 1024 * 1024
 REPO = re.compile(r"[A-Za-z0-9_.-]{1,100}/[A-Za-z0-9_.-]{1,100}\Z")
@@ -78,11 +77,23 @@ def api_log(path: str) -> str:
 def main() -> None:
     repo, run_id = os.environ.get("GITHUB_REPOSITORY", ""), os.environ.get("GITHUB_RUN_ID", "")
     validate_context(repo, run_id)
-    jobs = selected_jobs(api_json(f"repos/{repo}/actions/runs/{run_id}/jobs?per_page=100"), run_id)
-    test_count, replica_count = inspect_logs(
-        api_log(f"repos/{repo}/actions/jobs/{jobs['tests']}/logs"),
-        api_log(f"repos/{repo}/actions/jobs/{jobs['mongo-integration']}/logs"),
-    )
+    stage = "list jobs"
+    try:
+        jobs = selected_jobs(api_json(f"repos/{repo}/actions/runs/{run_id}/jobs?per_page=100"), run_id)
+        stage = "download backend test log"
+        backend_log = api_log(f"repos/{repo}/actions/jobs/{jobs['tests']}/logs")
+        stage = "download replica test log"
+        replica_log = api_log(f"repos/{repo}/actions/jobs/{jobs['mongo-integration']}/logs")
+        stage = "inspect fixed result markers"
+        test_count, replica_count = inspect_logs(backend_log, replica_log)
+    except (OSError, ValueError, subprocess.SubprocessError) as error:
+        # Only this fixed stage and exception category are exposed; neither API
+        # messages nor raw log contents are printed.
+        category = ("command failed" if isinstance(error, subprocess.CalledProcessError)
+                    else "command timed out" if isinstance(error, subprocess.TimeoutExpired)
+                    else "unexpected input")
+        print(f"::error title=Disposable CI log inspection::{stage}: {category}; no raw log disclosed.")
+        raise SystemExit(1) from None
     print(f"::notice title=Disposable CI log inspection::Backend {test_count} passed; "
           f"replica {replica_count} cases and no skips. No raw logs disclosed.")
 
@@ -90,5 +101,5 @@ def main() -> None:
 if __name__ == "__main__":
     try:
         main()
-    except (OSError, ValueError, subprocess.SubprocessError, json.JSONDecodeError):
+    except (OSError, ValueError, subprocess.SubprocessError):
         raise SystemExit("Could not inspect disposable CI logs; no raw details disclosed.") from None
