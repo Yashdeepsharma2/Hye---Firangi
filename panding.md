@@ -4,7 +4,7 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 
 ## Numbered pending tasks — main checklist
 
-**Total: 820 individual tasks**: 212 completed aur 608 pending, 100 phases aur 5 shared categories mein. Partial code, mocks, drafts ya plans ko completion mat samjho. Ek task tabhi check/remove karo jab uska implementation aur zaroori verification poora ho; task numbers stable rakho.
+**Total: 820 individual tasks**: 213 completed aur 607 pending, 100 phases aur 5 shared categories mein. Partial code, mocks, drafts ya plans ko completion mat samjho. Ek task tabhi check/remove karo jab uska implementation aur zaroori verification poora ho; task numbers stable rakho.
 
 **Latest CI/log and design verification:** Manual [#53076419688](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/53076419688), `f6f2ed3`, verified backend/source, disposable Mongo and planned election, container, Android debug/synthetic release (102 emulator cases, zero failures/skips), and a read-only job that inspected selected logs from completed same-branch run #53075573442. It reported 959 backend passes and 1,062 disposable replica cases without skips, without printing raw logs. Earlier direct API log-download attempts failed; the successful job uses `gh run view --job --log`. An independent-provider, server-verified attestation **design only** is documented; no attestation provider is selected, integrated, independently reviewed or enabled. Local backend 959 passed/103 skipped, source checks 52 passed and pip check passed. See `docs/CI_LOG_INSPECTION.md` and `docs/INDEPENDENT_ATTESTATION_DESIGN.md`.
 
@@ -161,7 +161,7 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 ### Phase 10 — Errors/health
 
 - [x] **Task 58:** Live health reads aur read failures test karo. *Container test mein live health read aur MongoDB stop ke baad no-store 503 verify hua; production deployment alag pending. Run #52812995194.*
-- [ ] **Task 59:** Maintenance policy enforcement verify karo. *Production HTTP gate added with primary/majority reads, fail-closed errors, health and authenticated logout exceptions, and fake ASGI tests; disposable replica CI verification pending. Not an in-flight cancellation barrier; actual deployment/mixed versions remain unverified.*
+- [x] **Task 59:** Maintenance policy enforcement verify karo. *Production HTTP gate checked with fake ASGI tests and majority-written on/off/malformed transitions on a disposable Mongo replica, including real ASGI requests (#53095820837). Exact health/authenticated-logout exemptions and fail-closed errors apply; already-admitted work, non-HTTP/background jobs, mixed versions and real deployment remain outside this test.*
 - [ ] **Task 60:** Proxy logs ki privacy review karo.
 - [ ] **Task 61:** Hosting logs aur redaction review karo.
 - [ ] **Task 62:** Monitoring implement aur verify karo.
@@ -1731,7 +1731,7 @@ Neeche purana phase-wise consolidated summary aur uske baad historical progress 
 - [x] ✅ Mocked health, database failures, invalid requests, secret redaction aur partial-response failure tests pass; Docker/local Uvicorn command mein access logs disable kiye.
 - ⏳ Isolated live MongoDB par health read test run karna aur Docker image/startup verify karna; yahan server/Docker available nahi hain.
 - ⏳ Reverse proxy, cloud aur third-party logs ka privacy audit karna; safe application logger unhe control nahi karta.
-- ⏳ Production maintenance middleware ka replica/deployment verification aur future auth/billing-specific error codes pending; health endpoint khud sirf status report karta hai.
+- ⏳ Production maintenance middleware tested on synthetic/disposable replica; actual deployment and future auth/billing-specific error codes pending. Health endpoint khud sirf status report karta hai.
 - ⏳ Live verification aur deployment log audit ke baad Phase 10 final acceptance mark karna.
 
 ### Verification results
@@ -2251,6 +2251,11 @@ Synthetic ASGI/FastAPI aur math intake tests add/update kiye; profile Unicode ke
 - The disconnected context-memory prototype caps each task at the earliest of its original token expiry, session expiry and absolute TTL. Subsequent refreshed principals do not extend an existing task; checks use wall and monotonic deadlines. Clock-controlled tests cover expiry, rollback/forward jumps, lazy pruning and invalid wall clocks. No background erasure, logout/stop integration, fresh revocation check, cross-worker history or agent connection was added.
 - Full backend suite: **765 passed, 17 skipped, 9 warnings**. Source suite **31 passed**; `pip check`, compileall and `git diff --check` passed. Mongo replica, provider, hosted CI and Android/device tests remain unrun. No consolidated entry has been completed or removed.
 - After a workspace restore warning, all 354 files in the available saved patch matched the workspace under a reverse-apply check. The ignored Python environment was recreated from pinned development requirements; ignored third-party Android build/compile tools were not restored or tested in this batch.
+
+## Latest incremental verification — production HTTP maintenance gate
+
+- Production middleware reads a validated global flag from the Mongo primary using majority read concern before most HTTP requests. `true`, malformed/missing settings, errors or timeout fail closed with generic no-store 503; exact `GET /health` and authenticated user/owner `POST` logout are exempt. Development behavior remains unchanged. This introduces a database read per non-exempt production request and is not a barrier for in-flight work, WebSockets, background jobs, older processes or coordinated production cutovers. See `docs/HEALTH_AND_LOGGING.md`.
+- Local backend suite on `74234dd`: **984 passed / 104 skipped**; repository suite **53 passed** and pip check passed. Additional no-body-consumption fake test passed locally on `2ca7e27`. Hosted manual [#53095820837](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/53095820837), `74234dd`, passed backend, disposable replica (no skips), planned failover, container, synthetic release, prior-log inspection and 106 Android emulator cases without failures/skips. The maintenance replica test checks majority-written off/on/malformed/off transitions through ASGI, not production, proxy, load, partitions or maintenance during failover.
 
 ## Latest incremental verification — first 30 pending items, deployment preparation
 
