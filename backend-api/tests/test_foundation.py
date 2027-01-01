@@ -76,9 +76,11 @@ def test_production_requires_explicit_settings_and_long_secret():
         Settings(_env_file=None, **values)
 
 
-def test_valid_production_config_and_no_public_docs_or_secrets():
+def test_valid_production_config_and_no_public_docs_or_secrets(healthy_maintenance_mongo):
     settings = Settings(_env_file=None, **production_values())
-    client = TestClient(create_app(settings))
+    app = create_app(settings)
+    app.state.mongo = healthy_maintenance_mongo
+    client = TestClient(app)
     response = client.get("/")
     assert response.status_code == 200
     assert response.json() == {"app": "Firangi", "status": "foundation"}

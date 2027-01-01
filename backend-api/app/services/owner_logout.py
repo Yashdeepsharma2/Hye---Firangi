@@ -3,6 +3,7 @@ import asyncio
 from datetime import datetime, timezone
 from typing import Any
 
+from pymongo.collation import Collation
 from pymongo.write_concern import WriteConcern
 
 from app.core.active_session import SessionRevoked
@@ -48,7 +49,7 @@ class OwnerLogoutService:
                 ]},
             }, {"$set": {"active_session_id": None, "session_expires_at": None,
                          "session_last_activity_at": None},
-                "$inc": {"session_version": 1}}), timeout=_WRITE_TIMEOUT_SECONDS)
+                "$inc": {"session_version": 1}}, collation=Collation(locale="simple")), timeout=_WRITE_TIMEOUT_SECONDS)
             if not result.acknowledged:
                 raise OwnerLogoutUnavailable("Logout is temporarily unavailable")
             if result.matched_count == 0:

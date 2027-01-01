@@ -60,7 +60,9 @@ class Collection:
             if matches(doc, query):
                 return {key: copy.deepcopy(doc[key]) for key, enabled in projection.items() if enabled and key in doc}
         return None
-    async def find_one_and_update(self, query, update, *, return_document, maxTimeMS):
+    async def find_one_and_update(self, query, update, *, return_document, maxTimeMS, collation=None):
+        if "$currentDate" in update:
+            assert collation is not None and collation.document == {"locale": "simple"}
         if self.db.before_write is not None:
             action, self.db.before_write = self.db.before_write, None
             action()

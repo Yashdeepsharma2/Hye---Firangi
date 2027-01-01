@@ -8,6 +8,7 @@ from fastapi import FastAPI
 
 from app.config import Settings, get_settings
 from app.core.errors import SafeErrorMiddleware, register_error_handlers
+from app.core.maintenance import MaintenancePolicyMiddleware
 from app.core.request_bounds import RequestBoundsMiddleware, document_request_bounds
 from app.core.active_session import ActiveSessionGuard
 from app.core.owner_session import OwnerSessionGuard
@@ -149,8 +150,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         lifespan=lifespan,
     )
 
-    # Last-added is outermost: request IDs, safe errors and no-store wrap bounds.
+    # Last-added is outermost: safe errors/no-store wrap maintenance and bounds.
+    # Development remains unchanged; production must enforce maintenance.
     api.add_middleware(RequestBoundsMiddleware)
+    api.add_middleware(MaintenancePolicyMiddleware, enabled=not development)
     api.add_middleware(SafeErrorMiddleware)
     register_error_handlers(api)
     api.include_router(health_router)

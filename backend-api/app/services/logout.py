@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 from bson import ObjectId
+from pymongo.collation import Collation
 from pymongo.write_concern import WriteConcern
 
 from app.core.active_session import ActiveSession, SessionRevoked
@@ -52,7 +53,7 @@ class LogoutService:
                 ]},
             }, {"$set": {"active_session_id": None, "session_expires_at": None,
                          "session_started_at": None, "session_last_activity_at": None, "session_phone_label": None},
-                "$inc": {"session_version": 1}}), timeout=_WRITE_TIMEOUT_SECONDS)
+                "$inc": {"session_version": 1}}, collation=Collation(locale="simple")), timeout=_WRITE_TIMEOUT_SECONDS)
             if not result.acknowledged:
                 raise LogoutUnavailable("Logout is temporarily unavailable")
             if result.matched_count == 0:

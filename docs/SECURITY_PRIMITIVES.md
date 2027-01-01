@@ -16,7 +16,7 @@ A keyed digest alone does not protect against online guessing: implement attempt
 
 `new_session_id` creates a UUID v4. Access tokens use HS256 with a required server-side secret, issuer, audience, access-token type, expiry, normalized email, role, session ID and session version. Validation restricts the algorithm and required claims. The default lifetime is one hour, with a 24-hour maximum. Secrets must be at least 32 non-whitespace bytes; generate strong random secrets rather than human passwords.
 
-A valid signature does **not** mean a session is active or a user is authorized. Future protected user routes must explicitly apply the active-session dependency, which checks the token and current database user, ban status, role, session ID, version and expiry. A revoked session remains cryptographically valid until expiry unless the database check is enforced. Secret rotation invalidates existing tokens unless a deliberate key-versioning strategy is added. Never embed the server secret in Android.
+A valid signature does **not** mean a session is active or a user is authorized. Future protected user routes must explicitly apply the active-session dependency, which checks the token and current database user, ban status, role, session ID, version and expiry. A revoked session remains cryptographically valid until expiry unless the database check is enforced. Secret rotation invalidates existing tokens unless a deliberate key-versioning strategy is added. `SECRET_ROTATION_REVIEW.md` documents synthetic cutover/recovery risks; it is not an approved production procedure. Never embed the server secret in Android.
 
 ## Nonces
 

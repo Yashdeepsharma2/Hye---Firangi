@@ -1,11 +1,28 @@
-# Only the runtime app tree and build inputs are included. A filename filter is
-# not a secret scanner: other files under app/ may enter the context and image.
+# Explicit runtime source directories and Python files only. Update deliberately
+# when adding a runtime package or non-Python resource; CI checks the app tree.
+# This is not a secret scanner: sensitive data in Python source can still enter.
 **
 !Dockerfile
 !requirements.txt
 !app/
-!app/**
-# Exclude common secrets, structured local data and generated trees recursively.
+app/*
+!app/*.py
+!app/core/
+app/core/*
+!app/core/*.py
+!app/db/
+app/db/*
+!app/db/*.py
+!app/models/
+app/models/*
+!app/models/*.py
+!app/routes/
+app/routes/*
+!app/routes/*.py
+!app/services/
+app/services/*
+!app/services/*.py
+# Explicit defense in depth for common local credential names.
 .env
 .env.*
 *.pem
@@ -24,7 +41,3 @@
 **/*.p12
 **/*.pfx
 **/*.p8
-**/*.json
-**/__pycache__/
-**/.pytest_cache/
-**/.venv/

@@ -6,6 +6,7 @@ from typing import Any
 
 from bson import ObjectId
 from pymongo import ReadPreference
+from pymongo.collation import Collation
 from pymongo.read_concern import ReadConcern
 
 from app.core.active_session import ActiveSession, SessionRevoked
@@ -57,7 +58,8 @@ class UserProfileService:
             users = self._db["users"].with_options(read_preference=ReadPreference.PRIMARY,
                                                    read_concern=ReadConcern("linearizable"))
             doc = await asyncio.wait_for(users.find_one(query, {"_id": 0, "name": 1, "email": 1, "language_pref": 1},
-                hint="_id_", max_time_ms=_MONGO_MAX_TIME_MS), timeout=_READ_TIMEOUT_SECONDS)
+                hint="_id_", max_time_ms=_MONGO_MAX_TIME_MS,
+                collation=Collation(locale="simple")), timeout=_READ_TIMEOUT_SECONDS)
         except Exception:
             # Never return database details, query, identity, or session/token data.
             raise ProfileUnavailable("Profile temporarily unavailable") from None

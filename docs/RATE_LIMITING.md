@@ -44,3 +44,8 @@ A backend test fails when a business APIRoute method/path/handler changes until
 reviewed. It is only an inventory change detector, not enforcement and not a
 substitute for behavioral or deployed-edge tests. Future endpoint policy remains
 pending.
+
+
+The internal reference NGINX peer limiter and its significant deployment limitations
+are described in `EDGE_PROXY_REFERENCE.md`. It is not a deployed edge control or
+a trusted-client-IP solution behind a load balancer.

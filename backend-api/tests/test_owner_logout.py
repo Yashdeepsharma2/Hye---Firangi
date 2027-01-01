@@ -49,14 +49,16 @@ class OwnerCollection:
                 return None
             return {key: copy.deepcopy(self.doc[key]) for key, enabled in projection.items() if enabled and key in self.doc}
 
-    async def find_one_and_update(self, query, update, *, return_document, maxTimeMS):
+    async def find_one_and_update(self, query, update, *, return_document, maxTimeMS, collation):
+        assert collation.document == {"locale": "simple"}
         async with self.lock:
             if not _matches(self.doc, query, now=self.server_time or now()):
                 return None
             self.doc["session_last_activity_at"] = now()
             return copy.deepcopy(self.doc)
 
-    async def update_one(self, query, update):
+    async def update_one(self, query, update, *, collation):
+        assert collation.document == {"locale": "simple"}
         self.calls.append(copy.deepcopy(query))
         async with self.lock:
             if self.before:

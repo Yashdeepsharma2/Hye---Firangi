@@ -24,6 +24,11 @@ jobs:
     if: ${{ github.event_name == 'workflow_dispatch' }}
     uses: ./.github/workflows/android-synthetic-release-check.yml
 
+  android-permissions-matrix:
+    # Selected emulator versions, triggered explicitly via the existing manual workflow.
+    if: ${{ github.event_name == 'workflow_dispatch' }}
+    uses: ./.github/workflows/android-permissions-matrix.yml
+
   container-smoke:
     # Disposable development configuration only; no external secrets/accounts.
     if: ${{ github.event_name == 'workflow_dispatch' }}
@@ -38,10 +43,12 @@ jobs:
         run: bash backend-api/tools/ci_docker_context.sh
       - name: Build and smoke-test disposable containers
         run: bash backend-api/tools/ci_container_smoke.sh
+      - name: Exercise isolated reference edge proxy
+        run: bash backend-api/tools/ci_edge_proxy_smoke.sh
       - name: Remove disposable containers and volume
         if: always()
         run: |
-          docker rm -f firangi-ci-api 2>/dev/null || true
+          docker rm -f firangi-ci-edge firangi-ci-api 2>/dev/null || true
           docker compose -p firangici down -v --remove-orphans || true
 
   tests:

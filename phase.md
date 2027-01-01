@@ -66,7 +66,7 @@
   - ✅ Structured JSON errors, safe messages, server-generated request IDs aur Retry-After handling.
   - ✅ Strict allowlist-based JSON application logger; raw message/exception details aur arbitrary extras omit hote hain.
   - ✅ `/health` uptime, maintenance aur latest published release ka minimum APK version report karta hai; missing/invalid data par 503.
-  - ⏳ Live MongoDB health test aur deployment/proxy log audit pending; maintenance enforcement future phase mein hai.
+  - ⏳ Production HTTP maintenance gate source/fake tests added; real deployment/mixed-version behavior aur proxy log audit pending. See panding.md for latest verification.
 
 ## Module 2 — Email auth aur single-session lock (11–20)
 

@@ -4,7 +4,15 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 
 ## Numbered pending tasks — main checklist
 
-**Total: 820 individual tasks**: 212 completed aur 608 pending, 100 phases aur 5 shared categories mein. Partial code, mocks, drafts ya plans ko completion mat samjho. Ek task tabhi check/remove karo jab uska implementation aur zaroori verification poora ho; task numbers stable rakho.
+**Total: 820 individual tasks**: 214 completed aur 606 pending, 100 phases aur 5 shared categories mein. Partial code, mocks, drafts ya plans ko completion mat samjho. Ek task tabhi check/remove karo jab uska implementation aur zaroori verification poora ho; task numbers stable rakho.
+
+**Session-collation hardening (partial):** [Manual run #53139185548](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/53139185548) at `aec3472` passed backend/source, disposable single-node Mongo with no skips, container and planned failover jobs; Android jobs were in progress when recorded. Five live synthetic tests check user/owner session-touch races, profile reads and logout under case-insensitive collection defaults. The covered operations use explicit simple collation; unrelated authorization and mutations are not yet comprehensively audited. Local backend 1081 passed / 115 skipped; repository checks 57 passed. Earlier revision `34c6488` failed tests because a shared test fake had not been updated; corrected in `64e0ec1`. No task newly completed.
+
+**Permission-dashboard verification (partial):** [Manual run #53135591873](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/53135591873) on `5d4e7d9` passed all CI jobs, including API 35 debug suite (108 cases, no skips) and targeted API 28/32/33/35 matrix (five cases per version, no skips). Settings guidance on synthetic denial, initial status and overlay refresh were tested. Real OS denial dialogs, notification grant/revocation, microphone foreground-service/device behavior, OEM and independent TalkBack review remain open. Earlier app-op and dialog test attempts failed and were removed, not counted as evidence. See `docs/PERMISSION_EMULATOR_MATRIX.md`. No new roadmap tasks checked.
+
+**Current route-limit progress:** [Manual run #53130247907](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/53130247907) at `e75728a` passed backend/source, disposable Mongo (no skips), planned failover and container jobs; Android jobs were in progress when recorded. The synthetic HTTP matrix exercises rate-limit denials and unavailable behavior for current routes, with fake services and user session dependency; it is not actual deployment, early edge/flood protection or future-route enforcement. Local backend 1081 passed / 110 skipped; repository checks 54 passed. No roadmap task newly completed.
+
+**Current partial verification:** [Manual run #53119319207](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/53119319207) on `1ac7241` passed backend/source, disposable Mongo with no skips, container-context/container/edge smoke and planned failover; Android jobs were still running when recorded. Local backend 1037 passed / 110 skipped, repository checks 54 passed; pip check passed. An earlier context-filter run #53119050345 failed synthetic deny cases; corrected in `563ff2b` and rerun. Loopback Uvicorn log canaries and Docker fixtures are not verification of deployed hosting, secrets, platform logs or provider behavior. No task newly completed; tasks 4, 61 and 64 have partial progress.
 
 **Latest CI/log and design verification:** Manual [#53076419688](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/53076419688), `f6f2ed3`, verified backend/source, disposable Mongo and planned election, container, Android debug/synthetic release (102 emulator cases, zero failures/skips), and a read-only job that inspected selected logs from completed same-branch run #53075573442. It reported 959 backend passes and 1,062 disposable replica cases without skips, without printing raw logs. Earlier direct API log-download attempts failed; the successful job uses `gh run view --job --log`. An independent-provider, server-verified attestation **design only** is documented; no attestation provider is selected, integrated, independently reviewed or enabled. Local backend 959 passed/103 skipped, source checks 52 passed and pip check passed. See `docs/CI_LOG_INSPECTION.md` and `docs/INDEPENDENT_ATTESTATION_DESIGN.md`.
 
@@ -79,7 +87,7 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [x] **Task 1:** Docker Compose configuration verify karo. *Disposable runner par Docker Compose config validate ki aur dev Mongo service start ki; production topology alag pending. Run #52812995194.*
 - [x] **Task 2:** Local MongoDB startup verify karo. *Runner-local Docker Compose MongoDB ping karke startup verify hua; standalone dev only. Run #52812995194.*
 - [ ] **Task 3:** Repository scaffold ko deployment environment se compare karo. *Disposable CI/development comparison and actual-host gaps recorded in docs/NEXT_30_DEPLOYMENT_REVIEW.md; no production host was selected or inspected.*
-- [ ] **Task 4:** Ignore rules ko release/deployment environment se check karo. *Docker context narrowed; synthetic actual Docker allow/deny canary and disposable image/container smoke passed #53092555233. Unrecognized files inside app/ can still enter; actual release pipeline, history and secrets remain unaudited.*
+- [ ] **Task 4:** Ignore rules ko release/deployment environment se check karo. *Docker context limited to reviewed runtime Python paths; synthetic allow/deny and disposable container smoke passed #53119319207. Secrets in admitted source can still enter; actual release pipeline, history and secrets remain unaudited.*
 
 ### Phase 02 — Backend foundation
 
@@ -107,7 +115,7 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [x] **Task 20:** Live nonce single-use concurrency test karo. *Ek live nonce ke 20 concurrent consumers mein exactly ek successful hua. Run #52805785559.*
 - [x] **Task 21:** Nonce race aur failover test karo. *Disposable three-node replica par planned stepdown mein concurrent nonce consumers aur election ke baad single-use state test hua; unknown outcomes unknown rahe. Run #52899658549; partitions/crash/production durability alag pending.*
 - [ ] **Task 22:** Security configuration verify karo. *Synthetic production Settings boundary tests and current route inventory added; actual configuration, edge controls and independent security review remain pending.*
-- [ ] **Task 23:** Secret rotation procedure verify karo.
+- [ ] **Task 23:** Secret rotation procedure verify karo. *Synthetic old/new token and OTP behavior, fake limiter windows and disposable Mongo user/owner session rehearsal passed #53109779119; no real secret rotation, approved operator procedure, mailbox recovery or mixed-worker deployment test. See docs/SECRET_ROTATION_REVIEW.md.*
 - [ ] **Task 24:** Sensitive endpoints ki independent security review karao.
 
 ### Phase 05 — Brevo mail
@@ -118,8 +126,8 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [ ] **Task 28:** Real inbox delivery test karo.
 - [ ] **Task 29:** Bounce aur rejection behavior test karo.
 - [x] **Task 30:** Mail retry aur uncertain delivery behavior verify karo. *Actual SMTP client aur local scripted STARTTLS server par acceptance, temporary/permanent DATA rejection, lost response, bounded retry aur TLS failure test hue; real Brevo/inbox delivery alag pending. Run #52887812065.*
-- [ ] **Task 31:** Durable mail outbox implement karo.
-- [ ] **Task 32:** Mail recovery procedure implement/test karo.
+- [ ] **Task 31:** Durable mail outbox implement karo. *Payload-free, disconnected Mongo state-transition experiment added; single-node disposable replica tests passed in run #53116418781, including synthetic process exits and lost responses. No message payload, auth integration, encryption, worker, provider delivery or operational recovery implemented. See docs/DURABLE_MAIL_OUTBOX_DESIGN.md.*
+- [ ] **Task 32:** Mail recovery procedure implement/test karo. *Failure cases and prerequisites documented in docs/DURABLE_MAIL_OUTBOX_DESIGN.md; provider-specific operator recovery, live delivery, monitoring and tested durable recovery remain pending.*
 
 ### Phase 06 — Initial seed
 
@@ -153,21 +161,21 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [x] **Task 51:** Live concurrent MongoDB rate-limit pipeline test karo. *20 concurrent requests ke live MongoDB rate-limit test mein configured do allowed the. Run #52805785559.*
 - [x] **Task 52:** Rate limiter failover test karo. *Majority-write limiter par full bucket, concurrent requests aur nayi primary par continued block test hua. Run #52899658549; ek planned election, nontransactional IP/email buckets aur production load/partition testing pending.*
 - [x] **Task 53:** Trusted proxy aur client IP behavior test karo. *Uvicorn loopback tests ne disabled, untrusted aur trusted proxy peer behavior verify kiya; hosted container smoke ne running process ka proxy-header flag verify kiya. Run #52886318915; deployed proxy configuration separately pending.*
-- [ ] **Task 54:** Har future endpoint ke liye rate-limit coverage decide karo. *Current 23 business routes inventoried in docs/ROUTE_ABUSE_INVENTORY.md and a method/path/handler change detector added. It is not guard enforcement; early invalid/unauthenticated traffic, future routes and deployed edge policy remain pending.*
+- [ ] **Task 54:** Har future endpoint ke liye rate-limit coverage decide karo. *Current 23 business routes inventoried; synthetic HTTP matrix checks route-level bucket denials, unavailable behavior and reviewed exceptions. It does not enforce future route policy or test real edge; early invalid/unauthenticated traffic and deployment protections remain pending. See docs/ROUTE_ABUSE_INVENTORY.md.*
 - [ ] **Task 55:** Provider-wide send budget implement karo. *Partial: shared-database per-attempt hourly/daily guard for configured SMTP and retries implemented; provider-account-wide scope, external sender coordination, actual quota and production verification pending. Disposable Mongo and planned-election synthetic tests passed run #52952629486; see `docs/MAIL_SEND_BUDGET.md`.*
-- [ ] **Task 56:** Edge abuse controls implement karo.
+- [ ] **Task 56:** Edge abuse controls implement karo. *Internal NGINX reference implements peer rate/connection/body limits and selected forwarded-header controls; synthetic single-peer tests passed #53100374343. No deployed TLS edge, trusted proxy chain, distributed abuse testing or production tuning; see docs/EDGE_PROXY_REFERENCE.md.*
 - [x] **Task 57:** Relevant endpoint cooldowns cover karo. *Current signup resend, password-reset, session-transfer aur owner-2FA mail paths enforce 60-second server-time cooldowns; two service instances, concurrent attempts, blocked immediate retry aur artificially elapsed recovery tested on disposable Mongo in run #52958495323. Fake queue only; future endpoints, actual provider and edge abuse remain separate.*
 
 ### Phase 10 — Errors/health
 
 - [x] **Task 58:** Live health reads aur read failures test karo. *Container test mein live health read aur MongoDB stop ke baad no-store 503 verify hua; production deployment alag pending. Run #52812995194.*
-- [ ] **Task 59:** Maintenance policy enforcement verify karo.
-- [ ] **Task 60:** Proxy logs ki privacy review karo.
-- [ ] **Task 61:** Hosting logs aur redaction review karo.
-- [ ] **Task 62:** Monitoring implement aur verify karo.
-- [ ] **Task 63:** Alerting implement aur verify karo.
-- [ ] **Task 64:** Production error handling verify karo.
-- [ ] **Task 65:** Proxy par no-store behavior verify karo.
+- [x] **Task 59:** Maintenance policy enforcement verify karo. *Production HTTP gate checked with fake ASGI tests and majority-written on/off/malformed transitions on a disposable Mongo replica, including real ASGI requests (#53095820837). Exact health/authenticated-logout exemptions and fail-closed errors apply; already-admitted work, non-HTTP/background jobs, mixed versions and real deployment remain outside this test.*
+- [ ] **Task 60:** Proxy logs ki privacy review karo. *Internal reference disables access/error logs and synthetic query marker absent in container logs (#53100374343); actual proxy, platform/CDN logs, sanitized observability and privacy review remain pending.*
+- [ ] **Task 61:** Hosting logs aur redaction review karo. *Loopback Uvicorn/server and app-formatter tests check synthetic request/exception canaries with access logs disabled; actual hosting, third-party, retention and collection logs remain unreviewed.*
+- [ ] **Task 62:** Monitoring implement aur verify karo. *Opt-in probe plus standalone transition-based watcher and synthetic loopback tests pass #53114157760 / #53114211784. They are not scheduled/deployed and do not verify providers, backups, real uptime or process supervision; see docs/HEALTH_WATCH_REFERENCE.md.*
+- [ ] **Task 63:** Alerting implement aur verify karo. *Opt-in generic HTTPS webhook watcher sends fixed events; loopback HTTP/TLS, thresholds, outage/recovery and ambiguous delivery tests pass #53114157760 / #53114211784. No real provider/channel, on-call owner, durable incident state, deployed supervision or production delivery verified.*
+- [ ] **Task 64:** Production error handling verify karo. *Loopback synthetic handled/unhandled and post-stream errors tested; actual production ingress, platform and deployed failure behavior remain unverified.*
+- [x] **Task 65:** Proxy par no-store behavior verify karo. *Isolated reference NGINX tested against deliberately cacheable synthetic upstream and real disposable API; no-store passed for 200/404/413/429/502 and an upstream outage, plus real API 200/503 (#53100374343). Actual production ingress/CDN and caches remain unverified.*
 
 ### Phase 11 — Signup
 
@@ -377,7 +385,7 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [x] **Task 209:** Profile editing ke liye durable monotonic revision design karo. *Incarnation, durable revision/CAS, restore/migration aur ABA design docs/PROFILE_WRITE_DESIGN.md mein; implementation/review pending.*
 - [ ] **Task 210:** Profile update CAS aur ABA protection implement karo.
 - [x] **Task 211:** Ambiguous completion aur retry policy design karo. *Idempotency, operation epoch, uncertain commit/status aur retry design docs/PROFILE_WRITE_DESIGN.md mein; implementation pending.*
-- [ ] **Task 212:** Profile update strict collation review karo.
+- [ ] **Task 212:** Profile update strict collation review karo. *Current user profile read, user/owner guard touch and logout use explicit simple collation; disposable replica tests with case-insensitive defaults passed #53139185548. No profile update exists to review; other predicates, deployment indexes and independent review remain pending.*
 - [x] **Task 213:** Supported driver timeout semantics verify karo. *Pinned Motor/PyMongo ke update_one aur find_one_and_update ke timeout behavior ko scripted wire par test kiya; server maxTimeMS client deadline nahi, uncertain writes ka outcome unknown. Actual Mongo timing/failover aur profile implementation pending.*
 - [ ] **Task 214:** Profile editing migration aur design review karao.
 - [ ] **Task 215:** Profile edit concurrency aur failover replica par test karo.
@@ -402,19 +410,19 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 
 ### Phase 33 — Permission dashboard
 
-- [ ] **Task 231:** Permission status refresh OS versions par test karo.
+- [ ] **Task 231:** Permission status refresh OS versions par test karo. *Overlay app-op simulated-resume refresh aur initial microphone/notification status API 28, 32, 33, 35 emulators par pass (#53135591873); baaki permission transitions, actual Settings flows aur OS/device matrix pending.*
 - [ ] **Task 232:** Permission status refresh OEM devices par test karo.
-- [ ] **Task 233:** Individual notification channels verify karo. *Per-feature status/refresh aur synthetic channel instrumentation API 35 emulator par pass hue (run #52933832143); real feature-channel changes aur device/OEM verification pending.*
+- [ ] **Task 233:** Individual notification channels verify karo. *Synthetic individual channel checks API 28, 32, 33, 35 emulator matrix par pass (#53135591873); real feature-channel Settings changes, end-to-end behavior aur device/OEM verification pending.*
 - [x] **Task 234:** Permission explanations verify karo. *API 35 emulator Compose test ne seven permission explanations aur cancel actions verify kiye. Run #52935998081; human usability/legal review alag pending.*
-- [ ] **Task 235:** Permission dashboard accessibility verify karo. *Heading, switches aur permission actions ke accessible labels aur semantics test source add hue; hosted result, translation aur independent TalkBack/device review pending.*
+- [ ] **Task 235:** Permission dashboard accessibility verify karo. *Heading, switches aur permission-action semantics 2x font par API 28, 32, 33, 35 emulators par pass (#53135591873); translations, real TalkBack aur independent device review pending.*
 - [x] **Task 236:** Settings se return behavior test karo. *API 35 emulator par actual overlay Settings screen khola, app-op shell se badla aur Back par activity resume/status refresh verify hua. Run #52945164544; Settings UI toggle aur OEM/physical-device verification alag pending.*
 
 ### Phase 34 — Microphone/notifications
 
 - [x] **Task 237:** Microphone ke liye explicit consent test karo. *API 35 emulator par synthetic UI tests ne permission gates, separate confirmation/cancel, fake self-test service launch aur recognition cancellation check ki. Run #52937904935; actual mic, foreground service aur real-device verification alag pending.*
-- [ ] **Task 238:** Permission denial aur permanent denial test karo.
-- [ ] **Task 239:** Android version-specific permission behavior test karo.
-- [ ] **Task 240:** Notification permission behavior test karo.
+- [ ] **Task 238:** Permission denial aur permanent denial test karo. *Injected-denial UI test checks settings guidance without starting microphone (#53135193992); real OS dialogs, repeated/permanent denial aur physical-device testing pending.*
+- [ ] **Task 239:** Android version-specific permission behavior test karo. *Selected initial permission states, overlay refresh, UI semantics aur synthetic channel cases API 28/32/33/35 par pass (#53135591873); version-specific OS dialogs, services aur remaining versions/devices pending.*
+- [ ] **Task 240:** Notification permission behavior test karo. *Initial notification state ke dashboard rendering ka platform comparison API 28/32/33/35 emulators par pass (#53135591873); runtime grant/denial, Settings changes aur device behavior pending.*
 - [ ] **Task 241:** Foreground service microphone requirements device par verify karo.
 
 ### Phase 35 — Overlay permission
@@ -1327,7 +1335,7 @@ Neeche purana phase-wise consolidated summary aur uske baad historical progress 
 - **Phase 07 — Plan seed:** Inactive plan records aur preserve-on-reseed behavior live DB par verify karo; real prices, limits, activation aur owner access policy decide/implement karo. Sample plans quota enforce nahi karte.
 - **Phase 08 — Storage models:** Live MongoDB/BSON roundtrip, indexes, sensitive-field handling aur validation ko future repositories/routes ke saath test karo; models khud authorization ya payment enforcement nahi hain.
 - **Phase 09 — Rate limiting:** Current auth/integrity JSON-model routes par 16 KiB/5 second bounded intake + duplicate-key, nonfinite JSON (float-overflow notation samet) aur ambiguous framing guards add hain; ye edge limits ya global provider budget nahi hain. Live concurrent MongoDB pipeline/failover aur trusted proxy/IP behavior test karo; har future endpoint, provider-wide send budget, edge abuse controls aur relevant cooldowns cover karo. Existing guards multiple routes par hain, sab future routes par automatic nahi.
-- **Phase 10 — Errors/health:** API responses/errors par forced no-store, selected auth/integrity request bounds aur timeout/size/media errors ke generic codes add/test hain; proxy behavior unverified hai. Concurrent health reads Motor Futures ke saath coroutine-wrapped hain; scripted driver reads aur failure/cancellation ke fake tests add hain; live health/read failure, maintenance policy enforcement, proxy/hosting logs aur redaction review karo; monitoring/alerting aur production error handling verify karo.
+- **Phase 10 — Errors/health:** API responses/errors par forced no-store, selected auth/integrity request bounds aur timeout/size/media errors ke generic codes add/test hain; proxy behavior unverified hai. Concurrent health reads Motor Futures ke saath coroutine-wrapped hain; scripted driver reads aur failure/cancellation ke fake tests add hain; live health/read failure, maintenance policy enforcement evidence, proxy/hosting logs aur redaction review karo; monitoring/alerting aur production error handling verify karo.
 
 ### 11–20: Signup, sessions aur owner access
 
@@ -1731,7 +1739,7 @@ Neeche purana phase-wise consolidated summary aur uske baad historical progress 
 - [x] ✅ Mocked health, database failures, invalid requests, secret redaction aur partial-response failure tests pass; Docker/local Uvicorn command mein access logs disable kiye.
 - ⏳ Isolated live MongoDB par health read test run karna aur Docker image/startup verify karna; yahan server/Docker available nahi hain.
 - ⏳ Reverse proxy, cloud aur third-party logs ka privacy audit karna; safe application logger unhe control nahi karta.
-- ⏳ Maintenance enforcement aur future auth/billing-specific error codes implement karna; health endpoint sirf status report karta hai.
+- ⏳ Production maintenance middleware tested on synthetic/disposable replica; actual deployment and future auth/billing-specific error codes pending. Health endpoint khud sirf status report karta hai.
 - ⏳ Live verification aur deployment log audit ke baad Phase 10 final acceptance mark karna.
 
 ### Verification results
@@ -2251,6 +2259,28 @@ Synthetic ASGI/FastAPI aur math intake tests add/update kiye; profile Unicode ke
 - The disconnected context-memory prototype caps each task at the earliest of its original token expiry, session expiry and absolute TTL. Subsequent refreshed principals do not extend an existing task; checks use wall and monotonic deadlines. Clock-controlled tests cover expiry, rollback/forward jumps, lazy pruning and invalid wall clocks. No background erasure, logout/stop integration, fresh revocation check, cross-worker history or agent connection was added.
 - Full backend suite: **765 passed, 17 skipped, 9 warnings**. Source suite **31 passed**; `pip check`, compileall and `git diff --check` passed. Mongo replica, provider, hosted CI and Android/device tests remain unrun. No consolidated entry has been completed or removed.
 - After a workspace restore warning, all 354 files in the available saved patch matched the workspace under a reverse-apply check. The ignored Python environment was recreated from pinned development requirements; ignored third-party Android build/compile tools were not restored or tested in this batch.
+
+## Latest incremental verification — optional webhook watcher
+
+- Added a standalone opt-in health watcher with consecutive-sample outage/recovery thresholds, a generic HTTPS webhook, fixed minimal event/status output, normal TLS verification, no redirects or implicit retries, and explicit failure exit. A 2xx is endpoint acceptance, not a delivered page; unknown outcomes may have been accepted. Process state is in-memory, so restarts/multiple instances can duplicate or miss alerts. It is not scheduled, deployed or connected to a real channel. See `docs/HEALTH_WATCH_REFERENCE.md`; tasks 62/63 remain open.
+- Local backend **1033 passed / 105 skipped** and repository suite **53 passed**; pip check and diff check passed. Hosted manual [#53114157760](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/53114157760), `9225638`, passed all jobs including synthetic webhook/TLS checks and **106 Android emulator cases, zero failures/skips**. Push [#53114211784](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/53114211784), `5e060b9`, additionally passed backend/replica tests with multi-sample real-loopback outage/recovery. Neither tested a real webhook provider, on-call delivery, production scheduling or physical devices. No task checked in this increment.
+
+## Latest incremental verification — health probe and secret-change rehearsal
+
+- Added an opt-in one-shot health checker with fixed status/exit codes, bounded response, no redirects, normal HTTPS certificate/hostname verification and no URL/body/exception in its normal status output. Synthetic loopback HTTP/HTTPS tests include an untrusted certificate, trusted test certificate, mismatched hostname and malformed/oversized responses. It is not scheduled, deployed or connected to alert delivery; see `docs/HEALTH_PROBE_REFERENCE.md`. Tasks 62 and 63 remain open.
+- Added signing-secret change behavior tests and `docs/SECRET_ROTATION_REVIEW.md`. Synthetic user/owner tokens, pending codes, fake rate windows and disposable Mongo session-lock/recovery behavior were checked; this is not a real rotation procedure, security approval, mail recovery, mixed-instance rollout or production rehearsal. Task 23 remains open.
+- Local backend **1014 passed / 105 skipped**, repository suite **53 passed**, pip check and diff check passed. Push [#53109779119](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/53109779119), `1842776`, passed backend and disposable Mongo replica tests with no replica skips; manual [#53109673875](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/53109673875), `c971a3c`, passed all jobs including synthetic health probe and **106 Android emulator cases, zero failures/skips**. The manual run predates the rotation rehearsal; neither run is production/provider/physical-device proof. No task checked in this increment.
+
+## Latest incremental verification — reference proxy and mail recovery design
+
+- Reference NGINX strips cacheable upstream headers and provides no-store responses, peer limits, request bounds and selected forwarding-header replacement. It is **plaintext internal-only**, not an approved TLS ingress or deployed edge. Hosted manual [#53100374343](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/53100374343), commit `8b9f52a`, passed synthetic proxy 200/404/413/429/502/outage checks and actual disposable API 200/503 through the proxy. Proxy privacy/peer-rate checks are limited to a synthetic marker and one source peer; actual CDN, logging, TLS, distributed load and deployment remain pending. See `docs/EDGE_PROXY_REFERENCE.md`.
+- The same manual run passed all jobs, including backend, disposable Mongo and planned election, container, synthetic release and **106 Android emulator cases, zero failures/skips**. Local backend suite **985 passed / 104 skipped**, repository suite **53 passed**; pip check, compileall and diff check passed. Earlier manual proxy attempts #53099421629, #53099614908 and #53099986157 failed; the latter two showed respectively client deadline too short and an outage that could produce 504 rather than the assumed 502. Tests were corrected without treating those failures as passes.
+- `docs/DURABLE_MAIL_OUTBOX_DESIGN.md` records crash, fencing, uncertain-SMTP, retention and security-review requirements only. No durable outbox, SMTP/provider reconciliation or operator recovery has been implemented; tasks 31 and 32 remain open.
+
+## Latest incremental verification — production HTTP maintenance gate
+
+- Production middleware reads a validated global flag from the Mongo primary using majority read concern before most HTTP requests. `true`, malformed/missing settings, errors or timeout fail closed with generic no-store 503; exact `GET /health` and authenticated user/owner `POST` logout are exempt. Development behavior remains unchanged. This introduces a database read per non-exempt production request and is not a barrier for in-flight work, WebSockets, background jobs, older processes or coordinated production cutovers. See `docs/HEALTH_AND_LOGGING.md`.
+- Local backend suite on `74234dd`: **984 passed / 104 skipped**; repository suite **53 passed** and pip check passed. Additional no-body-consumption fake test passed locally on `2ca7e27`. Hosted manual [#53095820837](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/53095820837), `74234dd`, passed backend, disposable replica (no skips), planned failover, container, synthetic release, prior-log inspection and 106 Android emulator cases without failures/skips. The maintenance replica test checks majority-written off/on/malformed/off transitions through ASGI, not production, proxy, load, partitions or maintenance during failover.
 
 ## Latest incremental verification — first 30 pending items, deployment preparation
 

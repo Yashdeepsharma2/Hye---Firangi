@@ -40,6 +40,7 @@ def test_user_logout_driver_command_and_responses(reply, expected):
             assert command["update"] == "users" and command["writeConcern"]["w"] == "majority"
             assert "maxTimeMS" not in command
             update = command["updates"][0]
+            assert update["collation"] == {"locale": "simple"}
             assert update["q"]["_id"] == session.user_id and update["q"]["email_verified"] is True
             assert update["q"]["is_banned"] is False and update["q"]["session_version"] == 3
             assert update["q"]["active_session_id"] == "synthetic-session" and "$$NOW" in str(update["q"]["$expr"])

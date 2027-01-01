@@ -37,3 +37,15 @@ Cleanup constructor rejects malformed or excessive interval/batch parameters. Ho
 ## Disposable replica load and election checks
 
 Hosted run 52904797430 exercised four bounded workers with 180 stale and 20 fresh synthetic sessions during one planned three-node primary election. Follow-up bounded passes confirmed every stale fixture was revoked once and fresh fixtures stayed intact; uncertain interrupted batches were not assumed to have failed. This small test is not a capacity benchmark or evidence about partitions, rollback, crashes, sharding or deployed indexes. Hosted single-node run 52904879983 also inspected execution statistics on a 30-user fixture and verified no account session field has a TTL index. It does not establish a production query plan or sharding compatibility; the user query can scan account records and the owner selection targets the singleton ID. Deployment-specific explain plans, shard routing, data sizes and performance still need evaluation.
+
+## Session comparison collation (partial hardening)
+
+User and owner guard touch writes, their logout writes, and the separate user
+profile read explicitly request MongoDB `simple` collation. On a disposable
+single-node replica, synthetic case-only session changes under case-insensitive
+collection defaults were rejected; live cases and Motor wire tests passed in
+[run #53139185548](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/53139185548).
+This does not audit other auth/transaction predicates, production collation,
+indexes, migrations, multi-node partitions, or eliminate in-flight race windows.
+A changed collation can affect index eligibility and query plans; review and
+measure the actual deployment before rollout.

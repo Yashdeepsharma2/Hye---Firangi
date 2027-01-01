@@ -1,0 +1,87 @@
+name: Android permission emulator matrix (manual)
+
+# Synthetic emulator coverage, not physical OEM/device or release evidence.
+on:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  permissions:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [28, 32, 33, 35]
+    steps:
+      - name: Check out source without retained credentials
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Set up JDK and Android SDK
+        shell: bash
+        run: |
+          test -n "${JAVA_HOME_17_X64:-}"
+          test -n "${ANDROID_HOME:-}"
+          echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
+          echo "$JAVA_HOME_17_X64/bin" >> "$GITHUB_PATH"
+          test -e /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            'platforms;android-35' 'build-tools;35.0.0' 'cmake;3.22.1' 'ndk;27.0.12077973' \
+            'emulator' 'system-images;android-${{ matrix.api }};google_apis;x86_64' </dev/null
+      - name: Build disposable debug app and test APK
+        working-directory: android-app
+        shell: bash
+        env:
+          GRADLE_USER_HOME: ${{ runner.temp }}/firangi-gradle
+        run: |
+          set +e
+          ./gradlew :app:assembleDevDebug :app:assembleDevDebugAndroidTest --no-daemon --console=plain 2>&1 | tee "$RUNNER_TEMP/android-build.log"
+          status=${PIPESTATUS[0]}
+          set -e
+          if [ "$status" -ne 0 ]; then python3 tools/annotate_build_errors.py "$RUNNER_TEMP/android-build.log"; fi
+          exit "$status"
+      - name: Run targeted permission checks on API ${{ matrix.api }}
+        working-directory: android-app
+        shell: bash
+        timeout-minutes: 25
+        env:
+          GRADLE_USER_HOME: ${{ runner.temp }}/firangi-gradle
+        run: |
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/firangi-avds"
+          mkdir -p "$ANDROID_AVD_HOME"
+          printf 'no\n' | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd \
+            --force --name firangi-ci --package 'system-images;android-${{ matrix.api }};google_apis;x86_64' \
+            --path "$ANDROID_AVD_HOME/firangi-ci.avd"
+          "$ANDROID_HOME/emulator/emulator" -avd firangi-ci -no-window -no-audio -no-boot-anim \
+            -no-snapshot -no-metrics -camera-back none -camera-front none -gpu swiftshader_indirect \
+            -accel on > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          emulator_pid=$!
+          trap '"$ANDROID_HOME/platform-tools/adb" emu kill >/dev/null 2>&1 || kill "$emulator_pid" 2>/dev/null || true' EXIT
+          if ! timeout 180 "$ANDROID_HOME/platform-tools/adb" wait-for-device; then
+            python3 tools/report_emulator_boot.py "$RUNNER_TEMP/emulator.log"
+            exit 1
+          fi
+          for i in $(seq 1 180); do
+            if [ "$("$ANDROID_HOME/platform-tools/adb" shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; then break; fi
+            sleep 1
+          done
+          if [ "$("$ANDROID_HOME/platform-tools/adb" shell getprop sys.boot_completed | tr -d '\r')" != 1 ]; then
+            python3 tools/report_emulator_boot.py "$RUNNER_TEMP/emulator.log"
+            exit 1
+          fi
+          for setting in window_animation_scale transition_animation_scale animator_duration_scale; do
+            "$ANDROID_HOME/platform-tools/adb" shell settings put global "$setting" 0
+          done
+          classes='com.firangi.agent.ui.permissions.PermissionSnapshotTest,com.firangi.agent.ui.permissions.OverlayResumeTest,com.firangi.agent.ui.permissions.FeatureChannelsTest,com.firangi.agent.ui.permissions.PermissionAccessibilityTest,com.firangi.agent.ui.permissions.PermissionDisclosureTest'
+          set +e
+          ./gradlew :app:connectedDevDebugAndroidTest --no-daemon --console=plain \
+            "-Pandroid.testInstrumentationRunnerArguments.class=$classes" 2>&1 | tee "$RUNNER_TEMP/instrumentation.log"
+          status=${PIPESTATUS[0]}
+          set -e
+          python3 tools/report_permission_matrix.py app/build/outputs/androidTest-results/connected
+          exit "$status"

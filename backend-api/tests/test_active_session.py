@@ -59,7 +59,8 @@ class GuardUsers:
                     and expiry.utcoffset() is not None and expiry > datetime.now(timezone.utc)):
                 return {key: copy.deepcopy(doc[key]) for key, enabled in projection.items() if enabled and key in doc}
         return None
-    async def find_one_and_update(self, query, update, *, return_document, maxTimeMS):
+    async def find_one_and_update(self, query, update, *, return_document, maxTimeMS, collation):
+        assert collation.document == {"locale": "simple"}
         from test_owner_login import matches
         if self.failure:
             raise RuntimeError("private-database-uri-secret")

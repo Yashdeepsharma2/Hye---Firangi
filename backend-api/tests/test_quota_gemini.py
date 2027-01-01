@@ -379,7 +379,7 @@ def test_sdk_closes_both_clients_after_provider_error_even_when_async_close_fail
 
 
 @pytest.mark.parametrize("environment", ["development", "production"])
-def test_all_agent_routes_remain_closed_even_when_provider_settings_and_forged_flags_exist(environment):
+def test_all_agent_routes_remain_closed_even_when_provider_settings_and_forged_flags_exist(environment, healthy_maintenance_mongo):
     """No real provider, quota or consent claims are established by these values."""
     import httpx
     from fastapi.routing import APIRoute
@@ -392,6 +392,7 @@ def test_all_agent_routes_remain_closed_even_when_provider_settings_and_forged_f
             app_signing_secret="x" * 40, gemini_api_keys="synthetic",
             gemini_chat_model="example-chat", gemini_step_model="example-step")
         app = create_app(settings)
+        app.state.mongo = healthy_maintenance_mongo
         app.dependency_overrides[require_active_session] = lambda: principal()
         limiter = FakeLimiter()
         app.state.rate_limiter = limiter
