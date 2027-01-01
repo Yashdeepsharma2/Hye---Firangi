@@ -29,7 +29,7 @@ REQUIRED_CLASSES = {
     "com.firangi.agent.voice.RecognitionPreflightTest": 2,
     "com.firangi.agent.ui.security.SecureWindowTest": 1,
     "com.firangi.agent.voice.LocalCommandsUiTest": 9,
-    "com.firangi.agent.ui.sharing.FileShareUiTest": 4,
+    "com.firangi.agent.ui.sharing.FileShareUiTest": 5,
     "com.firangi.agent.ui.security.LockoutAccessibilityTest": 2,
     "com.firangi.agent.ui.permissions.PermissionAccessibilityTest": 1,
     "com.firangi.agent.ui.permissions.PermissionDenialUiTest": 1,

@@ -1,16 +1,21 @@
 package com.firangi.agent.ui.sharing
 
+import android.app.Activity
+import android.content.ComponentName
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.ActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import com.firangi.agent.core.safety.StopRegistry
 import com.firangi.agent.voice.ForegroundPresence
 import org.junit.After
@@ -82,6 +87,30 @@ class FileShareUiTest {
         confirm()
         compose.onNodeWithText("Could not open the share sheet. Choose the file again.").assertExists()
         compose.runOnIdle { assertTrue(sent.isEmpty()) }
+    }
+    @Test fun receiverGetsOnlySelectedReadGrantOnEmulator() {
+        val target = ApplicationProvider.getApplicationContext<Context>()
+        val testPackage = InstrumentationRegistry.getInstrumentation().context.packageName
+        val uri = Uri.parse("content://${target.packageName}.sharefixture/selected")
+        var launch: ((Intent) -> Unit)? = null
+        var result: ActivityResult? = null
+        compose.setContent {
+            val launcher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result = it }
+            launch = { launcher.launch(it) }
+        }
+        @Suppress("DEPRECATION")
+        val send = FileShare.chooser(uri).getParcelableExtra<Intent>(Intent.EXTRA_INTENT)!!
+        send.component = ComponentName(testPackage, ShareProbeActivity::class.java.name)
+        compose.runOnIdle { requireNotNull(launch).invoke(send) }
+        compose.waitUntil(15_000) { result != null }
+        compose.runOnIdle {
+            assertEquals(Activity.RESULT_OK, result!!.resultCode)
+            val data = result!!.data!!
+            assertTrue(data.getBooleanExtra("contents_ok", false))
+            assertTrue(data.getBooleanExtra("selected_read", false))
+            assertFalse(data.getBooleanExtra("sibling_read", true))
+            assertFalse(data.getBooleanExtra("selected_write", true))
+        }
     }
     @Test fun pickerAndShareIntentsAreNarrowAndDoNotGrantWrite() {
         val base = ApplicationProvider.getApplicationContext<Context>()

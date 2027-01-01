@@ -1,0 +1,8 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- Synthetic test fixture only; absent from release builds. -->
+        <provider android:name=".debug.ShareFixtureProvider"
+            android:authorities="${applicationId}.sharefixture"
+            android:exported="false" android:grantUriPermissions="true" />
+    </application>
+</manifest>
