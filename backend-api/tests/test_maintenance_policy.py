@@ -119,6 +119,21 @@ def test_no_database_is_unavailable_and_development_is_not_enforced():
     assert TestClient(development).get("/").status_code == 200
 
 
+def test_maintenance_rejects_before_reading_http_body():
+    async def scenario():
+        app = production_app(FakeDatabase({"maintenance": True}))
+        consumed = []
+        async def forbidden_body():
+            consumed.append(True)
+            yield b"synthetic-private-body"
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
+            response = await client.post("/auth/login", content=forbidden_body())
+            assert response.status_code == 503
+            assert "synthetic-private-body" not in response.text
+            assert consumed == []
+    asyncio.run(scenario())
+
+
 def test_maintenance_does_not_cancel_already_admitted_requests():
     async def scenario():
         db = FakeDatabase({"maintenance": False})
