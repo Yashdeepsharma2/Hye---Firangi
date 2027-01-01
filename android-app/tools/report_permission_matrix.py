@@ -25,6 +25,13 @@ def main(directory: str) -> None:
     if not cases or failed or missing or len(identities) != len(set(identities)):
         for case in failed:
             print("::error title=Permission matrix::Failed or skipped: " + str(case.get("classname")) + "." + str(case.get("name")))
+            detail = case.find("failure")
+            if detail is None:
+                detail = case.find("error")
+            if detail is not None:
+                for line in (detail.text or "").splitlines()[:3]:
+                    clean = "".join(char if 32 <= ord(char) < 127 else " " for char in line)[:600].replace("%", "%25")
+                    print("::error title=Permission matrix::" + clean)
         for name in missing:
             print("::error title=Permission matrix::Missing required test: " + name)
         if len(identities) != len(set(identities)):
