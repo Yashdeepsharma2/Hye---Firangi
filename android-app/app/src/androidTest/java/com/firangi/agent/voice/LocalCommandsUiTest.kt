@@ -15,6 +15,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.firangi.agent.core.safety.StopRegistry
 import org.junit.After
@@ -150,6 +151,39 @@ class LocalCommandsUiTest {
         review("open calculator now")
         compose.onNodeWithText("Phrase not supported. No action was performed.").performScrollTo().assertExists()
         compose.runOnIdle { assertEquals(1, started.size) }
+    }
+
+    @Test fun allSettingsRequestsContainOnlyTheirExpectedAction() {
+        val base = ApplicationProvider.getApplicationContext<Context>()
+        val fake = object : ContextWrapper(base) {
+            override fun startActivity(intent: Intent) { started.add(Intent(intent)) }
+        }
+        val actions = listOf(
+            "wifi settings" to Settings.ACTION_WIFI_SETTINGS,
+            "bluetooth settings" to Settings.ACTION_BLUETOOTH_SETTINGS,
+            "sound settings" to Settings.ACTION_SOUND_SETTINGS,
+            "display settings" to Settings.ACTION_DISPLAY_SETTINGS,
+            "accessibility settings" to Settings.ACTION_ACCESSIBILITY_SETTINGS,
+            "notification settings" to Settings.ACTION_APP_NOTIFICATION_SETTINGS,
+            "location settings" to Settings.ACTION_LOCATION_SOURCE_SETTINGS,
+            "airplane mode settings" to Settings.ACTION_AIRPLANE_MODE_SETTINGS,
+            "device settings" to Settings.ACTION_SETTINGS,
+        )
+        for ((phrase, action) in actions) {
+            val proposal = requireNotNull(LocalCommands.parse(phrase))
+            val status = LocalCommandExecutor.execute(fake, proposal)
+            val intent = started.last()
+            assertTrue(status.contains("system app controls"))
+            assertEquals(action, intent.action)
+            assertEquals(null, intent.data)
+            assertEquals(null, intent.component)
+            assertEquals(null, intent.`package`)
+            if (action == Settings.ACTION_APP_NOTIFICATION_SETTINGS) {
+                assertEquals(base.packageName, intent.getStringExtra(Settings.EXTRA_APP_PACKAGE))
+                assertEquals(1, intent.extras?.size())
+            } else assertTrue(intent.extras == null || intent.extras!!.isEmpty)
+        }
+        assertEquals(actions.size, started.size)
     }
 
     @Test fun permissionAndUnavailableFailuresGiveNoFalseSuccess() {
