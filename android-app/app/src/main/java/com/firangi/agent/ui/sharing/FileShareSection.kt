@@ -2,7 +2,6 @@ package com.firangi.agent.ui.sharing
 
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -33,7 +32,7 @@ import com.firangi.agent.voice.ForegroundPresence
 fun FileShareSection() {
     val context = LocalContext.current
     var callback by remember { mutableStateOf<((Uri?) -> Unit)?>(null) }
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+    val picker = rememberLauncherForActivityResult(OpenOneDocument()) { uri ->
         callback?.invoke(uri)
         callback = null
     }
@@ -41,7 +40,7 @@ fun FileShareSection() {
     FileShareSectionContent(
         pick = { result ->
             callback = result
-            try { picker.launch(arrayOf("*/*")) } catch (_: RuntimeException) { callback = null; result(null) }
+            try { picker.launch(Unit) } catch (_: RuntimeException) { callback = null; result(null) }
         },
         canRead = { FileShare.canRead(context, it) },
         openChooser = { uri -> context.startActivity(FileShare.chooser(uri)) },

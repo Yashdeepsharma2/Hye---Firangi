@@ -23,6 +23,7 @@ import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.util.concurrent.atomic.AtomicReference
 
 /** Synthetic picker and receiver; these tests do not verify provider or delivery behavior. */
 @RunWith(AndroidJUnit4::class)
@@ -93,19 +94,19 @@ class FileShareUiTest {
         val testPackage = InstrumentationRegistry.getInstrumentation().context.packageName
         val uri = Uri.parse("content://${target.packageName}.sharefixture/selected")
         var launch: ((Intent) -> Unit)? = null
-        var result: ActivityResult? = null
+        val result = AtomicReference<ActivityResult?>(null)
         compose.setContent {
-            val launcher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result = it }
+            val launcher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result.set(it) }
             launch = { launcher.launch(it) }
         }
         @Suppress("DEPRECATION")
         val send = FileShare.chooser(uri).getParcelableExtra<Intent>(Intent.EXTRA_INTENT)!!
         send.component = ComponentName(testPackage, ShareProbeActivity::class.java.name)
         compose.runOnIdle { requireNotNull(launch).invoke(send) }
-        compose.waitUntil(15_000) { result != null }
+        compose.waitUntil(15_000) { result.get() != null }
         compose.runOnIdle {
-            assertEquals(Activity.RESULT_OK, result!!.resultCode)
-            val data = result!!.data!!
+            assertEquals(Activity.RESULT_OK, result.get()!!.resultCode)
+            val data = result.get()!!.data!!
             assertTrue(data.getBooleanExtra("contents_ok", false))
             assertTrue(data.getBooleanExtra("selected_read", false))
             assertFalse(data.getBooleanExtra("sibling_read", true))
@@ -114,7 +115,7 @@ class FileShareUiTest {
     }
     @Test fun pickerAndShareIntentsAreNarrowAndDoNotGrantWrite() {
         val base = ApplicationProvider.getApplicationContext<Context>()
-        val picker = ActivityResultContracts.OpenDocument().createIntent(base, arrayOf("*/*"))
+        val picker = OpenOneDocument().createIntent(base, Unit)
         assertEquals(Intent.ACTION_OPEN_DOCUMENT, picker.action)
         assertTrue(picker.categories!!.contains(Intent.CATEGORY_OPENABLE))
         @Suppress("DEPRECATION")
