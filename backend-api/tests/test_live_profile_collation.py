@@ -126,3 +126,45 @@ def test_owner_guard_touch_rejects_case_only_session_change_after_read(monkeypat
             await client.drop_database(db.name)
             client.close()
     asyncio.run(scenario())
+
+
+@pytest.mark.skipif(not os.getenv("MONGO_REPLICA_TEST_URI"), reason="isolated replica required")
+@pytest.mark.parametrize("role", ["user", "owner"])
+def test_logout_rejects_case_only_session_replacement_and_preserves_current_session(role):
+    from app.services.logout import LogoutService
+    from app.services.owner_logout import OwnerLogoutService
+
+    async def scenario():
+        client = AsyncIOMotorClient(os.environ["MONGO_REPLICA_TEST_URI"], tz_aware=True,
+                                    serverSelectionTimeoutMS=5000)
+        db = None
+        try:
+            if role == "user":
+                db, collection, doc = await setup_fixture(client)
+                identity = principal(doc)
+                service = LogoutService(db)
+            else:
+                db = client["firangi_logout_collation_" + uuid.uuid4().hex]
+                await db.create_collection("owner_config", collation=Collation(locale="en", strength=2))
+                collection = db.owner_config.with_options(write_concern=WriteConcern("majority"))
+                doc = owner_doc()
+                doc["active_session_id"] = SESSION_ID
+                await collection.insert_one(doc)
+                identity = await OwnerSessionGuard(db, secret=SecretStr(SECRET)).validate(owner_token(doc))
+                service = OwnerLogoutService(db)
+            await collection.update_one({"_id": doc["_id"]}, {"$set": {"active_session_id": SESSION_ID.upper()}})
+            before = await collection.find_one({"_id": doc["_id"]})
+            assert await collection.find_one({"_id": doc["_id"], "active_session_id": SESSION_ID}) is not None
+            with pytest.raises(SessionRevoked):
+                await service.logout(identity)
+            after = await collection.find_one({"_id": doc["_id"]})
+            assert after["active_session_id"] == SESSION_ID.upper()
+            assert after["session_version"] == before["session_version"]
+            await collection.update_one({"_id": doc["_id"]}, {"$set": {"active_session_id": SESSION_ID}})
+            await service.logout(identity)
+            assert (await collection.find_one({"_id": doc["_id"]}))["active_session_id"] is None
+        finally:
+            if db is not None:
+                await client.drop_database(db.name)
+            client.close()
+    asyncio.run(scenario())

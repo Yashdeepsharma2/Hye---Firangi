@@ -57,7 +57,8 @@ class OwnerCollection:
             self.doc["session_last_activity_at"] = now()
             return copy.deepcopy(self.doc)
 
-    async def update_one(self, query, update):
+    async def update_one(self, query, update, *, collation):
+        assert collation.document == {"locale": "simple"}
         self.calls.append(copy.deepcopy(query))
         async with self.lock:
             if self.before:

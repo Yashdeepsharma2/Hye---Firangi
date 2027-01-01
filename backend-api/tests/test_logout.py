@@ -96,7 +96,8 @@ class LogoutUsers:
     def with_options(self, **kwargs):
         self.options = kwargs
         return self
-    async def update_one(self, query, update):
+    async def update_one(self, query, update, *, collation):
+        assert collation.document == {"locale": "simple"}
         self.calls.append(copy.deepcopy(query))
         async with self.db.lock:
             if self.before:

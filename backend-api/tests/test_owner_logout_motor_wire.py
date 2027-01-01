@@ -37,6 +37,7 @@ def test_owner_logout_actual_motor_update_command_over_simulated_wire(reply, exp
             assert "maxTimeMS" not in command  # update_one has no such keyword; deadline is client-side.
             assert len(command["updates"]) == 1
             update = command["updates"][0]
+            assert update["collation"] == {"locale": "simple"}
             assert update["q"]["_id"] == "primary" and update["q"]["session_version"] == 2
             assert update["q"]["active_session_id"] == "synthetic-session"
             assert "$$NOW" in str(update["q"]["$expr"])
