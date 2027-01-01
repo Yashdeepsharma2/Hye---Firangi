@@ -1,7 +1,7 @@
 # Proposed durable mail outbox and recovery boundaries
 
-**Design only; no outbox, durable recovery worker, or provider delivery
-verification is implemented.** The current process-local queue can lose jobs on
+**Synthetic state prototype only; no usable outbox, durable recovery worker,
+or provider delivery verification is implemented.** The current process-local queue can lose jobs on
 restart and SMTP acceptance is not inbox delivery. Do not enable a new delivery
 path or assume this document is an operational runbook. Security/privacy review,
 key custody, real provider behavior, incident ownership and a rollout decision
@@ -33,6 +33,28 @@ are prerequisites.
   message can be delayed. The verifier must reject stale codes; an already handed
   off email cannot be recalled. User guidance must not imply that the newest
   arrival necessarily contains the valid code.
+
+## Payload-free transition experiment
+
+`backend-api/tools/outbox_state_experiment.py` is excluded from the runtime
+container and is not imported by application code. It stores only random IDs,
+state, expiration and a lease token; it has no addresses, messages, OTPs,
+encryption, auth flow integration, worker, scheduling, provider budget, SMTP or
+send operation. Its synthetic enqueue requires a caller-provided transaction;
+claim and transition operations use majority writes, server time, strict scalar
+type predicates, bounded expiry and lease tokens. A `sending` record is never
+reclaimed automatically and may be marked terminal `unknown` by its claimant.
+A timeout/cancellation is an unknown outcome, not a failed write or permission
+to dispatch. This experiment does not itself make a safe outbox or guarantee
+exactly-once delivery. Do not use it with real accounts, production data or mail.
+
+Tests include fake-driver validation and optional disposable-replica transaction,
+concurrent-claim, stale-lease, malformed-state and terminal-unknown scenarios.
+Only see `panding.md` for whether live replica tests passed. They do not prove
+partitions, worker pauses around external sends, key management, provider
+semantics or actual business-state consistency. A future implementation needs
+independently reviewed payload protection, purpose-specific eligibility,
+retention, controlled integration and the acceptance checks below.
 
 ## Candidate state transitions, not exactly-once SMTP
 
