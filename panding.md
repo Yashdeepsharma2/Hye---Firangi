@@ -78,17 +78,17 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 
 - [x] **Task 1:** Docker Compose configuration verify karo. *Disposable runner par Docker Compose config validate ki aur dev Mongo service start ki; production topology alag pending. Run #52812995194.*
 - [x] **Task 2:** Local MongoDB startup verify karo. *Runner-local Docker Compose MongoDB ping karke startup verify hua; standalone dev only. Run #52812995194.*
-- [ ] **Task 3:** Repository scaffold ko deployment environment se compare karo.
-- [ ] **Task 4:** Ignore rules ko release/deployment environment se check karo.
+- [ ] **Task 3:** Repository scaffold ko deployment environment se compare karo. *Disposable CI/development comparison and actual-host gaps recorded in docs/NEXT_30_DEPLOYMENT_REVIEW.md; no production host was selected or inspected.*
+- [ ] **Task 4:** Ignore rules ko release/deployment environment se check karo. *Docker context narrowed; synthetic actual Docker allow/deny canary and disposable image/container smoke passed #53092555233. Unrecognized files inside app/ can still enter; actual release pipeline, history and secrets remain unaudited.*
 
 ### Phase 02 — Backend foundation
 
 - [x] **Task 5:** Backend Docker image build karo. *Backend Dockerfile se disposable development image build hui. Run #52812995194.*
 - [x] **Task 6:** Backend Docker image run karo. *Built image ko isolated Compose network par chala kar HTTP health verify ki. Run #52812995194.*
-- [ ] **Task 7:** Production configuration verify karo.
-- [ ] **Task 8:** Deployment dependency compatibility verify karo.
+- [ ] **Task 7:** Production configuration verify karo. *Synthetic required-field, invalid-value and docs-disabled settings tests passed locally; actual deployment configuration and credentials were not checked.*
+- [ ] **Task 8:** Deployment dependency compatibility verify karo. *Local pip check and disposable image pip/health checks passed; actual host/runtime/provider compatibility unknown.*
 - [x] **Task 9:** Non-root startup verify karo. *Running container ka configured user aur actual process UID 10001 verify kiya. Run #52812995194.*
-- [ ] **Task 10:** Deployment service health verify karo.
+- [ ] **Task 10:** Deployment service health verify karo. *Disposable container health and Mongo unavailability checked #53092555233; no deployment health monitoring was verified.*
 
 ### Phase 03 — MongoDB
 
@@ -106,7 +106,7 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [x] **Task 19:** Live nonce expiry test karo. *Expired nonce ko TTL cleanup se pehle bhi live database par reject kiya. Run #52805785559.*
 - [x] **Task 20:** Live nonce single-use concurrency test karo. *Ek live nonce ke 20 concurrent consumers mein exactly ek successful hua. Run #52805785559.*
 - [x] **Task 21:** Nonce race aur failover test karo. *Disposable three-node replica par planned stepdown mein concurrent nonce consumers aur election ke baad single-use state test hua; unknown outcomes unknown rahe. Run #52899658549; partitions/crash/production durability alag pending.*
-- [ ] **Task 22:** Security configuration verify karo.
+- [ ] **Task 22:** Security configuration verify karo. *Synthetic production Settings boundary tests and current route inventory added; actual configuration, edge controls and independent security review remain pending.*
 - [ ] **Task 23:** Secret rotation procedure verify karo.
 - [ ] **Task 24:** Sensitive endpoints ki independent security review karao.
 
@@ -153,7 +153,7 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [x] **Task 51:** Live concurrent MongoDB rate-limit pipeline test karo. *20 concurrent requests ke live MongoDB rate-limit test mein configured do allowed the. Run #52805785559.*
 - [x] **Task 52:** Rate limiter failover test karo. *Majority-write limiter par full bucket, concurrent requests aur nayi primary par continued block test hua. Run #52899658549; ek planned election, nontransactional IP/email buckets aur production load/partition testing pending.*
 - [x] **Task 53:** Trusted proxy aur client IP behavior test karo. *Uvicorn loopback tests ne disabled, untrusted aur trusted proxy peer behavior verify kiya; hosted container smoke ne running process ka proxy-header flag verify kiya. Run #52886318915; deployed proxy configuration separately pending.*
-- [ ] **Task 54:** Har future endpoint ke liye rate-limit coverage decide karo.
+- [ ] **Task 54:** Har future endpoint ke liye rate-limit coverage decide karo. *Current 23 business routes inventoried in docs/ROUTE_ABUSE_INVENTORY.md and a method/path/handler change detector added. It is not guard enforcement; early invalid/unauthenticated traffic, future routes and deployed edge policy remain pending.*
 - [ ] **Task 55:** Provider-wide send budget implement karo. *Partial: shared-database per-attempt hourly/daily guard for configured SMTP and retries implemented; provider-account-wide scope, external sender coordination, actual quota and production verification pending. Disposable Mongo and planned-election synthetic tests passed run #52952629486; see `docs/MAIL_SEND_BUDGET.md`.*
 - [ ] **Task 56:** Edge abuse controls implement karo.
 - [x] **Task 57:** Relevant endpoint cooldowns cover karo. *Current signup resend, password-reset, session-transfer aur owner-2FA mail paths enforce 60-second server-time cooldowns; two service instances, concurrent attempts, blocked immediate retry aur artificially elapsed recovery tested on disposable Mongo in run #52958495323. Fake queue only; future endpoints, actual provider and edge abuse remain separate.*
@@ -2251,6 +2251,12 @@ Synthetic ASGI/FastAPI aur math intake tests add/update kiye; profile Unicode ke
 - The disconnected context-memory prototype caps each task at the earliest of its original token expiry, session expiry and absolute TTL. Subsequent refreshed principals do not extend an existing task; checks use wall and monotonic deadlines. Clock-controlled tests cover expiry, rollback/forward jumps, lazy pruning and invalid wall clocks. No background erasure, logout/stop integration, fresh revocation check, cross-worker history or agent connection was added.
 - Full backend suite: **765 passed, 17 skipped, 9 warnings**. Source suite **31 passed**; `pip check`, compileall and `git diff --check` passed. Mongo replica, provider, hosted CI and Android/device tests remain unrun. No consolidated entry has been completed or removed.
 - After a workspace restore warning, all 354 files in the available saved patch matched the workspace under a reverse-apply check. The ignored Python environment was recreated from pinned development requirements; ignored third-party Android build/compile tools were not restored or tested in this batch.
+
+## Latest incremental verification — first 30 pending items, deployment preparation
+
+- Reviewed the next 30 pending tasks and documented each boundary in `docs/NEXT_30_DEPLOYMENT_REVIEW.md`. No task was marked complete: real deployment/provider access, operating decisions, actual production evidence or independent review remain necessary for these items.
+- Docker build context now limits top-level scope and filters selected sensitive filenames recursively. Actual Docker synthetic canary and disposable image/health smoke passed container job of manual run [#53092555233](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/53092555233), commit `2733c61`. This is not a secret scanner: unknown files under app/ may enter the image. Earlier canary runs #53092333381 and #53092445039 failed and led to the fix; no real deployment was checked.
+- Added current API route abuse inventory/change detection and synthetic Settings field tests. Local full backend suite **973 passed / 103 skipped**, repository suite **53 passed**, pip check and diff check passed. Skips include live integrations; production, provider credentials and live edge were not checked. Latest push CI for `b12f63d` is tracked separately; avoid treating local tests as hosted production evidence.
 
 ## Latest incremental verification — secure window and recognition boundaries
 
