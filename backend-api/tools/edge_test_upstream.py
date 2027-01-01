@@ -17,6 +17,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "public, max-age=3600")
         self.send_header("Pragma", "public")
         self.send_header("Expires", "Wed, 21 Oct 2037 07:28:00 GMT")
+        self.send_header("Surrogate-Control", "max-age=3600")
+        self.send_header("CDN-Cache-Control", "max-age=3600")
         self.send_header("Content-Length", str(len(data)))
         self.end_headers()
         self.wfile.write(data)

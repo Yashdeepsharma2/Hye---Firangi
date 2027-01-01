@@ -43,7 +43,7 @@ jobs:
       - name: Remove disposable containers and volume
         if: always()
         run: |
-          docker rm -f firangi-ci-api 2>/dev/null || true
+          docker rm -f firangi-ci-edge firangi-ci-api 2>/dev/null || true
           docker compose -p firangici down -v --remove-orphans || true
 
   tests:

@@ -1,12 +1,29 @@
 """Exercise only the synthetic loopback-bound CI edge, never a deployment."""
 import json
 import subprocess
+import sys
+import traceback
 import time
 import urllib.error
 import urllib.request
 
 BASE = "http://127.0.0.1:18081"
 CANARY = "synthetic-private-query-marker"
+
+
+def report_failure(kind, value, tb):
+    # Only a fixed filename, exception class and synthetic test line are emitted;
+    # no response bodies, headers, URLs or raw exception details are disclosed.
+    frames = [frame for frame in traceback.extract_tb(tb) if frame.filename.endswith("ci_edge_proxy_checks.py")]
+    line = frames[-1].lineno if frames else 0
+    print(f"::error title=Synthetic edge check::{kind.__name__} at fixture line {line}", file=sys.stderr)
+
+
+sys.excepthook = report_failure
+
+
+def stage(name):
+    print("::notice title=Synthetic edge stage::" + name, flush=True)
 
 
 def request(path, *, data=None, headers=None):
@@ -23,8 +40,11 @@ def no_store(headers):
     assert headers.get_all("Cache-Control") == ["no-store"], "cache-control override failed"
     assert headers.get_all("Pragma") == ["no-cache"], "pragma override failed"
     assert headers.get("Expires") is None, "cacheable expiry survived"
+    assert headers.get("Surrogate-Control") is None, "surrogate caching directive survived"
+    assert headers.get("CDN-Cache-Control") is None, "CDN caching directive survived"
 
 
+stage("Waiting for proxy")
 for _ in range(50):
     try:
         status, headers, body = request("/ready")
@@ -37,6 +57,7 @@ else:
     raise SystemExit("Synthetic edge did not start")
 no_store(headers)
 
+stage("Cacheable upstream and header spoof checks")
 spoof = "203.0.113.20"
 status, headers, body = request("/cacheable?probe=" + CANARY, headers={
     "X-Forwarded-For": spoof,
@@ -54,6 +75,7 @@ assert forwarded["X-Forwarded-Host"] is None
 assert forwarded["X-Forwarded-Port"] is None
 assert forwarded["Forwarded"] is None
 
+stage("Proxy 404 and request size checks")
 status, headers, _ = request("/missing")
 assert status == 404
 no_store(headers)
@@ -62,6 +84,7 @@ assert status == 413
 no_store(headers)
 
 # Backend outage is simulated; the edge's own generated 502 must be no-store.
+stage("Upstream outage")
 subprocess.run(["docker", "stop", "firangi-edge-upstream"], check=True, stdout=subprocess.DEVNULL)
 status, headers, _ = request("/upstream-down")
 assert status == 502
@@ -69,6 +92,7 @@ no_store(headers)
 
 # Changing X-Forwarded-For must not generate fresh peer buckets. This is a
 # bounded, disposable single-peer test, not distributed DoS or load testing.
+stage("Peer rate limit and log privacy")
 limited = 0
 for n in range(80):
     status, headers, _ = request("/burst", headers={"X-Forwarded-For": "203.0.113." + str(n + 1)})
