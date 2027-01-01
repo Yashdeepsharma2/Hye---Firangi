@@ -107,7 +107,7 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [x] **Task 20:** Live nonce single-use concurrency test karo. *Ek live nonce ke 20 concurrent consumers mein exactly ek successful hua. Run #52805785559.*
 - [x] **Task 21:** Nonce race aur failover test karo. *Disposable three-node replica par planned stepdown mein concurrent nonce consumers aur election ke baad single-use state test hua; unknown outcomes unknown rahe. Run #52899658549; partitions/crash/production durability alag pending.*
 - [ ] **Task 22:** Security configuration verify karo. *Synthetic production Settings boundary tests and current route inventory added; actual configuration, edge controls and independent security review remain pending.*
-- [ ] **Task 23:** Secret rotation procedure verify karo.
+- [ ] **Task 23:** Secret rotation procedure verify karo. *Synthetic old/new token and OTP behavior, fake limiter windows and disposable Mongo user/owner session rehearsal passed #53109779119; no real secret rotation, approved operator procedure, mailbox recovery or mixed-worker deployment test. See docs/SECRET_ROTATION_REVIEW.md.*
 - [ ] **Task 24:** Sensitive endpoints ki independent security review karao.
 
 ### Phase 05 — Brevo mail
@@ -164,8 +164,8 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [x] **Task 59:** Maintenance policy enforcement verify karo. *Production HTTP gate checked with fake ASGI tests and majority-written on/off/malformed transitions on a disposable Mongo replica, including real ASGI requests (#53095820837). Exact health/authenticated-logout exemptions and fail-closed errors apply; already-admitted work, non-HTTP/background jobs, mixed versions and real deployment remain outside this test.*
 - [ ] **Task 60:** Proxy logs ki privacy review karo. *Internal reference disables access/error logs and synthetic query marker absent in container logs (#53100374343); actual proxy, platform/CDN logs, sanitized observability and privacy review remain pending.*
 - [ ] **Task 61:** Hosting logs aur redaction review karo.
-- [ ] **Task 62:** Monitoring implement aur verify karo.
-- [ ] **Task 63:** Alerting implement aur verify karo.
+- [ ] **Task 62:** Monitoring implement aur verify karo. *Opt-in one-shot sanitized health probe and synthetic loopback HTTP/HTTPS, certificate, redirect and error tests passed #53109673875; it is not scheduled or deployed and does not cover providers, backups or real uptime. See docs/HEALTH_PROBE_REFERENCE.md.*
+- [ ] **Task 63:** Alerting implement aur verify karo. *Health probe exposes fixed result/exit codes only; no alert delivery, incident state, configured channel, owner or production verification.*
 - [ ] **Task 64:** Production error handling verify karo.
 - [x] **Task 65:** Proxy par no-store behavior verify karo. *Isolated reference NGINX tested against deliberately cacheable synthetic upstream and real disposable API; no-store passed for 200/404/413/429/502 and an upstream outage, plus real API 200/503 (#53100374343). Actual production ingress/CDN and caches remain unverified.*
 
@@ -2251,6 +2251,12 @@ Synthetic ASGI/FastAPI aur math intake tests add/update kiye; profile Unicode ke
 - The disconnected context-memory prototype caps each task at the earliest of its original token expiry, session expiry and absolute TTL. Subsequent refreshed principals do not extend an existing task; checks use wall and monotonic deadlines. Clock-controlled tests cover expiry, rollback/forward jumps, lazy pruning and invalid wall clocks. No background erasure, logout/stop integration, fresh revocation check, cross-worker history or agent connection was added.
 - Full backend suite: **765 passed, 17 skipped, 9 warnings**. Source suite **31 passed**; `pip check`, compileall and `git diff --check` passed. Mongo replica, provider, hosted CI and Android/device tests remain unrun. No consolidated entry has been completed or removed.
 - After a workspace restore warning, all 354 files in the available saved patch matched the workspace under a reverse-apply check. The ignored Python environment was recreated from pinned development requirements; ignored third-party Android build/compile tools were not restored or tested in this batch.
+
+## Latest incremental verification — health probe and secret-change rehearsal
+
+- Added an opt-in one-shot health checker with fixed status/exit codes, bounded response, no redirects, normal HTTPS certificate/hostname verification and no URL/body/exception in its normal status output. Synthetic loopback HTTP/HTTPS tests include an untrusted certificate, trusted test certificate, mismatched hostname and malformed/oversized responses. It is not scheduled, deployed or connected to alert delivery; see `docs/HEALTH_PROBE_REFERENCE.md`. Tasks 62 and 63 remain open.
+- Added signing-secret change behavior tests and `docs/SECRET_ROTATION_REVIEW.md`. Synthetic user/owner tokens, pending codes, fake rate windows and disposable Mongo session-lock/recovery behavior were checked; this is not a real rotation procedure, security approval, mail recovery, mixed-instance rollout or production rehearsal. Task 23 remains open.
+- Local backend **1014 passed / 105 skipped**, repository suite **53 passed**, pip check and diff check passed. Push [#53109779119](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/53109779119), `1842776`, passed backend and disposable Mongo replica tests with no replica skips; manual [#53109673875](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/53109673875), `c971a3c`, passed all jobs including synthetic health probe and **106 Android emulator cases, zero failures/skips**. The manual run predates the rotation rehearsal; neither run is production/provider/physical-device proof. No task checked in this increment.
 
 ## Latest incremental verification — reference proxy and mail recovery design
 

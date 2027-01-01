@@ -50,3 +50,5 @@ validation. A synthetic local HTTPS test uses a disposable test certificate to
 check untrusted, trusted and hostname-mismatched cases. These tests do **not**
 verify the real hosting certificate/deployment, alert delivery, external
 monitors, clock or network failures, process supervision or incident response.
+
+Hosted manual run [#53109673875](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/53109673875) passed these synthetic tests and all CI jobs. It did not exercise a deployed monitor or alert delivery.

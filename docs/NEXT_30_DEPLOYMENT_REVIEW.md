@@ -37,7 +37,7 @@ build/secret management. The actual deployment/build pipeline remains unaudited.
 | 8 | Pinned dependencies and disposable `pip check`; actual OS/runtime and provider compatibility unknown. |
 | 10 | Disposable container Mongo-stop/health test exists; actual deployment monitoring and dependencies unverified. |
 | 22 | Synthetic settings boundaries and route inventory are not a production security assessment. |
-| 23 | Rotation requires approved secret store, independent coordination, a recovery/revocation plan and rehearsal. |
+| 23 | Synthetic session/key-change rehearsal passed #53109779119; approved secret store, recovery, real cutover and coordinated production rehearsal remain open. |
 | 24 | Must be conducted by an independent qualified reviewer; source tests cannot replace it. |
 | 25 | Real Brevo sender/domain and authorized operator needed. |
 | 26 | DNS zone access and SPF policy/verification needed. |
@@ -58,8 +58,8 @@ build/secret management. The actual deployment/build pipeline remains unaudited.
 | 59 | Production HTTP gate and synthetic/disposable-replica tests passed #53095820837; actual deployment, in-flight operations and mixed-version coordination remain separate. |
 | 60 | Actual reverse-proxy log collection, configuration and privacy review are unknown. |
 | 61 | Actual hosting, retention, platform/agent logs and redaction review are unknown. |
-| 62 | Operational monitoring, ownership and real alert paths are not deployed or tested. |
-| 63 | Real alerting, routing, incident ownership and verification are not established. |
+| 62 | Synthetic one-shot health probe added; scheduling, deployed monitoring and ownership remain open. |
+| 63 | Probe provides fixed exit codes but no notification delivery; real alerting, routing and incident ownership remain open. |
 | 64 | Generic application errors are tested; actual production proxy/platform failure and error behavior unverified. |
 
 For changes to current routes see `ROUTE_ABUSE_INVENTORY.md`. For deployment,
