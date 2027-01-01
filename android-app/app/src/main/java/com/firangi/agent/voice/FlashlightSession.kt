@@ -51,7 +51,7 @@ internal class FlashlightSession(
             return if (stopLocked()) "Flashlight unavailable on this device."
                    else "Flashlight state is uncertain. Turn it off in device controls."
         }
-        return "Flashlight on requested. It stops when you leave this screen or after one minute."
+        return "Flashlight on requested. Firangi requests off when you leave this screen or after one minute."
     }
 
     @Synchronized override fun turnOff(): String {

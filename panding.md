@@ -667,7 +667,7 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 ### Phase 60 — Offline commands
 
 - [ ] **Task 406:** Voice-driven safe commands implement karo. *Code progress: One-shot transcript ko user tap se exact command review mein bhejne ka source add hua; action ke liye alag confirmation hai. Wake/continuous voice aur device testing pending hai.*
-- [ ] **Task 407:** Supported flashlight command implement/test karo.
+- [x] **Task 407:** Supported flashlight command implement/test karo. *Rear torch ke exact English/Hindi commands mein separate confirmation, one-minute off request, screen exit aur emergency-stop cleanup add kiya. Unit fakes aur API 35 emulator par fake flashlight/Compose confirmation tests pass (#53143796428); actual torch hardware, OS/OEM behavior aur physical-device verification abhi pending. Off request fail ho sakti hai; device controls use karein.*
 - [x] **Task 408:** Supported app command implement/test karo. *Exact calculator/calendar commands produce only Android app-category requests after explicit confirmation; fake-activity emulator tests cover action/category, no extra data, rejection and no pre-confirm launch (#53071142417). Actual installed handlers, provider behavior and physical devices remain unverified.*
 - [x] **Task 409:** Supported timer command implement/test karo. *1–60 minute English/Hindi exact grammar JVM checks, reviewed-duration confirmation and synthetic Android timer intent/skip-UI tests passed #53071142417. Actual clock-app/OS behavior on real devices remains task 414.*
 - [ ] **Task 410:** Supported settings command implement/test karo. *Progress: #53071142417 checked exact settings intents and fake-recognition/manual review; #53076419688 additionally opened the actual general Settings activity on an API 35 emulator. Actual recognition provider, remaining Settings handlers and physical-device validation remain pending.*
@@ -1397,7 +1397,7 @@ Neeche purana phase-wise consolidated summary aur uske baad historical progress 
 - **Phase 57 — TTS:** General response playback, Hindi/English voice selection, Indian number/₹/math formatting, provider privacy/offline behavior aur device tests complete karo.
 - **Phase 58 — Barge-in:** Spoken Stop/Ruko/wake interruption, audio focus handoff, reliable stop aur safe microphone reopen implement/test karo; abhi manual cancellation hi hai.
 - **Phase 59 — Wake bridge:** Real wake event ko avatar, optional chime, recognition aur task lifecycle se connect karo; false triggers, consent, screen state aur emergency stop test karo.
-- **Phase 60 — Offline commands:** Voice-driven safe commands, supported flashlight/app/timer/settings actions, explicit confirmation, permission fallback, localization aur actual OS behavior complete/test karo. Existing grammar limited typed preview hai; explicit confirmation aur stop-epoch ke saath 1–60 minute timer intents ka source + fake/host checks add hain, lekin OS/clock app/device behavior unverified hai.
+- **Phase 60 — Offline commands:** Voice-driven safe commands, supported flashlight/app/timer/settings actions, explicit confirmation, permission fallback, localization aur actual OS behavior complete/test karo. Explicit confirmation aur stop-epoch ke saath 1–60 minute timer intents aur rear flashlight requests implemented hain; fake/host aur emulator UI checks pass hain, lekin physical torch, OS/clock app/device behavior unverified hai.
 
 ### 61–70: Gemini, context, vision efficiency aur usage
 

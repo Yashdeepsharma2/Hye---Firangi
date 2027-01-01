@@ -28,7 +28,7 @@ REQUIRED_CLASSES = {
     "com.firangi.agent.voice.MicrophoneConsentUiTest": 2,
     "com.firangi.agent.voice.RecognitionPreflightTest": 2,
     "com.firangi.agent.ui.security.SecureWindowTest": 1,
-    "com.firangi.agent.voice.LocalCommandsUiTest": 8,
+    "com.firangi.agent.voice.LocalCommandsUiTest": 9,
     "com.firangi.agent.ui.security.LockoutAccessibilityTest": 2,
     "com.firangi.agent.ui.permissions.PermissionAccessibilityTest": 1,
     "com.firangi.agent.ui.permissions.PermissionDenialUiTest": 1,
