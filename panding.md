@@ -6,6 +6,8 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 
 **Total: 820 individual tasks**: 214 completed aur 606 pending, 100 phases aur 5 shared categories mein. Partial code, mocks, drafts ya plans ko completion mat samjho. Ek task tabhi check/remove karo jab uska implementation aur zaroori verification poora ho; task numbers stable rakho.
 
+**Permission-dashboard verification (partial):** [Manual run #53135591873](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/53135591873) on `5d4e7d9` passed all CI jobs, including API 35 debug suite (108 cases, no skips) and targeted API 28/32/33/35 matrix (five cases per version, no skips). Settings guidance on synthetic denial, initial status and overlay refresh were tested. Real OS denial dialogs, notification grant/revocation, microphone foreground-service/device behavior, OEM and independent TalkBack review remain open. Earlier app-op and dialog test attempts failed and were removed, not counted as evidence. See `docs/PERMISSION_EMULATOR_MATRIX.md`. No new roadmap tasks checked.
+
 **Current route-limit progress:** [Manual run #53130247907](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/53130247907) at `e75728a` passed backend/source, disposable Mongo (no skips), planned failover and container jobs; Android jobs were in progress when recorded. The synthetic HTTP matrix exercises rate-limit denials and unavailable behavior for current routes, with fake services and user session dependency; it is not actual deployment, early edge/flood protection or future-route enforcement. Local backend 1081 passed / 110 skipped; repository checks 54 passed. No roadmap task newly completed.
 
 **Current partial verification:** [Manual run #53119319207](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/53119319207) on `1ac7241` passed backend/source, disposable Mongo with no skips, container-context/container/edge smoke and planned failover; Android jobs were still running when recorded. Local backend 1037 passed / 110 skipped, repository checks 54 passed; pip check passed. An earlier context-filter run #53119050345 failed synthetic deny cases; corrected in `563ff2b` and rerun. Loopback Uvicorn log canaries and Docker fixtures are not verification of deployed hosting, secrets, platform logs or provider behavior. No task newly completed; tasks 4, 61 and 64 have partial progress.
@@ -406,19 +408,19 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 
 ### Phase 33 — Permission dashboard
 
-- [ ] **Task 231:** Permission status refresh OS versions par test karo.
+- [ ] **Task 231:** Permission status refresh OS versions par test karo. *Overlay app-op simulated-resume refresh aur initial microphone/notification status API 28, 32, 33, 35 emulators par pass (#53135591873); baaki permission transitions, actual Settings flows aur OS/device matrix pending.*
 - [ ] **Task 232:** Permission status refresh OEM devices par test karo.
-- [ ] **Task 233:** Individual notification channels verify karo. *Per-feature status/refresh aur synthetic channel instrumentation API 35 emulator par pass hue (run #52933832143); real feature-channel changes aur device/OEM verification pending.*
+- [ ] **Task 233:** Individual notification channels verify karo. *Synthetic individual channel checks API 28, 32, 33, 35 emulator matrix par pass (#53135591873); real feature-channel Settings changes, end-to-end behavior aur device/OEM verification pending.*
 - [x] **Task 234:** Permission explanations verify karo. *API 35 emulator Compose test ne seven permission explanations aur cancel actions verify kiye. Run #52935998081; human usability/legal review alag pending.*
-- [ ] **Task 235:** Permission dashboard accessibility verify karo. *Heading, switches aur permission actions ke accessible labels aur semantics test source add hue; hosted result, translation aur independent TalkBack/device review pending.*
+- [ ] **Task 235:** Permission dashboard accessibility verify karo. *Heading, switches aur permission-action semantics 2x font par API 28, 32, 33, 35 emulators par pass (#53135591873); translations, real TalkBack aur independent device review pending.*
 - [x] **Task 236:** Settings se return behavior test karo. *API 35 emulator par actual overlay Settings screen khola, app-op shell se badla aur Back par activity resume/status refresh verify hua. Run #52945164544; Settings UI toggle aur OEM/physical-device verification alag pending.*
 
 ### Phase 34 — Microphone/notifications
 
 - [x] **Task 237:** Microphone ke liye explicit consent test karo. *API 35 emulator par synthetic UI tests ne permission gates, separate confirmation/cancel, fake self-test service launch aur recognition cancellation check ki. Run #52937904935; actual mic, foreground service aur real-device verification alag pending.*
-- [ ] **Task 238:** Permission denial aur permanent denial test karo.
-- [ ] **Task 239:** Android version-specific permission behavior test karo.
-- [ ] **Task 240:** Notification permission behavior test karo.
+- [ ] **Task 238:** Permission denial aur permanent denial test karo. *Injected-denial UI test checks settings guidance without starting microphone (#53135193992); real OS dialogs, repeated/permanent denial aur physical-device testing pending.*
+- [ ] **Task 239:** Android version-specific permission behavior test karo. *Selected initial permission states, overlay refresh, UI semantics aur synthetic channel cases API 28/32/33/35 par pass (#53135591873); version-specific OS dialogs, services aur remaining versions/devices pending.*
+- [ ] **Task 240:** Notification permission behavior test karo. *Initial notification state ke dashboard rendering ka platform comparison API 28/32/33/35 emulators par pass (#53135591873); runtime grant/denial, Settings changes aur device behavior pending.*
 - [ ] **Task 241:** Foreground service microphone requirements device par verify karo.
 
 ### Phase 35 — Overlay permission
