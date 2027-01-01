@@ -25,7 +25,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.util.concurrent.atomic.AtomicReference
 
-/** Synthetic picker and receiver; these tests do not verify provider or delivery behavior. */
+/** Synthetic picker and recipient plus a debug fixture provider; no real delivery proof. */
 @RunWith(AndroidJUnit4::class)
 class FileShareUiTest {
     @get:Rule val compose = createComposeRule()

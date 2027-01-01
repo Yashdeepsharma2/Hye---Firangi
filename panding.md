@@ -845,11 +845,11 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [ ] **Task 531:** Browser error handling implement/test karo. *Code progress: Synthetic failed-observation handoff sequencing add hui; real browser error handling pending hai.*
 - [ ] **Task 532:** Form error handling implement/test karo. *Code progress: Synthetic failed-observation handoff sequencing add hui; real form error handling pending hai.*
 - [ ] **Task 533:** User-controlled download flow implement/test karo.
-- [ ] **Task 534:** User-controlled share flow implement/test karo.
-- [ ] **Task 535:** Shared URI scope test karo.
-- [ ] **Task 536:** Recipient confirmation test karo.
-- [ ] **Task 537:** Shared file privacy aur permissions test karo.
-- [ ] **Task 538:** No-blind-retry behavior test karo. *Code progress: Synthetic protocol automatic retry nahi karta aur fresh observation maangta hai; actual no-blind-retry tests pending hain.*
+- [x] **Task 534:** User-controlled share flow implement/test karo. *Ek openable file user select karta hai aur separate confirmation ke baad Android share sheet request hoti hai; synthetic Compose tests cancel, stale selection, stop, denied permission aur failure cover karte hain (#53151657465). Actual picker/chooser, recipient apps aur physical devices unverified; delivery ya recipient identity guarantee nahi. See docs/USER_FILE_SHARE.md.*
+- [x] **Task 535:** Shared URI scope test karo. *API 35 emulator par separate test APK receiver ne selected synthetic URI read kiya; sibling URI aur write access deny hue. Single read-only URI intent/clip flags bhi inspect hue (#53151657465). Actual share-sheet routing, third-party providers, long-lived grants aur physical devices pending. See docs/USER_FILE_SHARE.md.*
+- [ ] **Task 536:** Recipient confirmation test karo. *User Android share sheet mein app select karta hai; destination ke andar real recipient ki confirmation/identity app verify nahi karta, aur actual chooser/recipient behavior test nahi hua.*
+- [ ] **Task 537:** Shared file privacy aur permissions test karo. *Single synthetic selected-URI read grant aur sibling/write denial API 35 emulator par test hua (#53151657465); real picker/chooser, third-party providers, long-lived access, physical devices aur independent privacy review pending.*
+- [ ] **Task 538:** No-blind-retry behavior test karo. *Share handoff selection single-use hai aur failure par automatic retry nahi karta; broader real task recovery integration pending hai. Code progress: Synthetic protocol automatic retry nahi karta aur fresh observation maangta hai; actual no-blind-retry tests pending hain.*
 
 ### Phase 78 — Task state
 
@@ -1420,7 +1420,7 @@ Neeche purana phase-wise consolidated summary aur uske baad historical progress 
 - **Phase 74 — Text/apps:** Unicode input, policy-safe fallback, explicit user-selected app matching, PackageManager visibility, package verification aur no-secret logging implement/test karo; preview suggestions launch nahi karti.
 - **Phase 75 — Human verification:** User ko CAPTCHA original app/site par khud complete karne ya accessible alternative use karne do; current state sirf manual handoff hai. Future behavior mein explicit consent aur service rules follow karo; automatic processing abhi nahi hai.
 - **Phase 76 — OTP task:** One-time listener ka package/sender identity limitation, notification permission scope, code retention, lifecycle/expiry/revocation aur user verification real device par validate karo; screen-active timer se approximately 60-second clearing aur stale-timer guard source/host checks mein add hain, device par unverified; agent auto-fill abhi absent hai.
-- **Phase 77 — Recovery/sharing:** Browser/form error handling aur user-controlled download/share flow implement karo; URI scope, recipient confirmation, file privacy, permissions aur no-blind-retry tests add karo.
+- **Phase 77 — Recovery/sharing:** One-file user-controlled share handoff aur synthetic URI-scope emulator tests add hue; actual picker/chooser, destination recipient verification, privacy aur physical-device behavior pending hain. Browser/form error handling, downloads aur broader no-blind-retry integration abhi pending hain.
 - **Phase 78 — Task state:** Observe → Think → Act → Verify ko real task/session, step caps, general loop detection, status, error/abort, lifecycle aur emergency stop se securely integrate karo.
 - **Phase 79 — Risk guard:** Payment, call, delete, ID aur ambiguous recipient ke liye exact action/recipient-bound user confirmation enforce karo; expiry/replay/race, masked/full ID choice aur PDF password reminder UX test karo.
 - **Phase 80 — Documents/privacy:** Camera math, PDF reader/translator, user-controlled history, retention/deletion, actual sensitive-data redaction aur privacy controls implement/test karo; current screen reminders only hain.
@@ -1543,7 +1543,7 @@ Neeche purana phase-wise consolidated summary aur uske baad historical progress 
 | Phase 74: text/app match | ⏳ Preview logic only | Unicode and synthetic fuzzy suggestions; no typing/app launch. |
 | Phase 75: CAPTCHA helper | ⏳ Manual handoff only | User completes challenge in original app/site; no OCR or automatic fill. |
 | Phase 76: OTP extraction | ⏳ Experimental Android source | One-time scoped listener and approximate UI timeout/stale-timer guard host-tested with simulated flow/clock; no device verification. |
-| Phase 77: recovery/sharing | ⏳ Advice only | No browser/form action, file download or share flow. |
+| Phase 77: recovery/sharing | ⏳ Partial | User-controlled single-file share handoff with synthetic emulator checks; actual chooser/provider/device verification, recipient confirmation, downloads and recovery pending. |
 | Phase 78: task state | ⏳ Disconnected simulation | Step cap, unchanged stop and abort; no action or actual verification. |
 | Phase 79: risk guard | ⏳ Advice only | Caller-supplied labels; no enforced confirmation or ID selection. |
 | Phase 80: documents/privacy | ⏳ Static reminders | No document processing, history or comprehensive redaction. |
