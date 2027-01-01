@@ -11,7 +11,7 @@ import pytest
 import uvicorn
 
 from app.config import Settings
-from app.core.logger import get_logger
+from app.core.logger import SafeJsonFormatter, get_logger
 from app.main import create_app
 
 
@@ -52,8 +52,11 @@ def test_uvicorn_loopback_errors_do_not_log_synthetic_request_secrets():
     sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     sock.bind(("127.0.0.1", 0))
     sock.listen(128)
-    loggers = [logging.getLogger("uvicorn.error"), logging.getLogger("uvicorn.access"), get_logger()]
-    capture = Capture()
+    loggers = [logging.getLogger("uvicorn.error"), logging.getLogger("uvicorn.access")]
+    capture, app_capture = Capture(), Capture()
+    app_capture.setFormatter(SafeJsonFormatter())
+    app_logger = get_logger()
+    app_logger.addHandler(app_capture)
     for logger in loggers:
         logger.addHandler(capture)
     server = uvicorn.Server(uvicorn.Config(app, lifespan="off", ws="none", access_log=False,
@@ -75,7 +78,9 @@ def test_uvicorn_loopback_errors_do_not_log_synthetic_request_secrets():
             assert crashed.status_code == 500
             missing = client.get("/not-found-" + marker + "?token=" + marker, headers=headers)
             assert missing.status_code == 404
-            for response in (handled_response, crashed, missing):
+            invalid = client.post("/auth/login?token=" + marker, headers=headers, json={"email": marker})
+            assert invalid.status_code == 422
+            for response in (handled_response, crashed, missing, invalid):
                 assert marker not in response.text
                 assert marker not in str(response.headers)
                 assert response.headers["cache-control"] == "no-store"
@@ -90,9 +95,11 @@ def test_uvicorn_loopback_errors_do_not_log_synthetic_request_secrets():
         sock.close()
         for logger in loggers:
             logger.removeHandler(capture)
+        app_logger.removeHandler(app_capture)
         assert not thread.is_alive(), "Loopback server failed to stop"
-    combined = "\n".join(capture.lines)
+    combined = "\n".join(capture.lines + app_capture.lines)
     assert "Response failed after it started" in combined
-    assert ("firangi", "unhandled_error") in capture.records
+    assert ("firangi", "unhandled_error") in app_capture.records
+    assert ("firangi", "validation_error") in app_capture.records
     assert not any(name == "uvicorn.access" for name, _ in capture.records)
     assert marker not in combined

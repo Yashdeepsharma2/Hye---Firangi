@@ -15,7 +15,9 @@ printf 'synthetic\n' > "$tmp/requirements.txt"
 printf 'synthetic\n' > "$tmp/app/main.py"
 printf 'synthetic\n' > "$tmp/app/core/module.py"
 # Unknown extensions and unreviewed nested packages must not enter the context.
-mkdir -p "$tmp/app/core/unknown"
+mkdir -p "$tmp/app/core/unknown" "$tmp/app/unknown"
+printf 'synthetic\n' > "$tmp/app/not-a-secret.txt"
+printf 'synthetic\n' > "$tmp/app/unknown/module.py"
 printf 'synthetic\n' > "$tmp/app/core/not-a-secret.txt"
 printf 'synthetic\n' > "$tmp/app/core/unknown/module.py"
 printf 'synthetic\n' > "$tmp/app/core/.env.py"
@@ -36,7 +38,7 @@ docker run --rm "$image" python -c '
 from pathlib import Path
 p=Path("/context")
 good=["requirements.txt","app/main.py","app/core/module.py"]
-bad=[".env",".env.production","credentials.json","app/core/.env.production","app/core/.env.py","app/core/secret.pem","app/core/data.json","app/core/not-a-secret.txt","app/core/unknown/module.py","app/core/__pycache__/cache.py","tests/leak.py","tools/leak.py"]
+bad=[".env",".env.production","credentials.json","app/core/.env.production","app/core/.env.py","app/core/secret.pem","app/core/data.json","app/not-a-secret.txt","app/unknown/module.py","app/core/not-a-secret.txt","app/core/unknown/module.py","app/core/__pycache__/cache.py","tests/leak.py","tools/leak.py"]
 errors = ["missing "+x for x in good if not (p/x).is_file()] + ["unexpected "+x for x in bad if (p/x).exists()]
 for error in errors: print("::error title=Docker context test::"+error)
 raise SystemExit(bool(errors))
