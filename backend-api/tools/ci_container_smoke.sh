@@ -3,6 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
+bash backend-api/tools/ci_docker_context.sh
 docker compose -p firangici config --quiet
 docker build --tag firangi-ci-backend:local backend-api
 docker compose -p firangici up -d mongo
