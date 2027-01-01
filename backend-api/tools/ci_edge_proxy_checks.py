@@ -29,7 +29,7 @@ def stage(name):
 def request(path, *, data=None, headers=None):
     req = urllib.request.Request(BASE + path, data=data, headers=headers or {})
     try:
-        response = urllib.request.urlopen(req, timeout=3)
+        response = urllib.request.urlopen(req, timeout=15)
     except urllib.error.HTTPError as error:
         response = error
     with response:
@@ -83,13 +83,6 @@ status, headers, _ = request("/oversized", data=b"x" * 33000)
 assert status == 413
 no_store(headers)
 
-# Backend outage is simulated; the edge's own generated 502 must be no-store.
-stage("Upstream outage")
-subprocess.run(["docker", "stop", "firangi-edge-upstream"], check=True, stdout=subprocess.DEVNULL)
-status, headers, _ = request("/upstream-down")
-assert status == 502
-no_store(headers)
-
 # Changing X-Forwarded-For must not generate fresh peer buckets. This is a
 # bounded, disposable single-peer test, not distributed DoS or load testing.
 stage("Peer rate limit and log privacy")
@@ -100,6 +93,16 @@ for n in range(80):
         limited += 1
         no_store(headers)
 assert limited > 0, "peer limiter did not trigger"
+
+# Let the test's own burst drain before checking proxy-generated upstream errors.
+# The client deadline exceeds the configured NGINX connect/read deadlines.
+time.sleep(2)
+stage("Upstream outage")
+subprocess.run(["docker", "stop", "firangi-edge-upstream"], check=True, stdout=subprocess.DEVNULL)
+status, headers, _ = request("/upstream-down")
+assert status == 502
+no_store(headers)
+
 logs = subprocess.run(["docker", "logs", "firangi-edge-proxy"], check=True,
                       stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=10)
 assert CANARY.encode() not in logs.stdout + logs.stderr, "synthetic query leaked in container logs"
