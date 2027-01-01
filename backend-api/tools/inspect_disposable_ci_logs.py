@@ -80,13 +80,14 @@ def api_json(path: str, *arguments: str) -> object:
     return json.loads(result.stdout)
 
 
-def api_log(path: str) -> str:
+def api_log(repo: str, run_id: str, job_id: int) -> str:
     # Bound the file size on this Linux runner. No raw contents are retained
     # after the temporary file closes and no diagnostic output is echoed.
     def limit_file_size() -> None:
         resource.setrlimit(resource.RLIMIT_FSIZE, (MAX_LOG_BYTES, MAX_LOG_BYTES))
     with tempfile.TemporaryFile() as file:
-        result = subprocess.run(["gh", "api", path], stdout=file, stderr=subprocess.PIPE,
+        result = subprocess.run(["gh", "run", "view", run_id, "--job", str(job_id), "--log", "--repo", repo],
+                                stdout=file, stderr=subprocess.PIPE,
                                 timeout=90, check=False, preexec_fn=limit_file_size)
         if result.returncode != 0:
             # The CLI may include a signed URL in stderr; classify without
@@ -122,9 +123,9 @@ def main() -> None:
         stage = "list prior run jobs"
         jobs = selected_jobs(api_json(f"repos/{repo}/actions/runs/{run_id}/jobs?per_page=100"), run_id)
         stage = "download backend test log"
-        backend_log = api_log(f"repos/{repo}/actions/jobs/{jobs['tests']}/logs")
+        backend_log = api_log(repo, run_id, jobs["tests"])
         stage = "download replica test log"
-        replica_log = api_log(f"repos/{repo}/actions/jobs/{jobs['mongo-integration']}/logs")
+        replica_log = api_log(repo, run_id, jobs["mongo-integration"])
         stage = "inspect fixed result markers"
         test_count, replica_count = inspect_logs(backend_log, replica_log)
     except (OSError, ValueError, subprocess.SubprocessError) as error:
