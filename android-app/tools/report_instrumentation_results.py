@@ -57,7 +57,9 @@ def main(directory):
             failed.append(name)
             annotation("Failed: " + name)
             # Android test fixtures contain only synthetic inputs, not secrets.
-            for line in (failure.text or "").splitlines()[:3]:
+            lines = (failure.text or "").splitlines()
+            relevant = [line for line in lines if "com.firangi.agent" in line][:2]
+            for line in lines[:3] + relevant:
                 annotation(line)
     for name in skipped:
         annotation("Skipped: " + name)

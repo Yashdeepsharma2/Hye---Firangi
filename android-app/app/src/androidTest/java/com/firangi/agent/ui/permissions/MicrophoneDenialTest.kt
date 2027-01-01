@@ -100,6 +100,17 @@ class MicrophoneDenialTest {
             if (!clicked) SystemClock.sleep(100)
         }
         assertTrue("System permission deny button not found", clicked)
+        awaitDashboardFocus()
+    }
+
+    private fun awaitDashboardFocus() {
+        val deadline = SystemClock.uptimeMillis() + 10_000
+        var focused = false
+        while (!focused && SystemClock.uptimeMillis() < deadline) {
+            instrumentation.runOnMainSync { focused = activity?.hasWindowFocus() == true }
+            if (!focused) SystemClock.sleep(50)
+        }
+        assertTrue("Dashboard did not regain focus", focused)
     }
 
     @Test fun repeatedDenialsRemainBlockedAndOfferSettingsGuidance() {
@@ -120,6 +131,7 @@ class MicrophoneDenialTest {
         compose.runOnIdle { assertFalse(ActivityCompat.shouldShowRequestPermissionRationale(requireNotNull(activity), Manifest.permission.RECORD_AUDIO)) }
         compose.onNodeWithText("Dismiss").performScrollTo().performClick()
         requestMic() // Android should return a denial without prompting after repeated denial.
+        awaitDashboardFocus()
         compose.onNodeWithText("App settings se permission badlein.", substring = true).assertExists()
         assertEquals(PackageManager.PERMISSION_DENIED, ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO))
     }
