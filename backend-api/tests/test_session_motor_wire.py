@@ -51,6 +51,8 @@ def test_session_guard_uses_motor_read_and_touch_commands(role, case):
             touch = await asyncio.to_thread(server.receives, timeout=5)
             assert touch.command_name == "findAndModify" and touch.doc["findAndModify"] == collection
             assert touch.doc["writeConcern"]["w"] == "majority" and touch.doc["maxTimeMS"] == 2000
+            if role == "user":
+                assert touch.doc["collation"] == {"locale": "simple"}
             assert touch.doc["query"]["active_session_id"] == doc["active_session_id"]
             assert touch.doc["query"]["session_version"] == doc["session_version"]
             assert "$$NOW" in str(touch.doc["query"]["$expr"])

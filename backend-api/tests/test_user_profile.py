@@ -41,7 +41,8 @@ class FakeCollection:
     def with_options(self, **options):
         self.options.append(options)
         return self
-    async def find_one(self, query, projection, *, hint, max_time_ms):
+    async def find_one(self, query, projection, *, hint, max_time_ms, collation):
+        assert collation.document == {"locale": "simple"}
         self.calls.append((copy.deepcopy(query), projection, hint, max_time_ms))
         if self.before_read:
             result = self.before_read()
@@ -174,10 +175,10 @@ def test_real_guard_and_profile_route_recheck_session_after_authorization():
             return self
         def with_options(self, **kwargs):
             return self
-        async def find_one(self, query, projection, *, hint, max_time_ms):
+        async def find_one(self, query, projection, *, hint, max_time_ms, collation=None):
             if hint == "users_email_unique":
                 return await auth_users.find_one(query, projection, hint=hint, max_time_ms=max_time_ms)
-            return await profile_users.find_one(query, projection, hint=hint, max_time_ms=max_time_ms)
+            return await profile_users.find_one(query, projection, hint=hint, max_time_ms=max_time_ms, collation=collation)
         async def find_one_and_update(self, *args, **kwargs):
             return await auth_users.find_one_and_update(*args, **kwargs)
     db = Combined()
