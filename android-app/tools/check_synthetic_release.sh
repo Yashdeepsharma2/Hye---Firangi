@@ -14,6 +14,14 @@ cleanup() {
     rm -f "$probe"
     if [[ -n "$emulator_pid" ]]; then
         "$ANDROID_HOME/platform-tools/adb" emu kill >/dev/null 2>&1 || kill "$emulator_pid" 2>/dev/null || true
+        # adb returns before the emulator has necessarily stopped writing its
+        # AVD. Wait for process exit before deleting the temporary directory.
+        for _ in $(seq 1 20); do
+            kill -0 "$emulator_pid" 2>/dev/null || break
+            sleep 1
+        done
+        kill -KILL "$emulator_pid" 2>/dev/null || true
+        wait "$emulator_pid" 2>/dev/null || true
     fi
     rm -rf "$SYNTHETIC_WORK"
 }
