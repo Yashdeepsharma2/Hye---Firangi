@@ -7,6 +7,7 @@ from xml.etree import ElementTree
 
 REQUIRED = {
     "com.firangi.agent.ui.permissions.OverlayResumeTest": 1,
+    "com.firangi.agent.ui.permissions.PermissionSnapshotTest": 1,
     "com.firangi.agent.ui.permissions.FeatureChannelsTest": 1,
     "com.firangi.agent.ui.permissions.PermissionAccessibilityTest": 1,
     "com.firangi.agent.ui.permissions.PermissionDisclosureTest": 1,
