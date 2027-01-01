@@ -2,8 +2,9 @@
 
 `backend-api/tools/health_probe.py` is an opt-in, one-shot checker for the
 existing `/health` endpoint. It is not started by the API, container, CI, or a
-scheduler, and does not send alerts, retry or maintain incident state. No hosting
-provider, external uptime service, alert channel, escalation owner, thresholds,
+scheduler, and does not itself send alerts, retry or maintain incident state.
+A separate opt-in watcher with a generic webhook is described in
+`HEALTH_WATCH_REFERENCE.md`. No hosting provider, real webhook, escalation owner,
 SLO or operational monitoring has been configured or verified. Tasks 62 and 63
 remain open until real monitoring and alerting are deployed and tested.
 
@@ -27,7 +28,7 @@ The tool emits a single fixed JSON event with only a result label and returns:
 | `maintenance` | 2 | HTTP 200 with matching `status=maintenance` and `maintenance=true`. |
 | `misconfigured` | 3 | Missing or disallowed target. |
 
-A future supervisor should monitor the checker itself, distinguish planned
+A supervisor should monitor the checker itself, distinguish planned
 maintenance from outages and configuration errors, define alert grouping,
 debouncing and escalation, and test alert delivery and recovery. Do not route
 raw target URLs, JSON bodies or exception strings into alerts. Normal argparse

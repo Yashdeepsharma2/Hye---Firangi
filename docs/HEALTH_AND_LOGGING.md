@@ -57,8 +57,9 @@ Current auth and integrity JSON-model routes have bounded request intake before 
 ## Optional one-shot health probe
 
 `HEALTH_PROBE_REFERENCE.md` describes an opt-in process that returns sanitized
-health/maintenance/unavailable status. It is not scheduled, deployed or connected
-to notifications and does not establish real uptime or alert delivery.
+health/maintenance/unavailable status. `HEALTH_WATCH_REFERENCE.md` describes a
+separate optional webhook watcher. Neither is scheduled or deployed; local
+fixtures do not establish real uptime or notification delivery.
 
 ## Logging and privacy
 
