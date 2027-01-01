@@ -4,7 +4,7 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 
 ## Numbered pending tasks — main checklist
 
-**Total: 820 individual tasks**: 211 completed aur 609 pending, 100 phases aur 5 shared categories mein. Partial code, mocks, drafts ya plans ko completion mat samjho. Ek task tabhi check/remove karo jab uska implementation aur zaroori verification poora ho; task numbers stable rakho.
+**Total: 820 individual tasks**: 212 completed aur 608 pending, 100 phases aur 5 shared categories mein. Partial code, mocks, drafts ya plans ko completion mat samjho. Ek task tabhi check/remove karo jab uska implementation aur zaroori verification poora ho; task numbers stable rakho.
 
 **Latest CI/log and design verification:** Manual [#53076419688](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/53076419688), `f6f2ed3`, verified backend/source, disposable Mongo and planned election, container, Android debug/synthetic release (102 emulator cases, zero failures/skips), and a read-only job that inspected selected logs from completed same-branch run #53075573442. It reported 959 backend passes and 1,062 disposable replica cases without skips, without printing raw logs. Earlier direct API log-download attempts failed; the successful job uses `gh run view --job --log`. An independent-provider, server-verified attestation **design only** is documented; no attestation provider is selected, integrated, independently reviewed or enabled. Local backend 959 passed/103 skipped, source checks 52 passed and pip check passed. See `docs/CI_LOG_INSPECTION.md` and `docs/INDEPENDENT_ATTESTATION_DESIGN.md`.
 
@@ -619,12 +619,12 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [ ] **Task 376:** Hindi speech recognition models verify karo.
 - [ ] **Task 377:** English speech recognition models verify karo.
 - [ ] **Task 378:** Hinglish speech recognition models verify karo.
-- [ ] **Task 379:** On-device recognition availability verify karo.
+- [ ] **Task 379:** On-device recognition availability verify karo. *API 35 emulator UI test checks unavailable recognizer fails closed without backend fallback (#53079377067); actual provider availability, installed language models and physical-device behavior remain pending.*
 - [ ] **Task 380:** Recognition provider data aur network privacy review karo. *Internal source/API review docs/SPEECH_PROVIDER_REVIEW.md mein; actual provider identity, terms, network traffic aur independent privacy review pending.*
 - [ ] **Task 381:** Recognition accuracy evaluate karo.
-- [ ] **Task 382:** Recognition timeout aur cancellation test karo. *Code progress: Recognition fake checks mein invalid aur late results ke cases source mein update hue; tests run nahi hue aur real provider behavior pending hai.*
+- [ ] **Task 382:** Recognition timeout aur cancellation test karo. *Isolated Kotlin fake checks for timeout, cancellation and stale results passed in hosted run #53079377067; fake Android APIs are not a real recognition provider or physical-device lifecycle test.*
 - [ ] **Task 383:** Transcript-to-command safety validate karo. *Fake-recognition emulator test checks separate review/confirmation and stale-stop rejection (#53071142417); recognizer accuracy, provider/device behavior and independent safety validation remain pending.*
-- [ ] **Task 384:** Optional backend recognition fallback decide aur safely implement karo.
+- [ ] **Task 384:** Optional backend recognition fallback decide aur safely implement karo. *Current preview intentionally has no backend fallback; unavailable-recognizer UI test fails closed on API 35 emulator (#53079377067). Any future fallback requires a separate privacy/consent design and actual provider verification.*
 
 ### Phase 57 — TTS
 
@@ -1145,7 +1145,7 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [ ] **Task 765:** Har sensitive capability ke liye scoped opt-in implement karo.
 - [ ] **Task 766:** User ko permission revoke aur stop control do.
 - [ ] **Task 767:** Data collection ko minimum rakho.
-- [ ] **Task 768:** Secure-window behavior review aur test karo.
+- [x] **Task 768:** Secure-window behavior review aur test karo. *MainActivity FLAG_SECURE, user notice and internal risk review; API 35 emulator screenshot test uses a synthetic color, an unprotected positive control, restored flag and recreation (#53079377067). Not proof for other windows, external cameras, overlay attacks, OEMs or physical devices; independent review remains separate.*
 - [ ] **Task 769:** Data retention policy establish karo.
 - [ ] **Task 770:** Data deletion policy implement/test karo.
 - [ ] **Task 771:** Independent privacy review karao.
@@ -2251,6 +2251,12 @@ Synthetic ASGI/FastAPI aur math intake tests add/update kiye; profile Unicode ke
 - The disconnected context-memory prototype caps each task at the earliest of its original token expiry, session expiry and absolute TTL. Subsequent refreshed principals do not extend an existing task; checks use wall and monotonic deadlines. Clock-controlled tests cover expiry, rollback/forward jumps, lazy pruning and invalid wall clocks. No background erasure, logout/stop integration, fresh revocation check, cross-worker history or agent connection was added.
 - Full backend suite: **765 passed, 17 skipped, 9 warnings**. Source suite **31 passed**; `pip check`, compileall and `git diff --check` passed. Mongo replica, provider, hosted CI and Android/device tests remain unrun. No consolidated entry has been completed or removed.
 - After a workspace restore warning, all 354 files in the available saved patch matched the workspace under a reverse-apply check. The ignored Python environment was recreated from pinned development requirements; ignored third-party Android build/compile tools were not restored or tested in this batch.
+
+## Latest incremental verification — secure window and recognition boundaries
+
+- Activity window requests `FLAG_SECURE` and shows a capture/casting notice. Internal review distinguishes secure display from overlay defenses and records scope limitations in `docs/OVERLAY_RISK_REVIEW.md`.
+- Hosted manual run [#53079377067](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/53079377067), commit `e2f9ad5`, passed all jobs: **106 Android emulator cases, zero failures/skips**, including synthetic screenshot positive control and real emulator microphone-permission denial preflight. Three isolated Kotlin voice checks also passed with fake Android APIs. Backend, disposable Mongo/replica election, container, synthetic release and bounded prior-log inspection passed. No real speech provider, actual audio, physical device or production release was tested.
+- Earlier runs #53078260728 and #53078688165 failed the screenshot positive control before waiting for asynchronous frame updates; the corrected test passed in the run above. These runs did not establish a capture-protection failure or a pass. Other remaining recognition/provider and privacy work stays unchecked.
 
 ## Historical pending phase summary
 - ⏳ **01–20:** Docker/live MongoDB replica-set, Brevo delivery, auth/session recovery and concurrency verification; owner logout live verification aur production operations pending.
