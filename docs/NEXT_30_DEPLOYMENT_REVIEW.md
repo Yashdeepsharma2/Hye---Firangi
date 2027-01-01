@@ -1,0 +1,67 @@
+# First 30 pending tasks: repository-side assessment
+
+This is an internal preparation record, not production verification or independent
+security review. No deployment environment, real provider account, production
+configuration or operator approvals were inspected. No secrets are needed in this
+repository, CI output or chat. Task numbers are from `panding.md`; completion is
+tracked there, not inferred from this table.
+
+## Scaffold compared with the only known environment
+
+The known environment is the *disposable* CI/development setup, not a selected
+production hosting platform. It uses Python 3.11, a non-root container, a local
+MongoDB Compose service for development, and synthetic separate replica-set CI
+jobs. The development Compose database is standalone and does not provide the
+transactions used by authentication. The image disables access logs and proxy
+header trust; it does not configure a public reverse proxy, external TLS,
+production logging, egress, backups, monitoring, secrets, DNS, a real mailbox or
+an official Android release. `pip check` and container health in CI do not prove
+compatibility or health on a future host. Actual platform constraints and controls
+must be compared once the operator selects an environment.
+
+The container context includes `app/` and selected build inputs; it excludes
+common recursively named credential files and JSON. The synthetic Docker canary
+checks specified names, *including an intentionally admitted unknown text file*.
+Other extensions or secrets in Python source can still be included. `.gitignore`
+and `.dockerignore` cannot remove a secret already committed, copied into an image,
+or uploaded elsewhere and do not replace review, a secret scanner and secure
+build/secret management. The actual deployment/build pipeline remains unaudited.
+
+## Pending items and boundaries
+
+| Task | Current evidence or next dependency |
+|---|---|
+| 3 | Scaffold comparison above is against disposable CI only; compare actual chosen platform. |
+| 4 | Git ignore and Docker context canary cover selected names; verify actual release context, artifact, history and platform. |
+| 7 | Synthetic `Settings` tests cover required fields and selected invalid values, not real credentials or configuration. |
+| 8 | Pinned dependencies and disposable `pip check`; actual OS/runtime and provider compatibility unknown. |
+| 10 | Disposable container Mongo-stop/health test exists; actual deployment monitoring and dependencies unverified. |
+| 22 | Synthetic settings boundaries and route inventory are not a production security assessment. |
+| 23 | Rotation requires approved secret store, independent coordination, a recovery/revocation plan and rehearsal. |
+| 24 | Must be conducted by an independent qualified reviewer; source tests cannot replace it. |
+| 25 | Real Brevo sender/domain and authorized operator needed. |
+| 26 | DNS zone access and SPF policy/verification needed. |
+| 27 | Sender-provider DKIM record and DNS verification needed. |
+| 28 | Controlled inbox, configured provider and actual delivery evidence needed. |
+| 29 | Local SMTP rejection paths exist; real provider bounce/rejection behavior and safe test process needed. |
+| 31 | Current mail queue is volatile; durable transactional outbox is not implemented. |
+| 32 | Recovery needs uncertain-delivery handling, an approved procedure and real provider/operator testing. |
+| 40 | `OWNER_CREDENTIAL_CHANGE_DESIGN.md` is not an approved tool or production procedure. |
+| 43 | Real price decision belongs to product/operator; seeded values are not approval. |
+| 44 | Real plan limits and cost decisions require product and provider evidence; enforcement is missing. |
+| 45 | Paid activation policy, authorization and accounting are not implemented. |
+| 46 | Owner access policy, authorization boundaries and review remain incomplete. |
+| 50 | Future model repositories/routes do not exist; each addition needs validation and behavior tests. |
+| 54 | Current route/source inventory and change detector added; future routes, early invalid-request coverage and edge policies remain open. |
+| 55 | Shared-database attempt guard exists; external senders and provider-account-wide coverage remain open. |
+| 56 | Actual edge/proxy selection and tested controls are not present. |
+| 59 | Health reports maintenance; it does not enforce maintenance on other routes. |
+| 60 | Actual reverse-proxy log collection, configuration and privacy review are unknown. |
+| 61 | Actual hosting, retention, platform/agent logs and redaction review are unknown. |
+| 62 | Operational monitoring, ownership and real alert paths are not deployed or tested. |
+| 63 | Real alerting, routing, incident ownership and verification are not established. |
+| 64 | Generic application errors are tested; actual production proxy/platform failure and error behavior unverified. |
+
+For changes to current routes see `ROUTE_ABUSE_INVENTORY.md`. For deployment,
+mail, security and operations see `DEPLOYMENT_READINESS.md`,
+`MAIL_SEND_BUDGET.md`, `HEALTH_AND_LOGGING.md` and `LAUNCH_CHECKLIST.md`.
