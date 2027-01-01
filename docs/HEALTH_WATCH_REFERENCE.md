@@ -85,3 +85,5 @@ responses, no implicit retries and sanitized output. They do not test a real
 webhook provider, paging, uptime coverage, OS supervision, partitions, production
 TLS/DNS, notification spam resistance at scale, or incident response. See
 `panding.md` for hosted-run evidence and remaining deployment work.
+
+Hosted manual [#53114157760](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/53114157760) passed the initial synthetic watcher tests and all CI jobs. Push [#53114211784](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/53114211784) additionally passed a multi-sample real-loopback outage/recovery test. Neither run sent a real provider alert.

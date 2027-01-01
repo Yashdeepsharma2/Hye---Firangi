@@ -58,8 +58,8 @@ build/secret management. The actual deployment/build pipeline remains unaudited.
 | 59 | Production HTTP gate and synthetic/disposable-replica tests passed #53095820837; actual deployment, in-flight operations and mixed-version coordination remain separate. |
 | 60 | Actual reverse-proxy log collection, configuration and privacy review are unknown. |
 | 61 | Actual hosting, retention, platform/agent logs and redaction review are unknown. |
-| 62 | Synthetic one-shot health probe added; scheduling, deployed monitoring and ownership remain open. |
-| 63 | Probe provides fixed exit codes but no notification delivery; real alerting, routing and incident ownership remain open. |
+| 62 | Synthetic health probe and optional watcher added; scheduling, deployed monitoring and ownership remain open. |
+| 63 | Generic webhook watcher tested against synthetic endpoints; real alerting channel, routing and incident ownership remain open. |
 | 64 | Generic application errors are tested; actual production proxy/platform failure and error behavior unverified. |
 
 For changes to current routes see `ROUTE_ABUSE_INVENTORY.md`. For deployment,
