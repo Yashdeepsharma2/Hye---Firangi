@@ -6,8 +6,10 @@ import android.content.ContextWrapper
 import android.content.Intent
 import android.provider.AlarmClock
 import android.provider.Settings
+import android.view.accessibility.AccessibilityEvent
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -17,6 +19,7 @@ import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import com.firangi.agent.core.safety.StopRegistry
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -184,6 +187,33 @@ class LocalCommandsUiTest {
             } else assertTrue(intent.extras == null || intent.extras!!.isEmpty)
         }
         assertEquals(actions.size, started.size)
+    }
+
+    @Test fun generalSettingsOpensRealAndroidSettingsOnThisEmulator() {
+        var activityContext: Context? = null
+        compose.setContent {
+            val current = LocalContext.current
+            SideEffect { activityContext = current }
+        }
+        compose.waitForIdle()
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val ui = instrumentation.uiAutomation
+        var outcome = ""
+        try {
+            val event = ui.executeAndWaitForEvent({
+                instrumentation.runOnMainSync {
+                    outcome = LocalCommandExecutor.execute(requireNotNull(activityContext),
+                        requireNotNull(LocalCommands.parse("device settings")))
+                }
+            }, { candidate ->
+                candidate.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED &&
+                    candidate.packageName?.toString() == "com.android.settings"
+            }, 15_000)
+            event.recycle()
+            assertTrue(outcome.contains("system app controls"))
+        } finally {
+            ui.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK)
+        }
     }
 
     @Test fun permissionAndUnavailableFailuresGiveNoFalseSuccess() {

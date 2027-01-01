@@ -26,7 +26,7 @@ REQUIRED_CLASSES = {
     "com.firangi.agent.overlay.AvatarPreviewAccessibilityTest": 1,
     "com.firangi.agent.ui.permissions.RealSettingsReturnTest": 1,
     "com.firangi.agent.voice.MicrophoneConsentUiTest": 2,
-    "com.firangi.agent.voice.LocalCommandsUiTest": 6,
+    "com.firangi.agent.voice.LocalCommandsUiTest": 7,
     "com.firangi.agent.ui.security.LockoutAccessibilityTest": 2,
     "com.firangi.agent.ui.permissions.PermissionAccessibilityTest": 1,
 }
