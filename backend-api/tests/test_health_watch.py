@@ -179,6 +179,20 @@ def test_monitor_emits_transitions_once_and_stops_on_delivery_error(capsys):
                      {"event": "health_watch", "state": "healthy", "delivery": "unknown"}]
 
 
+def test_multiple_real_http_samples_emit_outage_and_recovery(server, capsys):
+    # Real loopback probe and webhook, but injectable sleep avoids waiting 40s.
+    sequence = iter(["unavailable", "unavailable", "unavailable", "healthy", "healthy"])
+    def read_health():
+        Handler.health_status = next(sequence)
+        return watch.probe(server + "/health", allow_loopback_http=True)
+    def send(state):
+        return watch.deliver(server + "/" + PATH_CANARY, TOKEN, state, allow_loopback_http=True)
+    assert watch.monitor(read_health, send, interval=10, max_samples=5, sleeper=lambda _: None) == 0
+    assert [json.loads(body)["state"] for _, _, body in Handler.received] == ["unavailable", "healthy"]
+    assert all(auth == "Bearer " + TOKEN for _, auth, _ in Handler.received)
+    assert [json.loads(line)["state"] for line in capsys.readouterr().out.splitlines()] == ["unavailable", "healthy"]
+
+
 def test_https_webhook_verifies_certificate_and_hostname(tmp_path):
     if shutil.which("openssl") is None:
         pytest.skip("openssl CLI required for disposable HTTPS fixture")
