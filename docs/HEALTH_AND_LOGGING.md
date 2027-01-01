@@ -67,7 +67,7 @@ The `firangi` application logger emits JSON with only timestamp, level, an allow
 
 The Docker command disables Uvicorn access logs; the documented local command also uses `--no-access-log`. This **does not control** startup logs, other Python loggers, reverse proxies, cloud platforms, SMTP/provider logs, observability agents, or crash reporters. Configure and audit those separately; do not place credentials in URLs. A response that fails after streaming has already begun cannot be replaced with JSON; the middleware raises a sanitized error so the server can terminate the stream.
 
-Unit tests simulate settings, release records, database failures, validation failures, HTTP errors and secret-bearing log records. A real MongoDB health test is opt-in via `MONGO_TEST_URI` using a randomly named temporary test database; it has not run in the current environment. Never use production credentials for this test.
+Unit tests simulate settings, release records, database failures, validation failures, HTTP errors and secret-bearing log records. A loopback Uvicorn test additionally checks synthetic canaries in request paths, query strings, headers, bodies and exceptions, including failure after streaming starts, against the application formatter and Uvicorn error logging with access logging disabled. It is not a review of actual host, proxy, third-party or collection logs. A real MongoDB health test is opt-in via `MONGO_TEST_URI` using a randomly named temporary test database; it has not run in the current environment. Never use production credentials for this test.
 
 ## Lifespan shutdown
 
