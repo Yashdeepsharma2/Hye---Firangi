@@ -54,6 +54,13 @@ private data class PermissionSnapshot(val mic: Boolean, val notifications: Boole
 
 @Composable
 fun PermissionDashboard(secureStore: SecureStore, onBack: () -> Unit) {
+    PermissionDashboardContent(secureStore, onBack, null)
+}
+
+/** Optional permission launcher is internal for deterministic UI tests only. */
+@Composable
+internal fun PermissionDashboardContent(secureStore: SecureStore, onBack: () -> Unit,
+                                        permissionRequestOverride: ((String, (Boolean) -> Unit) -> Unit)?) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current
     var explanation by remember { mutableStateOf<String?>(null) }
@@ -101,9 +108,16 @@ fun PermissionDashboard(secureStore: SecureStore, onBack: () -> Unit) {
         if (!now.notifications || !now.microphoneChannel || !now.mic) context.stopService(Intent(context, MicSelfTestService::class.java))
         status = now
     }
-    val request = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+    fun permissionResult(granted: Boolean) {
         refresh()
         if (!granted) error = "Permission allow nahi hui. Agar request dobara na dikhe, App settings se permission badlein."
+    }
+    val request = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        permissionResult(granted)
+    }
+    fun requestPermission(permission: String) {
+        if (permissionRequestOverride == null) request.launch(permission)
+        else permissionRequestOverride(permission, ::permissionResult)
     }
     val projectionRequest = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode == Activity.RESULT_OK && result.data != null) {
@@ -213,10 +227,10 @@ fun PermissionDashboard(secureStore: SecureStore, onBack: () -> Unit) {
             confirmButton = { TextButton(onClick = {
                 explanation = null
                 when (kind) {
-                    "mic" -> if (status.mic) appSettings() else request.launch(Manifest.permission.RECORD_AUDIO)
+                    "mic" -> if (status.mic) appSettings() else requestPermission(Manifest.permission.RECORD_AUDIO)
                     "notifications" -> if (Build.VERSION.SDK_INT >= 33 && !status.notifications &&
                         ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
-                        request.launch(Manifest.permission.POST_NOTIFICATIONS) else appSettings()
+                        requestPermission(Manifest.permission.POST_NOTIFICATIONS) else appSettings()
                     "overlay" -> {
                         context.stopService(Intent(context, OverlayService::class.java))
                         if (!openOverlaySettings(context) { context.startActivity(it) }) {
