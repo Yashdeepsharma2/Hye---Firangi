@@ -1,6 +1,7 @@
 """Synthetic CI-only cacheable upstream; never handles real data."""
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import json
+import socket
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -8,6 +9,11 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
     def do_GET(self):
+        if self.path == "/close":
+            # Simulate an upstream that drops its connection before headers.
+            self.connection.shutdown(socket.SHUT_RDWR)
+            self.connection.close()
+            return
         code = 404 if self.path.startswith("/missing") else 200
         data = json.dumps({name: self.headers.get(name) for name in (
             "X-Forwarded-For", "X-Real-IP", "X-Forwarded-Host", "X-Forwarded-Port", "Forwarded",

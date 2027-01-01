@@ -79,6 +79,10 @@ stage("Proxy 404 and request size checks")
 status, headers, _ = request("/missing")
 assert status == 404
 no_store(headers)
+# The synthetic upstream deliberately closes before responding: real 502.
+status, headers, _ = request("/close")
+assert status == 502
+no_store(headers)
 status, headers, _ = request("/oversized", data=b"x" * 33000)
 assert status == 413
 no_store(headers)
@@ -100,10 +104,13 @@ time.sleep(2)
 stage("Upstream outage")
 subprocess.run(["docker", "stop", "firangi-edge-upstream"], check=True, stdout=subprocess.DEVNULL)
 status, headers, _ = request("/upstream-down")
-assert status == 502
+# Docker's network may reject a dead peer immediately (502) or time out (504).
+if status not in (502, 504):
+    print(f"::error title=Synthetic edge outage::Unexpected HTTP status {status}", file=sys.stderr)
+    raise AssertionError("Unexpected proxy outage status")
 no_store(headers)
 
 logs = subprocess.run(["docker", "logs", "firangi-edge-proxy"], check=True,
                       stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=10)
 assert CANARY.encode() not in logs.stdout + logs.stderr, "synthetic query leaked in container logs"
-print("::notice title=Synthetic proxy checks::No-store 200/404/413/429/502, forwarded-header and peer-limit checks passed; not deployed-edge proof.")
+print("::notice title=Synthetic proxy checks::No-store 200/404/413/429/502 and outage checks passed; not deployed-edge proof.")

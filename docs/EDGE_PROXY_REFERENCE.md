@@ -47,7 +47,7 @@ must be tested on that actual platform. No hosting provider is selected here.
 Manual container CI uses pinned NGINX image digest and a disposable private
 Docker network with loopback-published ports and synthetic data. The fake
 upstream deliberately emits cacheable headers; tests check 200/404, generated
-413/429/502, selected spoofed forwarding headers, a bounded single-peer burst
+413/429/502 plus 502-or-504 for a stopped upstream, selected spoofed forwarding headers, a bounded single-peer burst
 and absence of a synthetic query marker in NGINX container logs. A second
 scenario routes the actual disposable API through the proxy and checks healthy
 and Mongo-unavailable responses. No real credentials, provider, TLS endpoint,
