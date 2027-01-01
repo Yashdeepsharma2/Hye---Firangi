@@ -36,3 +36,11 @@ Tests include a fake store for sliding behavior, concurrent requests, key privac
 ### Majority-write election behavior
 
 The MongoDB limiter explicitly requests majority write concern for each bucket update. A timeout or write-concern error remains an unknown outcome and returns unavailable, not an allowed decision; the separate IP and email writes are still not a transaction. This increases latency and can reduce availability without a voting majority; clock synchronization, server load and deployment policy remain important. A scripted-wire test checks the actual Motor command and error handling. The optional three-node, loopback-only disposable CI failover job exercises a full email bucket before, during and after one planned election. It does not model network partitions, replica rollback, process death, concurrent key rotation, edge limits or a real deployment. Hosted manual run 52899658549 passed this job on a disposable three-node replica; this is not production failover verification.
+
+### Current route inventory change detector
+
+`ROUTE_ABUSE_INVENTORY.md` lists the current source policy and uncovered routes.
+A backend test fails when a business APIRoute method/path/handler changes until
+reviewed. It is only an inventory change detector, not enforcement and not a
+substitute for behavioral or deployed-edge tests. Future endpoint policy remains
+pending.
