@@ -4,7 +4,9 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 
 ## Numbered pending tasks — main checklist
 
-**Total: 820 individual tasks**: 205 completed aur 615 pending, 100 phases aur 5 shared categories mein. Partial code, mocks, drafts ya plans ko completion mat samjho. Ek task tabhi check/remove karo jab uska implementation aur zaroori verification poora ho; task numbers stable rakho.
+**Total: 820 individual tasks**: 209 completed aur 611 pending, 100 phases aur 5 shared categories mein. Partial code, mocks, drafts ya plans ko completion mat samjho. Ek task tabhi check/remove karo jab uska implementation aur zaroori verification poora ho; task numbers stable rakho.
+
+**Latest local-command and split-policy verification:** Manual [#53071142417](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/53071142417), `29db568`, passed backend/source, disposable single-node Mongo, one planned election, container, synthetic release and Android debug: **101 emulator cases, zero failures/skips**, including six synthetic local-command UI/intent tests. Actual system recognizer, other installed handlers, physical devices and provider privacy remain unverified. Synthetic test-key base APK reached sign-in, while installation of the same base with a synthetic signed feature split reached unavailable lockout on API 35 x86_64; official release/real-device split matrix remains pending. Earlier run #53068144738 passed debug cases but failed during synthetic-emulator cleanup; cleanup was fixed and later full runs passed. No live provider, production deployment or independently reviewed approval is implied.
 
 **Current synthetic release verification:** Manual [#53032080622](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/53032080622), `2c67d6b`, passed backend/source, disposable Mongo, planned election, container, Android debug (95 emulator cases, no failures/skips), and a prod-flavor, two-pass **throwaway test-key** APK check. R8 obfuscation, one unused resource canary, selected merged-manifest boundaries, four ELF headers, JNI naming and API 35 x86_64 sign-in were checked. This is not a production build, real release key/pins, official distribution, full manifest/resource review or physical-device matrix. Earlier fixture runs exposed and fixed Gradle generated-asset/lint dependency and R8 missing annotation dependencies; fixture-diagnostic iterations also failed before this passing run. Local backend 959 passed / 103 skipped, repository checks 48 passed. Details: `docs/SYNTHETIC_ANDROID_RELEASE.md`.
 
@@ -337,7 +339,7 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 
 - [ ] **Task 186:** Controlled release signer metadata verify karo. *Synthetic test-only key, asset and APK signature matched in #53032080622; official signing identity and controlled release remain pending.*
 - [ ] **Task 187:** Controlled DEX metadata verify karo. *Two-pass synthetic APK DEX digest matched its asset and passed emulator guard in #53032080622; actual controlled release metadata pending.*
-- [ ] **Task 188:** Split APK policy decide aur test karo.
+- [x] **Task 188:** Split APK policy decide aur test karo. *Until all splits have a reviewed digest format, reject any installed split. JVM boundary cases and test-key base + actual synthetic signed feature-split install verified API 35 x86_64 unavailable lockout; standalone base reached sign-in. Run #53071142417. Official release, other splits and devices remain separate.*
 - [ ] **Task 189:** Release build integrity guard verify karo. *A synthetic valid release-flavor fixture reached sign-in in #53032080622; negative release runtime cases, official artifact and physical devices remain pending.*
 - [ ] **Task 190:** Device par lockout behavior test karo.
 - [ ] **Task 191:** Independent trustworthy attestation design karo.
@@ -619,7 +621,7 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [ ] **Task 380:** Recognition provider data aur network privacy review karo. *Internal source/API review docs/SPEECH_PROVIDER_REVIEW.md mein; actual provider identity, terms, network traffic aur independent privacy review pending.*
 - [ ] **Task 381:** Recognition accuracy evaluate karo.
 - [ ] **Task 382:** Recognition timeout aur cancellation test karo. *Code progress: Recognition fake checks mein invalid aur late results ke cases source mein update hue; tests run nahi hue aur real provider behavior pending hai.*
-- [ ] **Task 383:** Transcript-to-command safety validate karo. *Code progress: Recognition transcript ke liye manual review bridge aur invalid/control text rejection ka source add hua; recognizer accuracy, device behavior aur independent safety validation pending hai.*
+- [ ] **Task 383:** Transcript-to-command safety validate karo. *Fake-recognition emulator test checks separate review/confirmation and stale-stop rejection (#53071142417); recognizer accuracy, provider/device behavior and independent safety validation remain pending.*
 - [ ] **Task 384:** Optional backend recognition fallback decide aur safely implement karo.
 
 ### Phase 57 — TTS
@@ -656,11 +658,11 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 
 - [ ] **Task 406:** Voice-driven safe commands implement karo. *Code progress: One-shot transcript ko user tap se exact command review mein bhejne ka source add hua; action ke liye alag confirmation hai. Wake/continuous voice aur device testing pending hai.*
 - [ ] **Task 407:** Supported flashlight command implement/test karo.
-- [ ] **Task 408:** Supported app command implement/test karo.
-- [ ] **Task 409:** Supported timer command implement/test karo. *Code progress: Hindi numeral timer parsing ka source add kiya; host/fake aur real clock-app verification baaki hai.*
-- [ ] **Task 410:** Supported settings command implement/test karo. *Code progress: Accessibility, notification, location, airplane-mode aur device settings ke exact intent aliases hain; manual recognition-review bridge source add hua hai, par full voice integration aur device verification baaki hain.*
-- [ ] **Task 411:** Command-specific explicit confirmation verify karo. *Code progress: Recognized phrase par separate visible confirmation aur stop-epoch source checks hain; Android/device confirmation verification pending hai.*
-- [ ] **Task 412:** Command permission fallback implement/test karo.
+- [x] **Task 408:** Supported app command implement/test karo. *Exact calculator/calendar commands produce only Android app-category requests after explicit confirmation; fake-activity emulator tests cover action/category, no extra data, rejection and no pre-confirm launch (#53071142417). Actual installed handlers, provider behavior and physical devices remain unverified.*
+- [x] **Task 409:** Supported timer command implement/test karo. *1–60 minute English/Hindi exact grammar JVM checks, reviewed-duration confirmation and synthetic Android timer intent/skip-UI tests passed #53071142417. Actual clock-app/OS behavior on real devices remains task 414.*
+- [ ] **Task 410:** Supported settings command implement/test karo. *Progress: #53071142417 tested each exact settings intent through an intercepted emulator context, plus fake-recognition/manual review. Real recognition provider, actual Settings activities and physical-device validation remain pending.*
+- [x] **Task 411:** Command-specific explicit confirmation verify karo. *API 35 Compose emulator tests with fake recognition and intercepted intents checked consent, explicit transcript review, exact visible action/duration, separate confirm, cancel/edit, background and stale-stop rejection. Run #53071142417. Actual provider accuracy and physical-device UX remain pending.*
+- [ ] **Task 412:** Command permission fallback implement/test karo. *Progress: intercepted emulator requests report synthetic SecurityException/ActivityNotFoundException without claiming success (#53071142417); real OS denial, handler permissions and device fallback remain pending.*
 - [ ] **Task 413:** Command localization complete karo. *Code progress: Kuch Hindi typed settings aur 1–60 minute timer aliases add kiye; complete localization aur independent review baaki hai.*
 - [ ] **Task 414:** Timer OS aur clock-app behavior real device par verify karo.
 

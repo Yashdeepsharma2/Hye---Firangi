@@ -3,8 +3,10 @@
 The manual backend workflow calls `android-synthetic-release-check.yml`, which
 runs `android-app/tools/check_synthetic_release.sh` on a disposable runner. Run
 [#53032080622](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/53032080622)
-at `2c67d6b` passed the fixture and all other manual jobs. Debug instrumentation
-reported 95 cases, zero failures/skips. Earlier fixture runs failed while the
+at `2c67d6b` passed the original fixture and all other manual jobs. The extended
+[#53071142417](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/53071142417)
+at `29db568` additionally verified split-install lockout; debug instrumentation
+reported 101 cases, zero failures/skips. Earlier fixture runs failed while the
 release build and checks were being developed; they are not passing evidence.
 
 The job first checks that missing release network and integrity settings are
@@ -16,7 +18,11 @@ method string and the named native ELF for each configured ABI. It checks one
 unused resource canary against the debug and release APKs, plus selected merged
 manifest attributes and components. Finally it signs with the throwaway key,
 checks that signature locally, installs only on an API 35 x86_64 emulator, and
-checks that the local integrity guard allows the sign-in screen. A cleanup trap
+checks that the local integrity guard allows the sign-in screen. It then uninstalls
+the base, installs it with a separately signed synthetic feature split using the
+same throwaway key, confirms the split is installed, and checks the unavailable
+lockout. The policy rejects split installs until a reviewed format covers every
+installed split; it does not claim to verify such formats. A cleanup trap
 removes temporary key and artifacts; no APK or key is uploaded or published.
 
 The release build previously failed because AGP lint consumed generated assets
