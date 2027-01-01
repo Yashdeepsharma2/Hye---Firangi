@@ -82,6 +82,8 @@ class AndroidFoundationTests(unittest.TestCase):
         self.assertIn("BackHandler(enabled = verdict !is LocalVerdict.Allowed)", activity)
         self.assertIn("finishAndRemoveTask()", activity)
         self.assertIn("LocalIntegrityGuard.evaluate", activity)
+        self.assertIn("window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)", activity)
+        self.assertIn("screen_capture_notice", activity)
         guard = (src / "core/security/LocalIntegrityGuard.kt").read_text()
         self.assertIn("GET_SIGNING_CERTIFICATES", guard)
         self.assertIn("FLAG_DEBUGGABLE", guard)

@@ -10,12 +10,14 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.firangi.agent.R
 import com.firangi.agent.core.safety.EmergencyStop
 import com.firangi.agent.core.storage.SecureStore
 import com.firangi.agent.core.session.ApiResult
@@ -120,6 +122,7 @@ fun AppShell(client: SessionClient, secureStore: SecureStore, debug: Boolean, on
     if (session is SessionState.Unavailable) {
         Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("Session could not be checked. No account access is available offline.")
+            Text(stringResource(R.string.screen_capture_notice))
             Button(enabled = !busy, onClick = { run { client.restore(); update() } }) { Text("Retry") }
             OutlinedButton(enabled = !busy, onClick = { showForgetLocal = true }) { Text("Forget local session") }
             if (message.isNotEmpty()) Text(message, color = MaterialTheme.colorScheme.error)
@@ -144,6 +147,7 @@ fun AppShell(client: SessionClient, secureStore: SecureStore, debug: Boolean, on
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("Firangi", style = MaterialTheme.typography.headlineLarge)
+        Text(stringResource(R.string.screen_capture_notice))
         if (debug) Text("Development build: integrity is not verified.")
         if (message.isNotEmpty()) Text(message, color = MaterialTheme.colorScheme.error)
         if (busy) Text("Please wait…")

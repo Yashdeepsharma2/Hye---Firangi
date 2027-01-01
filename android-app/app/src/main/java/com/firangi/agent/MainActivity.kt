@@ -6,6 +6,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.SystemClock
 import android.view.KeyEvent
+import android.view.WindowManager
 import com.firangi.agent.core.safety.EmergencyStop
 import com.firangi.agent.core.safety.ForegroundVolumeShortcut
 import androidx.activity.ComponentActivity
@@ -62,6 +63,9 @@ class MainActivity : ComponentActivity() {
     override fun onPause() { ForegroundPresence.activityResumed = false; volumeShortcut.reset(); super.onPause() }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Applies to this activity's windows; it is not a guarantee against
+        // other apps, external cameras, accessibility or compromised systems.
+        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         setContent {
             MaterialTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
@@ -82,6 +86,7 @@ class MainActivity : ComponentActivity() {
                         when (val state = verdict) {
                             null -> Column(Modifier.padding(24.dp)) {
                                 Text(stringResource(R.string.integrity_checking))
+                                Text(stringResource(R.string.screen_capture_notice))
                                 Button(onClick = { finishAndRemoveTask() }) { Text(stringResource(R.string.integrity_exit)) }
                             }
                             is LocalVerdict.Allowed -> AppShell(client, secureStore, debug = false, onLocked = { serverBlocked = true })
@@ -122,6 +127,7 @@ internal fun LockoutScreen(state: LocalVerdict.Blocked, onExit: () -> Unit, onDo
         Text(stringResource(R.string.integrity_blocked_title), modifier = Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineMedium)
         Text(stringResource(reason))
         Text(stringResource(R.string.integrity_blocked_message))
+        Text(stringResource(R.string.screen_capture_notice))
         if (state.officialUrl != null) {
             Button(onClick = { onDownload(state.officialUrl) }) { Text(stringResource(R.string.integrity_download)) }
         } else {
