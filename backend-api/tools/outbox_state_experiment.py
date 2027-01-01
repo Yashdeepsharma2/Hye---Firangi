@@ -16,6 +16,7 @@ from pymongo.write_concern import WriteConcern
 COLLECTION = "mail_outbox_prototype"
 MAX_LIFETIME_MS = 600_000
 OPERATION_TIMEOUT_SECONDS = 3.0
+_UUID4_PATTERN = r"^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
 
 
 class OutboxUnavailable(RuntimeError):
@@ -56,6 +57,15 @@ def _typed_equals(field: str, expected: str) -> list[dict[str, Any]]:
             {"$eq": ["$" + field, {"$literal": expected}]}]
 
 
+def _valid_token_expr() -> dict[str, Any]:
+    # $cond avoids calling $regexMatch on malformed non-string fields.
+    return {"$cond": [
+        {"$eq": [{"$type": "$claim_token"}, "string"]},
+        {"$regexMatch": {"input": "$claim_token", "regex": _UUID4_PATTERN}},
+        False,
+    ]}
+
+
 class SyntheticOutbox:
     """Explicit-ID atomic transitions only; deliberately has no send operation."""
 
@@ -82,8 +92,12 @@ class SyntheticOutbox:
             raise ValueError("Invalid synthetic claim")
         token = new_id()
         eligible = {"$or": [
-            {"$and": _typed_equals("state", "pending")},
+            {"$and": _typed_equals("state", "pending") + [
+                {"$eq": [{"$type": "$claim_token"}, "missing"]},
+                {"$eq": [{"$type": "$lease_until"}, "missing"]},
+            ]},
             {"$and": _typed_equals("state", "claimed") + [
+                _valid_token_expr(),
                 {"$eq": [{"$type": "$lease_until"}, "date"]}, {"$lte": ["$lease_until", "$$NOW"]},
             ]},
         ]}

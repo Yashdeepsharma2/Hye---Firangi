@@ -179,7 +179,12 @@ def test_replica_rejects_expired_far_future_and_malformed_records():
                            {"state": "pending", "expires_at": expiry(20)},
                            {"state": ["pending"], "expires_at": expiry()},
                            {"state": "pending", "expires_at": [expiry()]},
-                           {"state": "claimed", "expires_at": expiry(), "lease_until": [expiry(-1)]}):
+                           {"state": "pending", "expires_at": expiry(), "claim_token": new_id()},
+                           {"state": "pending", "expires_at": expiry(), "lease_until": expiry(-1)},
+                           {"state": "claimed", "expires_at": expiry(), "lease_until": expiry(-1)},
+                           {"state": "claimed", "expires_at": expiry(), "lease_until": expiry(-1), "claim_token": "invalid"},
+                           {"state": "claimed", "expires_at": expiry(), "lease_until": expiry(-1), "claim_token": [new_id()]},
+                           {"state": "claimed", "expires_at": expiry(), "lease_until": [expiry(-1)], "claim_token": new_id()}):
                 intent = new_id()
                 await db[COLLECTION].insert_one({"_id": intent, **fields})
                 assert await outbox.claim(intent) is None
