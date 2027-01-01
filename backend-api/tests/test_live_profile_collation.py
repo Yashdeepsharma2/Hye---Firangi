@@ -10,10 +10,12 @@ from pymongo.collation import Collation
 from pymongo.write_concern import WriteConcern
 
 from app.core.active_session import ActiveSessionGuard, SessionRevoked
+from app.core.owner_session import OwnerSessionGuard
 from app.services.user_profile import UserProfileService
 from test_active_session import active_record, token_for
 from test_live_session_guard_interleavings import GatedDatabase, TouchGate
 from test_login import SECRET
+from test_session_cleanup_guards import owner_doc, owner_token
 from test_user_profile import principal
 
 SESSION_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
@@ -85,5 +87,42 @@ def test_user_guard_touch_rejects_case_only_session_change_after_read(monkeypatc
                 await asyncio.gather(task, return_exceptions=True)
             if db is not None:
                 await client.drop_database(db.name)
+            client.close()
+    asyncio.run(scenario())
+
+
+@pytest.mark.skipif(not os.getenv("MONGO_REPLICA_TEST_URI"), reason="isolated replica required")
+def test_owner_guard_touch_rejects_case_only_session_change_after_read(monkeypatch):
+    monkeypatch.setattr("app.core.owner_session._READ_TIMEOUT_SECONDS", 10.0)
+    async def scenario():
+        client = AsyncIOMotorClient(os.environ["MONGO_REPLICA_TEST_URI"], tz_aware=True,
+                                    serverSelectionTimeoutMS=5000)
+        db = client["firangi_owner_collation_" + uuid.uuid4().hex]
+        task = None
+        gate = TouchGate()
+        try:
+            await db.create_collection("owner_config", collation=Collation(locale="en", strength=2))
+            owners = db.owner_config.with_options(write_concern=WriteConcern("majority"))
+            doc = owner_doc()
+            doc["active_session_id"] = SESSION_ID
+            await owners.insert_one(doc)
+            guard = OwnerSessionGuard(GatedDatabase(db, gate), secret=SecretStr(SECRET))
+            task = asyncio.create_task(guard.validate(owner_token(doc)))
+            await asyncio.wait_for(gate.arrived.wait(), timeout=8)
+            await owners.update_one({"_id": doc["_id"]}, {"$set": {"active_session_id": SESSION_ID.upper()}})
+            before = await owners.find_one({"_id": doc["_id"]})
+            assert await owners.find_one({"_id": doc["_id"], "active_session_id": SESSION_ID}) is not None
+            gate.release.set()
+            with pytest.raises(SessionRevoked):
+                await asyncio.wait_for(task, timeout=8)
+            after = await owners.find_one({"_id": doc["_id"]})
+            assert after["active_session_id"] == SESSION_ID.upper()
+            assert after["session_last_activity_at"] == before["session_last_activity_at"]
+        finally:
+            gate.release.set()
+            if task is not None and not task.done():
+                task.cancel()
+                await asyncio.gather(task, return_exceptions=True)
+            await client.drop_database(db.name)
             client.close()
     asyncio.run(scenario())

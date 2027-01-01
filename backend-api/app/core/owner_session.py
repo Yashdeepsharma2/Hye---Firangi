@@ -9,6 +9,7 @@ from fastapi import Depends, HTTPException, Request
 from fastapi.security import HTTPAuthorizationCredentials
 from pydantic import SecretStr
 from pymongo import ReadPreference, ReturnDocument
+from pymongo.collation import Collation
 from pymongo.read_concern import ReadConcern
 from pymongo.write_concern import WriteConcern
 
@@ -78,7 +79,8 @@ class OwnerSessionGuard:
                     *idle_live(OWNER_IDLE_MS),
                 ]},
             }, {"$currentDate": {"session_last_activity_at": True}},
-                return_document=ReturnDocument.AFTER, maxTimeMS=_MONGO_MAX_TIME_MS), timeout=_READ_TIMEOUT_SECONDS)
+                return_document=ReturnDocument.AFTER, maxTimeMS=_MONGO_MAX_TIME_MS,
+                collation=Collation(locale="simple")), timeout=_READ_TIMEOUT_SECONDS)
         except Exception:
             raise SessionCheckUnavailable("Session check is temporarily unavailable") from None
         if changed is None:
