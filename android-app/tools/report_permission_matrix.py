@@ -29,7 +29,9 @@ def main(directory: str) -> None:
             if detail is None:
                 detail = case.find("error")
             if detail is not None:
-                for line in (detail.text or "").splitlines()[:3]:
+                lines = (detail.text or "").splitlines()
+                relevant = [line for line in lines if "com.firangi.agent" in line][:2]
+                for line in lines[:3] + relevant:
                     clean = "".join(char if 32 <= ord(char) < 127 else " " for char in line)[:600].replace("%", "%25")
                     print("::error title=Permission matrix::" + clean)
         for name in missing:

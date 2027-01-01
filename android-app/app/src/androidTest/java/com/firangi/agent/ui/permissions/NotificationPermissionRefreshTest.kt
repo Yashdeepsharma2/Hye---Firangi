@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.ParcelFileDescriptor
+import android.os.SystemClock
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -51,7 +52,15 @@ class NotificationPermissionRefreshTest {
     ).bufferedReader().use { it.readText() }
 
     private fun setMode(mode: String) {
-        check(shell("appops set ${context.packageName} POST_NOTIFICATION $mode").isBlank())
+        check(shell("appops set --uid ${context.packageName} POST_NOTIFICATION $mode").isBlank())
+    }
+
+    private fun assertNotifications(expected: Boolean, label: String) {
+        val deadline = SystemClock.uptimeMillis() + 5_000
+        while (NotificationManagerCompat.from(context).areNotificationsEnabled() != expected &&
+            SystemClock.uptimeMillis() < deadline) SystemClock.sleep(50)
+        val actual = NotificationManagerCompat.from(context).areNotificationsEnabled()
+        if (expected) assertTrue(label, actual) else assertFalse(label, actual)
     }
 
     @Before fun setup() {
@@ -65,7 +74,7 @@ class NotificationPermissionRefreshTest {
             check(shell("pm grant ${context.packageName} android.permission.POST_NOTIFICATIONS").isBlank())
         }
         setMode("allow")
-        assertTrue("Notification app-op should be enabled after initial grant", NotificationManagerCompat.from(context).areNotificationsEnabled())
+        assertNotifications(true, "Notification app-op should be enabled after initial grant")
         compose.runOnIdle {
             owner.registry.handleLifecycleEvent(Lifecycle.Event.ON_CREATE)
             owner.registry.handleLifecycleEvent(Lifecycle.Event.ON_START)
@@ -98,12 +107,12 @@ class NotificationPermissionRefreshTest {
         compose.onNodeWithTag("notification_permission_status").assertTextEquals("Allowed")
         pause()
         setMode("ignore")
-        assertFalse("Notification app-op should be disabled after ignore", NotificationManagerCompat.from(context).areNotificationsEnabled())
+        assertNotifications(false, "Notification app-op should be disabled after ignore")
         resume()
         compose.onNodeWithTag("notification_permission_status").assertTextEquals("Not allowed")
         pause()
         setMode("allow")
-        assertTrue("Notification app-op should be enabled after re-allow", NotificationManagerCompat.from(context).areNotificationsEnabled())
+        assertNotifications(true, "Notification app-op should be enabled after re-allow")
         resume()
         compose.onNodeWithTag("notification_permission_status").assertTextEquals("Allowed")
     }
