@@ -1,5 +1,6 @@
 package com.firangi.agent.voice
 
+import android.Manifest
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.pm.PackageManager
@@ -21,6 +22,21 @@ class RecognitionPreflightTest {
     @get:Rule val compose = createComposeRule()
     private val previousPresence = ForegroundPresence.activityResumed
     @After fun cleanup() { ForegroundPresence.activityResumed = previousPresence }
+
+    @Test fun realEmulatorMicrophoneDenialFailsBeforeRecognition() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        assertEquals(PackageManager.PERMISSION_DENIED, context.checkSelfPermission(Manifest.permission.RECORD_AUDIO))
+        var message = ""
+        var text: String? = "synthetic initial value"
+        compose.runOnIdle {
+            ForegroundPresence.activityResumed = true
+            val recognition = OnDeviceSpeechPreview(context) { status, transcript -> message = status; text = transcript }
+            recognition.start(SpeechSample.ENGLISH, StopRegistry.global.snapshot())
+            assertTrue(message.contains("microphone permission"))
+            assertNull(text)
+            recognition.cancel()
+        }
+    }
 
     @Test fun deniedMicrophonePermissionFailsBeforeAnyRecognizerStarts() {
         val base = ApplicationProvider.getApplicationContext<Context>()
