@@ -56,8 +56,33 @@ def test_gst_explains_method_without_changing_amount_order(inclusive, marker):
     assert "nearest paise" in result.steps[4]
 
 
-@pytest.mark.parametrize("language,marker", [("en", "fees are not included"), ("hi", "शुल्क शामिल नहीं")])
+@pytest.mark.parametrize("language,marker", [("en", "no fees"), ("hi", "शुल्क शामिल नहीं")])
 def test_emi_explains_assumptions(language, marker):
     result = emi("1200", "0", 12, language=language)
     assert result.answer == "100.00"
     assert any(marker in step for step in result.steps)
+
+
+@pytest.mark.parametrize("language", ["en", "hi"])
+@pytest.mark.parametrize("inclusive", [False, True])
+def test_gst_explanation_describes_how_rounded_components_reconcile(language, inclusive):
+    result = gst("118", "18", inclusive=inclusive, language=language)
+    assert len(result.steps) == 6
+    formula = result.steps[-1]
+    assert "÷ 100" in formula
+    assert ("rounded" if language == "en" else "राउंड") in formula
+    assert ("−" if inclusive else "+") in formula
+
+
+@pytest.mark.parametrize("language", ["en", "hi"])
+@pytest.mark.parametrize("rate", ["0", "12"])
+def test_emi_explanation_distinguishes_zero_interest_from_monthly_rate_formula(language, rate):
+    result = emi("1200", rate, 12, language=language)
+    assert len(result.steps) == 5
+    formula = result.steps[-1]
+    if rate == "0":
+        assert "÷" in formula and "1200" not in formula
+        assert ("Zero interest" if language == "en" else "ब्याज दर शून्य") in formula
+    else:
+        assert "1200" in formula and "(1+r)^n" in formula
+        assert ("annual interest rate" if language == "en" else "वार्षिक ब्याज दर") in formula

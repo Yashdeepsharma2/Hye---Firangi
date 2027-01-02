@@ -320,3 +320,20 @@ def test_general_question_schema_is_rejected_before_calculator_dispatch(client_a
     assert "PRIVATE" not in response.text
     assert "answer" not in response.json() and "spoken_text" not in response.json()
     assert response.headers["cache-control"] == "no-store"
+
+
+@pytest.mark.parametrize("language", ["en", "hi"])
+@pytest.mark.parametrize("payload", [
+    {"kind": "gst", "amount": "118", "rate_percent": "18", "inclusive": True},
+    {"kind": "gst", "amount": "100", "rate_percent": "18", "inclusive": False},
+    {"kind": "emi", "principal": "1200", "annual_rate_percent": "0", "months": 12},
+    {"kind": "emi", "principal": "100000", "annual_rate_percent": "12", "months": 12},
+])
+def test_financial_formula_explanations_remain_bounded_and_include_notice(client_and_limiter, language, payload):
+    response = client_and_limiter[0].post("/tools/math", json={**payload, "language": language})
+    assert response.status_code == 200
+    body = response.json()
+    assert 1 <= len(body["steps"]) <= 10
+    assert all(0 < len(step) <= 512 for step in body["steps"])
+    assert ("कर सलाह नहीं" if language == "hi" else "not financial or tax advice") in body["notice"]
+    assert response.headers["cache-control"] == "no-store"

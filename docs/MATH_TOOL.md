@@ -27,3 +27,23 @@ After displaying a valid answer, the calculator offers a separate opt-in confirm
 A fake-controller check is supplied at `android-app/tools/run_math_speech_fake_checks.sh` and pure speech-text cases are included in `run_math_result_host_checks.sh`. These fake-controller and pure host checks do not exercise Android's real engine or establish privacy, pronunciation, UI or device behavior.
 
 Clear and pause suppress late synthetic TLS responses in the emulator. This does not cancel or undo a request already sent to the server or securely erase copies. Process death, real providers and physical-device lifecycle/network behavior remain pending.
+
+## Explanation consistency checks
+
+GST output now includes the corresponding inclusive or exclusive formula and
+indicates which amount was rounded before the subtraction or addition. EMI
+output distinguishes zero-interest division from the fixed-rate amortization
+formula, identifies the nominal annual-rate convention and states the equal
+payment and no-fee assumptions. The wording remains an estimate, not financial
+or tax advice. Neither text nor the computation accounts for variable rates,
+fees, taxes on fees, lender-specific rounding, payment timing or final-payment
+adjustments.
+
+`test_math_explanation_consistency.py` independently checks displayed operands,
+intermediate calculations, linear isolation, percentage rounding, GST component
+reconciliation and EMI values against rational arithmetic in both language
+modes. Seeded input examples and selected boundaries are covered; the checks do
+not establish linguistic quality, pronunciation, professional tax/financial
+correctness, real lending terms, accessibility or physical-device behavior.
+The original financial notice remains in the HTTP response. Independent human
+Hindi/English language and tax/financial reviews are still required.

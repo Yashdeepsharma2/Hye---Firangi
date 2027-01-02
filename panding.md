@@ -756,11 +756,11 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [ ] **Task 469:** Calculator ko agent se safely integrate karo.
 - [ ] **Task 470:** Calculator ko TTS se safely integrate karo. *Explicit consent, cancel, background, stale-stop, client-replacement and real-controller preflight checks passed synthetic emulator tests (#53019618591). Actual system engine, network privacy, pronunciation and physical-device safety remain unverified.*
 - [x] **Task 471:** Supported calculator operations independently validate karo. *Independent exact-Fraction reference checks cover supported arithmetic, linear equations, percentage, GST aur EMI numeric outputs, seeded cases and rounding; local backend tests passed. This is not external reviewer, tax/legal approval, UI, speech or physical-device evidence; tasks 472–476 remain separate.*
-- [ ] **Task 472:** Hindi explanations independently validate karo. *Code progress: Arithmetic, linear, percentage, GST aur EMI explanation strings ke Hindi source changes likhe; independent validation baaki hai.*
-- [ ] **Task 473:** English explanations independently validate karo. *Code progress: Arithmetic, linear, percentage, GST aur EMI explanation strings ke English source changes likhe; independent validation baaki hai.*
+- [ ] **Task 472:** Hindi explanations independently validate karo. *Hindi GST/EMI formula descriptions add ki; arithmetic, linear, percentage, GST aur EMI steps ko independent rational arithmetic se seeded cases par cross-check kiya. Independent human Hindi language/pronunciation review pending hai.*
+- [ ] **Task 473:** English explanations independently validate karo. *English GST/EMI formula descriptions add ki; arithmetic, linear, percentage, GST aur EMI steps ko independent rational arithmetic se seeded cases par cross-check kiya. Independent human language/accessibility review pending hai.*
 - [x] **Task 474:** Unsupported aur general-question handling test karo. *Authenticated calculator HTTP tests ne English/Hindi general questions, unsupported operators aur invalid schemas reject kiye, input echo aur answer fallback ke bina; fake auth/limiter. Run #52887812065.*
-- [ ] **Task 475:** GST accuracy aur disclaimer independently review karo. *Code progress: GST method aur rounding explanations add ki hain; financial/tax accuracy aur disclaimer review baaki hai.*
-- [ ] **Task 476:** EMI accuracy aur disclaimer independently review karo. *Code progress: EMI term aur assumptions explanations add ki hain; financial accuracy aur disclaimer review baaki hai.*
+- [ ] **Task 475:** GST accuracy aur disclaimer independently review karo. *Inclusive/exclusive formulas aur rounding explanations add kiye; independent rational tests components reconcile karte hain aur HTTP notice present hai. Professional tax/disclaimer review pending hai.*
+- [ ] **Task 476:** EMI accuracy aur disclaimer independently review karo. *Zero-interest aur fixed-rate formula, nominal rate/equal payment/no-fee assumptions add kiye; independent rational tests aur HTTP notice checks pass hain. Professional financial/disclaimer review pending hai.*
 
 ### Phase 69 — Recovery
 

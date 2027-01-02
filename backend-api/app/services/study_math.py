@@ -202,8 +202,14 @@ def gst(amount: str, rate_percent: str, *, inclusive: bool, language: Language =
                       ("The given amount includes GST." if inclusive else "GST is added to the net amount."))
             rounding = ("राशियाँ निकटतम पैसे तक राउंड की गई हैं।" if language == "hi"
                         else "Amounts are rounded to the nearest paise.")
+            if language == "hi":
+                formula = ("मूल राशि = कुल ÷ (1 + दर ÷ 100); कर = कुल − राउंड की गई मूल राशि।" if inclusive
+                           else "कर = मूल राशि × दर ÷ 100; कुल = मूल राशि + राउंड किया गया कर।")
+            else:
+                formula = ("Net = total ÷ (1 + rate ÷ 100); tax = total − rounded net." if inclusive
+                           else "Tax = net × rate ÷ 100; total = net + rounded tax.")
             return _result(format(total, "f"), (f"{net_label}: {net:.2f}", f"{tax_label}: {tax:.2f}",
-                                              f"{label}: {total:.2f}", method, rounding),
+                                              f"{label}: {total:.2f}", method, rounding, formula),
                            language, approximate=ctx.flags[Inexact])
     except (DecimalException, ValueError, OverflowError):
         raise MathUnavailable("Unsupported calculation") from None
@@ -230,9 +236,15 @@ def emi(principal: str, annual_rate_percent: str, months: int, *, language: Lang
         rounded_paise = whole_paise + int(remainder * 2 >= payment.denominator)
         answer = f"{rounded_paise // 100}.{rounded_paise % 100:02d}"
         steps = ((f"मासिक ब्याज दर: {annual_rate_percent}% / 12", f"मासिक भुगतान: {answer}",
-                  f"अवधि: {months} महीने", "स्थिर ब्याज दर मानी गई है; शुल्क शामिल नहीं हैं।") if language == "hi"
+                  f"अवधि: {months} महीने", "स्थिर नाममात्र वार्षिक ब्याज दर और समान मासिक भुगतान माने गए हैं; शुल्क शामिल नहीं हैं।") if language == "hi"
                  else (f"Monthly interest rate: {annual_rate_percent}% / 12", f"Monthly payment: {answer}",
-                       f"Term: {months} months", "Assumes a fixed interest rate; fees are not included."))
-        return _result(answer, steps, language, approximate=remainder != 0)
+                       f"Term: {months} months", "Assumes a fixed nominal annual interest rate, equal monthly payments and no fees."))
+        if language == "hi":
+            formula = ("ब्याज दर शून्य है: भुगतान = मूलधन ÷ महीनों की संख्या।" if monthly == 0 else
+                       "r = वार्षिक ब्याज दर (%) ÷ 1200; n = महीने; भुगतान = मूलधन × r × (1+r)^n ÷ ((1+r)^n − 1)।")
+        else:
+            formula = ("Zero interest: payment = principal ÷ number of months." if monthly == 0 else
+                       "r = annual interest rate (%) ÷ 1200; n = months; payment = principal × r × (1+r)^n ÷ ((1+r)^n − 1).")
+        return _result(answer, (*steps, formula), language, approximate=remainder != 0)
     except (DecimalException, ValueError, OverflowError, ZeroDivisionError):
         raise MathUnavailable("Unsupported calculation") from None
