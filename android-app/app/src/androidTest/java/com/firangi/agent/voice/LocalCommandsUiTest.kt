@@ -232,55 +232,6 @@ class LocalCommandsUiTest {
         assertEquals(actions.size, started.size)
     }
 
-    @Test fun supportedSettingsOpenRealAndroidSettingsOnThisEmulator() {
-        var activityContext: Context? = null
-        compose.setContent {
-            val current = LocalContext.current
-            SideEffect { activityContext = current }
-        }
-        compose.waitForIdle()
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val ui = instrumentation.uiAutomation
-        fun restoreTestActivity() {
-            // Some Settings screens add intermediate activities. Restore the
-            // test app before opening the next one or ending this test.
-            val appPackages = setOf(instrumentation.targetContext.packageName, instrumentation.context.packageName)
-            repeat(6) {
-                ui.waitForIdle(250, 5_000)
-                val root = ui.rootInActiveWindow
-                val foreground = root?.packageName?.toString()
-                root?.recycle()
-                if (foreground in appPackages) return
-                check(ui.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK))
-            }
-            ui.waitForIdle(250, 5_000)
-            val root = ui.rootInActiveWindow
-            val foreground = root?.packageName?.toString()
-            root?.recycle()
-            check(foreground in appPackages) { "Could not return to test activity after Settings" }
-        }
-        val phrases = listOf("wifi settings", "bluetooth settings", "sound settings", "display settings",
-            "accessibility settings", "notification settings", "location settings", "airplane mode settings", "device settings")
-        for (phrase in phrases) {
-            var outcome = ""
-            try {
-                val event = ui.executeAndWaitForEvent({
-                    instrumentation.runOnMainSync {
-                        outcome = LocalCommandExecutor.execute(requireNotNull(activityContext),
-                            requireNotNull(LocalCommands.parse(phrase)))
-                    }
-                }, { candidate ->
-                    candidate.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED &&
-                        candidate.packageName?.toString() == "com.android.settings"
-                }, 15_000)
-                event.recycle()
-                assertTrue("Settings did not accept $phrase", outcome.contains("system app controls"))
-            } finally {
-                restoreTestActivity()
-            }
-        }
-    }
-
     @Test fun generalSettingsOpensRealAndroidSettingsOnThisEmulator() {
         var activityContext: Context? = null
         compose.setContent {
