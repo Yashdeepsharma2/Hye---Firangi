@@ -72,12 +72,24 @@ class SecureStore internal constructor(
     }
 
     suspend fun markInvalidApp(versionCode: Long) = access {
-        check(it.edit().remove(TOKEN).remove(ROLE).putLong(INVALID_APP_VERSION, versionCode).commit())
+        check(it.edit().remove(TOKEN).remove(ROLE).remove(SUPABASE_TOKEN).putLong(INVALID_APP_VERSION, versionCode).commit())
     }
 
     suspend fun invalidAppVersion(): Long = access { it.getLong(INVALID_APP_VERSION, -1L) }
 
     suspend fun clearSession() = access { check(it.edit().remove(TOKEN).remove(ROLE).commit()) }
+
+    /** Separate Supabase user token; it must never be sent to the legacy API. */
+    suspend fun saveSupabaseToken(token: String) {
+        require(validToken(token)) { "Invalid token" }
+        access { check(it.edit().putString(SUPABASE_TOKEN, token).commit()) }
+    }
+
+    suspend fun supabaseToken(): String? = access {
+        it.getString(SUPABASE_TOKEN, null)?.also { token -> check(validToken(token)) }
+    }
+
+    suspend fun clearSupabaseToken() = access { check(it.edit().remove(SUPABASE_TOKEN).commit()) }
 
     suspend fun saveLanguage(language: String) {
         require(language in LANGUAGES) { "Unsupported language" }
@@ -110,6 +122,7 @@ class SecureStore internal constructor(
     }
 
     private companion object {
+        const val SUPABASE_TOKEN = "supabase_user_access_token"
         const val TOKEN = "session_token"
         const val ROLE = "session_role"
         const val INVALID_APP_VERSION = "invalid_app_version"

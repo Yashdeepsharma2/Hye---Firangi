@@ -17,6 +17,9 @@ REQUIRED_CLASSES = {
     "com.firangi.agent.core.notifications.NotificationListenerLifecycleTest": 1,
     "com.firangi.agent.core.safety.ForegroundShortcutTest": 1,
     "com.firangi.agent.core.session.SessionClientNetworkTest": 12,
+    "com.firangi.agent.core.supabase.SupabaseAuthClientTest": 13,
+    "com.firangi.agent.ui.supabase.SupabaseAuthScreenTest": 2,
+    "com.firangi.agent.ui.supabase.SupabaseModeLaunchTest": 1,
     "com.firangi.agent.ui.plans.PlanCatalogUiTest": 7,
     "com.firangi.agent.ui.profile.ProfileUiTest": 8,
     "com.firangi.agent.ui.math.MathToolsUiTest": 8,
@@ -44,7 +47,7 @@ REQUIRED_CLASSES = {
 }
 
 
-def main(directory):
+def main(directory, supabase_only=False):
     reports = list(Path(directory).rglob("TEST-*.xml"))
     cases = []
     for report in reports:
@@ -76,7 +79,10 @@ def main(directory):
         annotation("Duplicate instrumentation test identities")
         failed.append("duplicate test identities")
     full_counts = Counter(classname for classname, _ in identities)
-    for name, minimum in REQUIRED_CLASSES.items():
+    required = ({key: value for key, value in REQUIRED_CLASSES.items()
+                 if key.startswith("com.firangi.agent.core.supabase.") or key.startswith("com.firangi.agent.ui.supabase.")}
+                if supabase_only else REQUIRED_CLASSES)
+    for name, minimum in required.items():
         if full_counts[name] < minimum:
             annotation(f"Required instrumentation class missing cases: {name}")
             failed.append(name)
@@ -87,7 +93,7 @@ def main(directory):
                "FeatureChannelsTest", "FeedbackPreferencesTest", "FeedbackControlsTest", "SignOutUiTest",
                "NotificationListenerLifecycleTest", "ForegroundShortcutTest", "MicrophoneConsentUiTest",
                "LockoutAccessibilityTest", "PermissionAccessibilityTest", "OverlayTaskRemovalTest",
-               "AvatarPreviewAccessibilityTest", "RealSettingsReturnTest", "SessionClientNetworkTest", "PlanCatalogUiTest", "ProfileUiTest", "IndianNumberFormatInstrumentedTest", "MathToolsUiTest", "MathSpeechPreflightTest", "MathAnswerHistoryTest", "LocalCommandsUiTest", "FileShareUiTest", "DownloadUiTest", "PdfViewUiTest", "TextShareUiTest", "LocalTaskPlanUiTest", "AppIdentityUiTest", "DownloadManagerNetworkTest", "RecognitionPreflightTest", "SecureWindowTest")
+               "AvatarPreviewAccessibilityTest", "RealSettingsReturnTest", "SessionClientNetworkTest", "SupabaseAuthClientTest", "SupabaseAuthScreenTest", "SupabaseModeLaunchTest", "PlanCatalogUiTest", "ProfileUiTest", "IndianNumberFormatInstrumentedTest", "MathToolsUiTest", "MathSpeechPreflightTest", "MathAnswerHistoryTest", "LocalCommandsUiTest", "FileShareUiTest", "DownloadUiTest", "PdfViewUiTest", "TextShareUiTest", "LocalTaskPlanUiTest", "AppIdentityUiTest", "DownloadManagerNetworkTest", "RecognitionPreflightTest", "SecureWindowTest")
     counts = Counter((case.get("classname") or "").rsplit(".", 1)[-1] for case in cases)
     coverage = ", ".join(f"{name}={counts[name]}" for name in tracked)
     print(f"::notice title=Emulator coverage::cases={len(cases)}, failed={len(failed)}, skipped={len(skipped)}; {coverage}")
@@ -97,6 +103,6 @@ def main(directory):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2:
-        raise SystemExit("Expected instrumentation report directory")
-    main(sys.argv[1])
+    if len(sys.argv) not in (2, 3) or (len(sys.argv) == 3 and sys.argv[2] != "--supabase-only"):
+        raise SystemExit("Expected instrumentation report directory and optional --supabase-only")
+    main(sys.argv[1], supabase_only=len(sys.argv) == 3)

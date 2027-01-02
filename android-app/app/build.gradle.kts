@@ -1,6 +1,7 @@
 import java.net.URI
 import java.util.Base64
 import groovy.json.JsonOutput
+import groovy.json.JsonSlurper
 
 plugins {
     id("com.android.application")
@@ -12,6 +13,23 @@ plugins {
 
 // Public deployment configuration only. These values are embedded in the APK;
 // never pass a password, bearer token, private key or API credential here.
+// Direct Supabase Auth is an explicit DEBUG-only experiment; this file contains
+// public project settings, never a service key, database password or user secret.
+val supabaseMode = providers.gradleProperty("firangiSupabaseMode").orElse("false")
+val publicProjectFile = rootProject.file("../supabase/project.public.json")
+val publicProject: Map<*, *> = if (supabaseMode.get() == "true") {
+    require(publicProjectFile.isFile) { "Supabase public project config is missing" }
+    (JsonSlurper().parse(publicProjectFile) as? Map<*, *>) ?: error("Invalid Supabase public configuration")
+} else emptyMap<Any, Any>()
+val supabaseUrl = publicProject["project_url"] as? String ?: ""
+val supabaseKey = publicProject["publishable_key"] as? String ?: ""
+if (supabaseMode.get() == "true") {
+    require(publicProject.keys == setOf("project_url", "publishable_key") &&
+        supabaseUrl.matches(Regex("https://[a-z0-9]{1,63}\\.supabase\\.co/?")) &&
+        supabaseKey.matches(Regex("sb_publishable_[A-Za-z0-9_-]{10,200}"))) {
+        "Invalid Supabase public project configuration"
+    }
+}
 val apiBase = providers.gradleProperty("firangiApiBaseUrl").orElse("")
 val pinPrimary = providers.gradleProperty("firangiApiPinPrimary").orElse("")
 val pinBackup = providers.gradleProperty("firangiApiPinBackup").orElse("")
@@ -65,6 +83,9 @@ android {
         versionCode = 1
         versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField("boolean", "SUPABASE_AUTH_EXPERIMENT", (supabaseMode.get() == "true").toString())
+        buildConfigField("String", "SUPABASE_PROJECT_URL", quoted(supabaseUrl))
+        buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", quoted(supabaseKey))
         buildConfigField("String", "API_BASE_URL", quoted(apiBase.get()))
         buildConfigField("String", "API_PIN_PRIMARY", quoted(pinPrimary.get()))
         buildConfigField("String", "API_PIN_BACKUP", quoted(pinBackup.get()))

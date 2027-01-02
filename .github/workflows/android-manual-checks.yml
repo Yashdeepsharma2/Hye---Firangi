@@ -11,6 +11,16 @@ on:
         required: false
         type: boolean
         default: false
+      supabase_auth:
+        description: Enable experimental Supabase user login in this development debug build
+        required: false
+        type: boolean
+        default: false
+      supabase_smoke:
+        description: Run only the synthetic Supabase tests and opt-in mode launch check
+        required: false
+        type: boolean
+        default: false
   workflow_call:
 
 permissions:
@@ -44,9 +54,12 @@ jobs:
         shell: bash
         env:
           GRADLE_USER_HOME: ${{ runner.temp }}/firangi-gradle
+          SUPABASE_AUTH: ${{ inputs.supabase_auth }}
         run: |
+          args=()
+          if [ "$SUPABASE_AUTH" = "true" ]; then args+=("-PfirangiSupabaseMode=true"); fi
           set +e
-          ./gradlew :app:assembleDevDebug --no-daemon --console=plain 2>&1 | tee "$RUNNER_TEMP/android-build.log"
+          ./gradlew :app:assembleDevDebug "${args[@]}" --no-daemon --console=plain 2>&1 | tee "$RUNNER_TEMP/android-build.log"
           status=${PIPESTATUS[0]}
           set -e
           if [ "$status" -ne 0 ]; then
@@ -67,11 +80,14 @@ jobs:
         shell: bash
         env:
           GRADLE_USER_HOME: ${{ runner.temp }}/firangi-gradle
+          SUPABASE_AUTH: ${{ inputs.supabase_auth }}
         run: |
+          args=()
+          if [ "$SUPABASE_AUTH" = "true" ]; then args+=("-PfirangiSupabaseMode=true"); fi
           # Expose only compiler/error lines as check annotations: some environments
           # cannot retrieve Actions log archives. No build secrets are supplied.
           set +e
-          ./gradlew :app:assembleDevDebug :app:assembleDevDebugAndroidTest :app:testDevDebugUnitTest :app:testReleaseUrlValidation --no-daemon --console=plain 2>&1 | tee "$RUNNER_TEMP/android-build.log"
+          ./gradlew :app:assembleDevDebug :app:assembleDevDebugAndroidTest :app:testDevDebugUnitTest :app:testReleaseUrlValidation "${args[@]}" --no-daemon --console=plain 2>&1 | tee "$RUNNER_TEMP/android-build.log"
           status=${PIPESTATUS[0]}
           set -e
           if [ "$status" -ne 0 ]; then
@@ -118,7 +134,17 @@ jobs:
         timeout-minutes: 25
         env:
           GRADLE_USER_HOME: ${{ runner.temp }}/firangi-gradle
+          SUPABASE_AUTH: ${{ inputs.supabase_auth }}
+          SUPABASE_SMOKE: ${{ inputs.supabase_smoke }}
         run: |
+          args=()
+          report_args=()
+          if [ "$SUPABASE_AUTH" = "true" ]; then args+=("-PfirangiSupabaseMode=true"); fi
+          if [ "$SUPABASE_SMOKE" = "true" ]; then
+            test "$SUPABASE_AUTH" = "true"
+            args+=("-Pandroid.testInstrumentationRunnerArguments.class=com.firangi.agent.core.supabase.SupabaseAuthClientTest,com.firangi.agent.ui.supabase.SupabaseAuthScreenTest,com.firangi.agent.ui.supabase.SupabaseModeLaunchTest")
+            report_args+=("--supabase-only")
+          fi
           "$ANDROID_HOME/emulator/emulator" -avd firangi-ci -no-window -no-audio -no-boot-anim \
             -no-snapshot -no-metrics -camera-back none -camera-front none -gpu swiftshader_indirect \
             -accel on > "$RUNNER_TEMP/emulator.log" 2>&1 &
@@ -143,8 +169,8 @@ jobs:
           "$ANDROID_HOME/platform-tools/adb" shell settings put global transition_animation_scale 0
           "$ANDROID_HOME/platform-tools/adb" shell settings put global animator_duration_scale 0
           set +e
-          ./gradlew :app:connectedDevDebugAndroidTest --no-daemon --console=plain 2>&1 | tee "$RUNNER_TEMP/instrumentation.log"
+          ./gradlew :app:connectedDevDebugAndroidTest "${args[@]}" --no-daemon --console=plain 2>&1 | tee "$RUNNER_TEMP/instrumentation.log"
           status=${PIPESTATUS[0]}
           set -e
-          python3 tools/report_instrumentation_results.py app/build/outputs/androidTest-results/connected
+          python3 tools/report_instrumentation_results.py app/build/outputs/androidTest-results/connected "${report_args[@]}"
           exit "$status"

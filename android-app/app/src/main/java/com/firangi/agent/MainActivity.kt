@@ -41,6 +41,8 @@ import com.firangi.agent.core.session.SessionClient
 import com.firangi.agent.core.storage.SecureStore
 import com.firangi.agent.voice.ForegroundPresence
 import com.firangi.agent.ui.navigation.AppShell
+import com.firangi.agent.ui.supabase.SupabaseAuthScreen
+import com.firangi.agent.core.supabase.SupabaseAuthClient
 import javax.inject.Inject
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
@@ -77,7 +79,10 @@ class MainActivity : ComponentActivity() {
                             onExit = { finishAndRemoveTask() }, onDownload = ::openOfficialUrl)
                     } else if (BuildConfig.DEBUG) {
                         // Development builds are explicitly unverified and cannot claim trust.
-                        AppShell(client, secureStore, debug = true, onLocked = { serverBlocked = true })
+                        if (BuildConfig.SUPABASE_AUTH_EXPERIMENT) {
+                            val supabase = remember(secureStore) { SupabaseAuthClient.create(secureStore) }
+                            SupabaseAuthScreen(supabase, secureStore, onLocked = { serverBlocked = true })
+                        } else AppShell(client, secureStore, debug = true, onLocked = { serverBlocked = true })
                     } else {
                         val verdict by produceState<LocalVerdict?>(initialValue = null) {
                             value = withContext(Dispatchers.IO) { LocalIntegrityGuard.evaluate(applicationContext) }
