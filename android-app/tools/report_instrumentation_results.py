@@ -30,6 +30,7 @@ REQUIRED_CLASSES = {
     "com.firangi.agent.ui.security.SecureWindowTest": 1,
     "com.firangi.agent.voice.LocalCommandsUiTest": 9,
     "com.firangi.agent.ui.sharing.FileShareUiTest": 5,
+    "com.firangi.agent.ui.sharing.DownloadUiTest": 3,
     "com.firangi.agent.ui.security.LockoutAccessibilityTest": 2,
     "com.firangi.agent.ui.permissions.PermissionAccessibilityTest": 1,
     "com.firangi.agent.ui.permissions.PermissionDenialUiTest": 1,
@@ -80,7 +81,7 @@ def main(directory):
                "FeatureChannelsTest", "FeedbackPreferencesTest", "FeedbackControlsTest", "SignOutUiTest",
                "NotificationListenerLifecycleTest", "ForegroundShortcutTest", "MicrophoneConsentUiTest",
                "LockoutAccessibilityTest", "PermissionAccessibilityTest", "OverlayTaskRemovalTest",
-               "AvatarPreviewAccessibilityTest", "RealSettingsReturnTest", "SessionClientNetworkTest", "PlanCatalogUiTest", "ProfileUiTest", "IndianNumberFormatInstrumentedTest", "MathToolsUiTest", "MathSpeechPreflightTest", "LocalCommandsUiTest", "FileShareUiTest", "RecognitionPreflightTest", "SecureWindowTest")
+               "AvatarPreviewAccessibilityTest", "RealSettingsReturnTest", "SessionClientNetworkTest", "PlanCatalogUiTest", "ProfileUiTest", "IndianNumberFormatInstrumentedTest", "MathToolsUiTest", "MathSpeechPreflightTest", "LocalCommandsUiTest", "FileShareUiTest", "DownloadUiTest", "RecognitionPreflightTest", "SecureWindowTest")
     counts = Counter((case.get("classname") or "").rsplit(".", 1)[-1] for case in cases)
     coverage = ", ".join(f"{name}={counts[name]}" for name in tracked)
     print(f"::notice title=Emulator coverage::cases={len(cases)}, failed={len(failed)}, skipped={len(skipped)}; {coverage}")

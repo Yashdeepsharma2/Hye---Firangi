@@ -15,6 +15,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.firangi.agent.core.safety.StopRegistry
 import com.firangi.agent.ui.privacy.DocumentChecklistSection
 import com.firangi.agent.ui.sharing.FileShareSection
+import com.firangi.agent.ui.sharing.DownloadSection
 
 /** Manual tools only. One-shot transcripts can be explicitly reviewed; there is no wake listener. */
 @Composable
@@ -139,6 +140,7 @@ internal fun VoiceToolsScreenContent(
         Text("Human verification: complete any CAPTCHA yourself in the original app or site, or use its accessibility option. Firangi does not read, solve, fill or submit it.")
         DocumentChecklistSection()
         FileShareSection()
+        DownloadSection()
         Text("Camera math, PDF reading or translation, and task history are not available in this preview.")
         OutlinedButton(onClick = onBack) { Text("Back") }
     }
