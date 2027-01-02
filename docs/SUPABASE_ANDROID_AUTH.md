@@ -38,8 +38,14 @@ or age is created by this app beyond what Supabase Auth requires. Password reset
 refresh, independent rate limits, real device and real project tests remain
 pending. Do not use real or sensitive data until independently reviewed.
 
-Synthetic instrumentation uses a loopback TLS server and test certificates,
-not the user's Supabase project or actual email. The debug build is signed with
+[Debug APK build #53310296793](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/53310296793)
+passed at `f41b619`. [Opt-in smoke run #53311092170](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/53311092170)
+passed 16 synthetic API 35 cases, including actual mode launch; its only code
+change after the APK commit was a test waiting for the UI to finish loading.
+The first smoke run #53310299650 failed on that timing assertion. The normal
+mode regression [#53310302323](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/53310302323)
+passed 161 cases. Synthetic instrumentation uses a loopback TLS server and test
+certificates, not the user's Supabase project or actual email. The debug build is signed with
 a temporary debug key and is not a release. No guarantee of production security,
 physical-device behavior, email delivery or compatibility with unverified
 Supabase configuration is made.

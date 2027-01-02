@@ -139,13 +139,14 @@ class Phase01StructureTests(unittest.TestCase):
 
     def test_no_disallowed_integrations_or_identifiers_in_source(self):
         # Scope is application source and config, not explanatory documentation.
-        forbidden = ("supabase", "imei", "android_id", "device_id")
+        # Supabase Auth is now explicitly requested by the owner; device identifiers remain prohibited.
+        forbidden = ("imei", "android_id", "device_id")
         for directory in ("backend-api", "android-app", "owner-admin-web"):
             for path in (ROOT / directory).rglob("*"):
                 if not path.is_file() or path.name == ".gitkeep" or "__pycache__" in path.parts:
                     continue
-                # The official Gradle wrapper JAR is binary, not application source.
-                if path.suffix == ".jar":
+                # These are binary resources/tools, not source files to decode as UTF-8.
+                if path.suffix.lower() in {".jar", ".webp", ".png", ".jpg", ".jpeg"}:
                     continue
                 text = path.read_text(encoding="utf-8").lower()
                 for term in forbidden:

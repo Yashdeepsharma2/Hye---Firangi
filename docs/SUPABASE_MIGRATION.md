@@ -43,9 +43,9 @@ owner credentials should be rotated/revoked, even if MongoDB is abandoned.
    behavior, not just package names or connection strings. The SQL foundation
    does not yet create those additional tables or replace their behavior.
 3. Design signup, verified email, password reset, refresh/revocation,
-   concurrency/single-session behavior, rate limiting and recovery. The current
-   Android client assumes Firangi-specific routes and token responses and does
-   not yet use Supabase Auth. Its last debug APK has no configured backend URL.
+   concurrency/single-session behavior, rate limiting and recovery. The legacy
+   Android client assumes Firangi-specific routes; the separate opt-in debug
+   Supabase Auth shell does not use those routes or provide their features.
 4. Assign the owner only through an independently controlled server-side or
    database-admin operation bound to a verified immutable Supabase user ID. Never
    trust client-controlled metadata, an email string, or the publishable key for

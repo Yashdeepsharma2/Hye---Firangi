@@ -82,8 +82,15 @@ class CIContractTests(unittest.TestCase):
                          "run_local_command_fake_checks.sh", "run_voice_tools_host_checks.sh"):
             self.assertIn(fragment, workflow)
         for forbidden in ("  pull_request:", "  push:", "pull_request_target", "${{ secrets.",
-                          "contents: write", "id-token: write", "upload-artifact", "assembleProdRelease"):
+                          "contents: write", "id-token: write", "assembleProdRelease"):
             self.assertNotIn(forbidden, workflow)
+        # Explicitly requested debug APK artifact; never a release or automatic publish.
+        self.assertEqual(workflow.count("actions/upload-artifact@"), 1)
+        upload = workflow.split("      - name: Upload development debug APK (not a release)", 1)[1].split("      - name:", 1)[0]
+        for fragment in ("if: ${{ inputs.apk_only == true }}",
+                         "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+                         "app-dev-debug.apk", "retention-days: 7", "if-no-files-found: error"):
+            self.assertIn(fragment, upload)
 
     def test_android_release_remains_explicitly_scaffold_only(self):
         workflow = (ROOT / ".github/workflows/android-signed-release.yml").read_text()

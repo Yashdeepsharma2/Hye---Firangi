@@ -40,8 +40,8 @@ email, password or sample users. It does **not** delete your MongoDB cluster.
    public values you supplied for the isolated backend adapter; it does not
    activate a connection. Never put a secret/service-role key or database
    password in an APK or chat. An opt-in debug-only direct user-auth integration
-   is described in `docs/SUPABASE_ANDROID_AUTH.md`; an updated debug build and
-   real project/email tests are required.
+   is described in `docs/SUPABASE_ANDROID_AUTH.md`. An opt-in debug APK was built
+   in run #53310296793; real project/email tests are still required.
 
 ## Important limits
 
