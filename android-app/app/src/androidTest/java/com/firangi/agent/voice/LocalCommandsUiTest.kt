@@ -232,6 +232,38 @@ class LocalCommandsUiTest {
         assertEquals(actions.size, started.size)
     }
 
+    @Test fun supportedSettingsOpenRealAndroidSettingsOnThisEmulator() {
+        var activityContext: Context? = null
+        compose.setContent {
+            val current = LocalContext.current
+            SideEffect { activityContext = current }
+        }
+        compose.waitForIdle()
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val ui = instrumentation.uiAutomation
+        val phrases = listOf("wifi settings", "bluetooth settings", "sound settings", "display settings",
+            "accessibility settings", "notification settings", "location settings", "airplane mode settings", "device settings")
+        for (phrase in phrases) {
+            var outcome = ""
+            try {
+                val event = ui.executeAndWaitForEvent({
+                    instrumentation.runOnMainSync {
+                        outcome = LocalCommandExecutor.execute(requireNotNull(activityContext),
+                            requireNotNull(LocalCommands.parse(phrase)))
+                    }
+                }, { candidate ->
+                    candidate.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED &&
+                        candidate.packageName?.toString() == "com.android.settings"
+                }, 15_000)
+                event.recycle()
+                assertTrue("Settings did not accept $phrase", outcome.contains("system app controls"))
+            } finally {
+                ui.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK)
+                instrumentation.waitForIdleSync()
+            }
+        }
+    }
+
     @Test fun generalSettingsOpensRealAndroidSettingsOnThisEmulator() {
         var activityContext: Context? = null
         compose.setContent {
