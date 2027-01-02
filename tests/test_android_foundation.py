@@ -150,10 +150,10 @@ class AndroidFoundationTests(unittest.TestCase):
         for feature in ("nearestSide", "clampY", "fromFraction", "fraction"):
             self.assertIn(feature, model)
         handle = (root / "EdgeHandleView.kt").read_text()
-        for feature in ("ACTION_DOWN", "ACTION_MOVE", "ACTION_UP", "ACTION_CANCEL", "performClick", "5_000L", "animateTuck", "ACTION_LONG_CLICK", "ACTION_SCROLL_FORWARD"):
+        for feature in ("ACTION_DOWN", "ACTION_MOVE", "ACTION_UP", "ACTION_CANCEL", "performClick", "firangi_genie_open", "firangi_genie_closed", "setTalking", "ACTION_LONG_CLICK", "ACTION_SCROLL_FORWARD"):
             self.assertIn(feature, handle)
         service = (root / "OverlayService.kt").read_text()
-        for feature in ("manualWakePreview", "AvatarState.LISTENING", "nextPreview", "orientationKey", "${key}_side", "${key}_y", "snapAndSave", "120_000L", "glow.close()"):
+        for feature in ("manualWakePreview", "AvatarState.LISTENING", "nextPreview", "orientationKey", "${key}_side", "${key}_x", "${key}_y", "savePosition", "TalkingIndicator.subscribe", "120_000L", "glow.close()"):
             self.assertIn(feature, service)
         border = (root / "GlowBorder.kt").read_text()
         for feature in ("FLAG_NOT_TOUCHABLE", "FLAG_NOT_FOCUSABLE", "alpha = 0.3f", "LinearGradient", "ValueAnimator", "removeViewImmediate"):

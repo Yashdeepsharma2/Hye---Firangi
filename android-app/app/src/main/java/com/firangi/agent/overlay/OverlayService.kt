@@ -6,6 +6,7 @@ import android.content.res.Configuration
 import android.graphics.Color
 import android.widget.TextView
 import com.firangi.agent.MainActivity
+import com.firangi.agent.voice.TalkingIndicator
 import com.firangi.agent.core.safety.EmergencyStop
 import android.graphics.PixelFormat
 import android.os.Handler
@@ -57,6 +58,7 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner, ViewM
             }
         }
     }
+    private var talkingListener: ((Boolean) -> Unit)? = null
     private var overlay: EdgeHandleView? = null
     private var params: WindowManager.LayoutParams? = null
     private var panel: ComposeView? = null
@@ -88,19 +90,24 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner, ViewM
         if (!Settings.canDrawOverlays(this)) { fail("Overlay permission unavailable"); return START_NOT_STICKY }
         if (overlay != null) return START_NOT_STICKY
         try {
-            val view = EdgeHandleView(this, onMove = ::move, onRelease = ::snapAndSave,
+            val view = EdgeHandleView(this, onMove = ::move, onRelease = ::savePosition,
                 onWake = ::manualWakePreview, onSwitchEdge = ::switchEdge, onNudge = ::nudge)
-            val layout = WindowManager.LayoutParams(dp(48), dp(80), WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            val layout = WindowManager.LayoutParams(dp(84), dp(84), WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
                 PixelFormat.TRANSLUCENT).apply { gravity = Gravity.TOP or Gravity.LEFT }
             registry.handleLifecycleEvent(Lifecycle.Event.ON_START)
             registry.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
             windows.addView(view, layout)
             overlay = view; params = layout
+            val listener: (Boolean) -> Unit = { talking ->
+                handler.post { if (overlay === view && talkingListener != null) view.setTalking(talking) }
+            }
+            talkingListener = listener
+            TalkingIndicator.subscribe(listener)
             addEmergencyStop()
             restorePosition()
             view.restartIdle()
-            OverlayStatus.mutable.value = "Edge preview active (up to 2 minutes)"
+            OverlayStatus.mutable.value = "Floating avatar preview active (up to 2 minutes)"
             handler.postDelayed(timeout, 120_000L)
             handler.postDelayed(permissionWatch, 1_000L)
         } catch (_: Exception) { fail("Overlay unavailable") }
@@ -120,7 +127,10 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner, ViewM
         val side = try { EdgeSide.valueOf(preferences.getString("${key}_side", "RIGHT") ?: "RIGHT") }
                    catch (_: Exception) { EdgeSide.RIGHT }
         val fraction = try { preferences.getFloat("${key}_y", 0.5f) } catch (_: Exception) { 0.5f }
-        move(EdgeGeometry.x(side, width, layout.width), EdgeGeometry.fromFraction(fraction, height, layout.height, dp(32)))
+        // Older edge-only installations retain their chosen side until first free drag.
+        val defaultX = if (side == EdgeSide.LEFT) 0f else 1f
+        val xFraction = try { preferences.getFloat("${key}_x", defaultX) } catch (_: Exception) { defaultX }
+        move(EdgeGeometry.fromXFraction(xFraction, width, layout.width), EdgeGeometry.fromFraction(fraction, height, layout.height, dp(32)))
     }
     private fun move(x: Int, y: Int) {
         if (!OverlaySafety.mayShow()) { stopSelf(); return }
@@ -135,25 +145,25 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner, ViewM
         try { windows.updateViewLayout(view, layout); positionEmergency(); positionPanel() }
         catch (_: Exception) { fail("Overlay unavailable") }
     }
-    private fun snapAndSave() {
+    private fun savePosition() {
         val layout = params ?: return
         val (width, height) = dimensions()
-        val side = EdgeGeometry.nearestSide(layout.x, width, layout.width)
-        move(EdgeGeometry.x(side, width, layout.width), layout.y)
         val key = orientationKey()
+        val side = EdgeGeometry.nearestSide(layout.x, width, layout.width)
         try {
             preferences.edit().putString("${key}_side", side.name)
+                .putFloat("${key}_x", EdgeGeometry.xFraction(layout.x, width, layout.width))
                 .putFloat("${key}_y", EdgeGeometry.fraction(layout.y, height, layout.height, dp(32))).apply()
-        } catch (_: Exception) { OverlayStatus.mutable.value = "Edge preview active; position was not saved" }
+        } catch (_: Exception) { OverlayStatus.mutable.value = "Avatar preview active; position was not saved" }
     }
     private fun switchEdge() {
         val layout = params ?: return
         val (width, _) = dimensions()
         val side = EdgeGeometry.nearestSide(layout.x, width, layout.width)
         move(EdgeGeometry.x(if (side == EdgeSide.LEFT) EdgeSide.RIGHT else EdgeSide.LEFT, width, layout.width), layout.y)
-        snapAndSave()
+        savePosition()
     }
-    private fun nudge(direction: Int) { val layout = params ?: return; move(layout.x, layout.y + direction * dp(48)); snapAndSave() }
+    private fun nudge(direction: Int) { val layout = params ?: return; move(layout.x, layout.y + direction * dp(48)); savePosition() }
 
     private fun manualWakePreview() {
         if (!OverlaySafety.mayShow()) { stopSelf(); return }
@@ -193,8 +203,9 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner, ViewM
         val reserved = maxOf(handle.width, dp(64))
         layout.width = dp(256).coerceAtMost((width - reserved).coerceAtLeast(1))
         layout.height = dp(260).coerceAtMost((height - dp(32)).coerceAtLeast(1))
-        val side = EdgeGeometry.nearestSide(handle.x, width, handle.width)
-        layout.x = if (side == EdgeSide.LEFT) reserved else (width - reserved - layout.width).coerceAtLeast(0)
+        val right = handle.x + handle.width
+        layout.x = (if (right + layout.width <= width) right else handle.x - layout.width)
+            .coerceIn(0, (width - layout.width).coerceAtLeast(0))
         layout.y = handle.y.coerceIn(0, (height - layout.height).coerceAtLeast(0))
         try { windows.updateViewLayout(view, layout) } catch (_: Exception) { closePanel() }
     }
@@ -239,7 +250,7 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner, ViewM
         val handle = params ?: return
         val (width, height) = dimensions()
         stop.width = dp(64).coerceAtMost(width); stop.height = dp(48).coerceAtMost(height)
-        stop.x = if (EdgeGeometry.nearestSide(handle.x, width, handle.width) == EdgeSide.LEFT) 0 else (width - stop.width).coerceAtLeast(0)
+        stop.x = handle.x.coerceIn(0, (width - stop.width).coerceAtLeast(0))
         val below = handle.y + handle.height
         stop.y = if (below + stop.height <= height) below else (handle.y - stop.height).coerceAtLeast(0)
         windows.updateViewLayout(button, stop)
@@ -266,7 +277,7 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner, ViewM
         val layout = params ?: return
         if (!OverlaySafety.mayShow()) { stopSelf(); return }
         if (!Settings.canDrawOverlays(this)) { fail("Overlay permission unavailable"); return }
-        layout.width = dp(48); layout.height = dp(80)
+        layout.width = dp(84); layout.height = dp(84)
         overlay?.refreshDisplayMetrics()
         try {
             restorePosition()
@@ -281,6 +292,7 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner, ViewM
     override fun onDestroy() {
         handler.removeCallbacks(timeout)
         handler.removeCallbacks(permissionWatch)
+        talkingListener?.let { TalkingIndicator.unsubscribe(it) }; talkingListener = null
         val panelRemoved = try { closePanel() } catch (_: Exception) { false }
         val glowRemoved = try { glow.close() } catch (_: Exception) { false }
         val stopRemoved = removeWindow(emergency)

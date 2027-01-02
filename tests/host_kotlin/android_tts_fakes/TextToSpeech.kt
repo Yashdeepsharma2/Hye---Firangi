@@ -10,6 +10,7 @@ abstract class UtteranceProgressListener {
     abstract fun onDone(utteranceId: String?)
     abstract fun onError(utteranceId: String?)
     open fun onError(utteranceId: String?, errorCode: Int) { onError(utteranceId) }
+    open fun onStop(utteranceId: String?, interrupted: Boolean) { }
 }
 class TextToSpeech(context: Context, private val initialize: (Int) -> Unit) {
     companion object {

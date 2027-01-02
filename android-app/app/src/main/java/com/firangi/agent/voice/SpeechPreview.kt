@@ -15,15 +15,18 @@ class SpeechPreview(context: Context, private val report: (String) -> Unit) {
     private var engine: TextToSpeech? = null
     private var registration: Long? = null
     private var timeout: Runnable? = null
+    private var talkingToken: Any? = null
 
     fun play(options: SpeechOptions, expectedEpoch: Long) {
         stop()
         if (!options.valid()) { report("Invalid voice options."); return }
         val current = ++generation
+        val token = Any()
+        talkingToken = token
         val id = StopRegistry.global.register(expectedEpoch) {
             handler.post { if (generation == current) stop("Speech preview stopped.") }
         }
-        if (id == null) { report("Speech preview stopped."); return }
+        if (id == null) { talkingToken = null; report("Speech preview stopped."); return }
         registration = id
         timeout = Runnable { if (generation == current) stop("Speech preview timed out.") }.also { handler.postDelayed(it, 15_000) }
         report("Starting the selected system speech engine…")
@@ -44,8 +47,15 @@ class SpeechPreview(context: Context, private val report: (String) -> Unit) {
                         stop("No suitable locally marked voice available; download or choose one in system settings."); return@post
                     }
                     tts.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-                        override fun onStart(utteranceId: String?) { }
+                        override fun onStart(utteranceId: String?) {
+                            if (utteranceId == "firangi-preview") handler.post {
+                                if (generation == current && talkingToken === token) TalkingIndicator.start(token)
+                            }
+                        }
                         override fun onDone(utteranceId: String?) { handler.post { if (generation == current) stop("Speech preview finished.") } }
+                        override fun onStop(utteranceId: String?, interrupted: Boolean) {
+                            if (utteranceId == "firangi-preview") handler.post { if (generation == current) stop("Speech preview stopped.") }
+                        }
                         @Deprecated("Deprecated in Java")
                         override fun onError(utteranceId: String?) { handler.post { if (generation == current) stop("Speech preview failed.") } }
                         override fun onError(utteranceId: String?, errorCode: Int) { onError(utteranceId) }
@@ -59,6 +69,7 @@ class SpeechPreview(context: Context, private val report: (String) -> Unit) {
     }
     fun stop(message: String? = null) {
         generation++
+        talkingToken?.let { TalkingIndicator.stop(it) }; talkingToken = null
         timeout?.let { handler.removeCallbacks(it) }; timeout = null
         registration?.let { StopRegistry.global.unregister(it) }; registration = null
         try { engine?.stop() } catch (_: Exception) { }

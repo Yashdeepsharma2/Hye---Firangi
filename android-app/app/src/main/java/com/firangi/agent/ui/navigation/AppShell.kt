@@ -1,6 +1,7 @@
 package com.firangi.agent.ui.navigation
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -10,6 +11,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -146,6 +148,11 @@ fun AppShell(client: SessionClient, secureStore: SecureStore, debug: Boolean, on
         return
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (page == Page.LOGIN || page == Page.HOME) {
+            // The adjacent text supplies the accessible app name.
+            Image(painter = painterResource(R.drawable.firangi_logo), contentDescription = null,
+                modifier = Modifier.size(104.dp))
+        }
         Text("Firangi", style = MaterialTheme.typography.headlineLarge)
         Text(stringResource(R.string.screen_capture_notice))
         if (debug) Text("Development build: integrity is not verified.")

@@ -16,6 +16,7 @@ trap 'rm -rf "$tmp"' EXIT
   "$root/android-app/app/src/main/java/com/firangi/agent/voice/SpeechPreview.kt" \
   "$root/android-app/app/src/main/java/com/firangi/agent/voice/OnDeviceSpeechPreview.kt" \
   "$root/android-app/app/src/main/java/com/firangi/agent/voice/ForegroundPresence.kt" \
+  "$root/android-app/app/src/main/java/com/firangi/agent/voice/TalkingIndicator.kt" \
   "$root/android-app/app/src/main/java/com/firangi/agent/core/safety/CooperativeStopRegistry.kt" \
   "$root/tests/host_kotlin/MicServiceStub.kt" -d "$tmp/voice-tools.jar"
 echo 'Selected Android-facing sources type-checked with a service stub (not an Android build or runtime test).'

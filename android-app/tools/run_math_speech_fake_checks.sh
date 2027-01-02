@@ -13,6 +13,7 @@ trap 'rm -rf "$tmp"' EXIT
   "$root/android-app/app/src/main/java/com/firangi/agent/ui/math/MathSpeech.kt" \
   "$root/android-app/app/src/main/java/com/firangi/agent/ui/math/MathSpeechText.kt" \
   "$root/android-app/app/src/main/java/com/firangi/agent/voice/ForegroundPresence.kt" \
+  "$root/android-app/app/src/main/java/com/firangi/agent/voice/TalkingIndicator.kt" \
   "$root/android-app/app/src/main/java/com/firangi/agent/core/safety/CooperativeStopRegistry.kt" \
   -nowarn -include-runtime -d "$tmp/math-speech.jar"
 "$java" -jar "$tmp/math-speech.jar"

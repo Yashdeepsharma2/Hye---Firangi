@@ -7,7 +7,12 @@ compiler="${KOTLINC:-kotlinc}"
 : "${ANDROID_JAR:?Set ANDROID_JAR to a trusted Android platform android.jar}"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
-"$compiler" -classpath "$ANDROID_JAR" \
+# Generated resource IDs are unavailable without Gradle; values here are fake.
+cat > "$tmp/R.kt" <<'KOTLIN'
+package com.firangi.agent
+object R { object drawable { const val firangi_genie_open = 1; const val firangi_genie_closed = 2 } }
+KOTLIN
+"$compiler" -classpath "$ANDROID_JAR" "$tmp/R.kt" \
   "$root/android-app/app/src/main/java/com/firangi/agent/overlay/OverlayModel.kt" \
   "$root/android-app/app/src/main/java/com/firangi/agent/overlay/EdgeHandleView.kt" \
   "$root/android-app/app/src/main/java/com/firangi/agent/overlay/GlowBorder.kt" \

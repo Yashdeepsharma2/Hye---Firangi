@@ -7,6 +7,7 @@ import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import com.firangi.agent.core.safety.StopRegistry
 import com.firangi.agent.voice.ForegroundPresence
+import com.firangi.agent.voice.TalkingIndicator
 
 enum class MathSpeechStatus { UNAVAILABLE, STOPPED, STARTING, ENGINE_UNAVAILABLE, NO_VOICE, FINISHED, FAILED, READING, TIMED_OUT }
 
@@ -24,6 +25,7 @@ class MathSpeech(context: Context, private val report: (MathSpeechStatus) -> Uni
     private var engine: TextToSpeech? = null
     private var registration: Long? = null
     private var timeout: Runnable? = null
+    private var talkingToken: Any? = null
 
     override fun play(answer: String, approximate: Boolean, language: String, expectedEpoch: Long) {
         stop()
@@ -33,10 +35,12 @@ class MathSpeech(context: Context, private val report: (MathSpeechStatus) -> Uni
             return
         }
         val current = ++generation
+        val token = Any()
+        talkingToken = token
         val id = StopRegistry.global.register(expectedEpoch) {
             handler.post { if (generation == current) stop(MathSpeechStatus.STOPPED) }
         }
-        if (id == null) { report(MathSpeechStatus.STOPPED); return }
+        if (id == null) { talkingToken = null; report(MathSpeechStatus.STOPPED); return }
         registration = id
         timeout = Runnable { if (generation == current) stop(MathSpeechStatus.TIMED_OUT) }
             .also { handler.postDelayed(it, 20_000) }
@@ -58,9 +62,16 @@ class MathSpeech(context: Context, private val report: (MathSpeechStatus) -> Uni
                         stop(MathSpeechStatus.NO_VOICE); return@post
                     }
                     tts.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-                        override fun onStart(utteranceId: String?) { }
+                        override fun onStart(utteranceId: String?) {
+                            if (utteranceId == "firangi-math-answer") handler.post {
+                                if (generation == current && talkingToken === token) TalkingIndicator.start(token)
+                            }
+                        }
                         override fun onDone(utteranceId: String?) {
                             handler.post { if (generation == current) stop(MathSpeechStatus.FINISHED) }
+                        }
+                        override fun onStop(utteranceId: String?, interrupted: Boolean) {
+                            if (utteranceId == "firangi-math-answer") handler.post { if (generation == current) stop(MathSpeechStatus.STOPPED) }
                         }
                         @Deprecated("Deprecated in Java")
                         override fun onError(utteranceId: String?) {
@@ -78,6 +89,7 @@ class MathSpeech(context: Context, private val report: (MathSpeechStatus) -> Uni
 
     override fun stop(message: MathSpeechStatus?) {
         generation++
+        talkingToken?.let { TalkingIndicator.stop(it) }; talkingToken = null
         timeout?.let { handler.removeCallbacks(it) }; timeout = null
         registration?.let { StopRegistry.global.unregister(it) }; registration = null
         try { engine?.stop() } catch (_: Exception) { }

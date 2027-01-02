@@ -18,6 +18,16 @@ object EdgeGeometry {
     fun nearestSide(x: Int, screenWidth: Int, targetWidth: Int): EdgeSide =
         if (x.toLong() + targetWidth.toLong() / 2 <= screenWidth.toLong() / 2) EdgeSide.LEFT else EdgeSide.RIGHT
 
+    fun xFraction(x: Int, screenWidth: Int, targetWidth: Int): Float {
+        val max = (screenWidth - targetWidth).coerceAtLeast(0)
+        return if (max == 0) 0.5f else x.coerceIn(0, max).toFloat() / max
+    }
+    fun fromXFraction(fraction: Float, screenWidth: Int, targetWidth: Int): Int {
+        val max = (screenWidth - targetWidth).coerceAtLeast(0)
+        val value = if (fraction.isFinite()) fraction.coerceIn(0f, 1f) else 0.5f
+        return (max * value).toInt()
+    }
+
     fun yBounds(screenHeight: Int, targetHeight: Int, margin: Int): IntRange {
         val maximum = (screenHeight - targetHeight).coerceAtLeast(0)
         val top = margin.coerceAtLeast(0).coerceAtMost(maximum)

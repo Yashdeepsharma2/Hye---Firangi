@@ -194,13 +194,11 @@
 
 - **Phase 41 — Overlay service: ⏳ Short-lived preview source; Android verification pending.**
   - ✅ Explicitly started non-exported WindowManager/Compose preview, lifecycle owners, rotation clamping, close/timeout cleanup.
-  - ⏳ Persistent background reliability, permission revocation, rotation, OEM/device and accessibility testing pending; Phase 42 adds an experimental edge handle.
-- **Phase 42 — Edge handle: ⏳ Preview source; real wake and device verification pending.**
-  - ✅ Slim draggable, left/right snap, touch target aur accessibility actions; tap opens a clearly labeled manual-wake preview.
-  - ⏳ No microphone/voice engine starts; real wake integration, gesture navigation aur Android/device testing pending.
-- **Phase 43 — Edge tuck: ⏳ Preview source; device verification pending.**
-  - ✅ Idle dim/tuck aur separately saved portrait/landscape side and normalized position, with clamping.
-  - ⏳ Insets, foldables, gesture conflicts, persistence/rotation and actual accessibility/device testing pending.
+  - ⏳ New avatar preview source, permission revocation, rotation, OEM/device and accessibility testing remain unverified.
+- **Phase 42 — Floating avatar: ⏳ New preview source; real wake and device verification pending.**
+  - ⏳ User artwork is now a transparent, freely draggable preview; selected Firangi TTS callbacks drive two mouth frames. This source has not been built/tested. Tap opens only a demo panel; no microphone or assistant starts.
+- **Phase 43 — Positioning: ⏳ New source; device verification pending.**
+  - ⏳ Tuck/snap was replaced by orientation-specific X/Y placement with clamping. Insets, foldables, gesture conflicts, persistence/rotation and actual accessibility/device testing remain pending.
 - **Phase 44 — Glow border: ⏳ Visual preview only; real voice and touch verification pending.**
   - ✅ Animated gradient in four narrow non-touchable overlay windows reacting to demo avatar state.
   - ⏳ Real voice-state wiring, Android touch/obscuring behavior, capture safety and device verification pending; passthrough not guaranteed.

@@ -60,7 +60,7 @@ jobs:
           name: firangi-development-debug-apk
           path: android-app/app/build/outputs/apk/dev/debug/app-dev-debug.apk
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 7
       - name: Assemble debug app and test APK; run local unit tests
         if: ${{ inputs.apk_only != true }}
         working-directory: android-app

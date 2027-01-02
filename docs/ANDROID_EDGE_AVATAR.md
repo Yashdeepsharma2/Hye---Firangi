@@ -25,3 +25,30 @@ The glow uses four narrow `TYPE_APPLICATION_OVERLAY` windows rather than a full-
 Before acceptance, test APIs 26/32/33/34/35 and representative OEMs: drag/snap/cancel/multitouch, tapping and accessibility actions, idle tuck and animation scale, preference restoration across rotation/restart, all small/large screens, edge/back gestures, system bars/cutouts/RTL/foldables, touch-through and Android 12 obscuring rules, overlay permission revocation, settings/consent interactions, panel/animation cleanup, process kill and two-minute stop. Test real voice state and privacy-safe capture hiding when those integrations exist. Independent security, usability and Play policy review remains necessary.
 
 See [internal overlay risk review](OVERLAY_RISK_REVIEW.md) for source-level security and accessibility limitations; independent review remains open.
+
+## New floating avatar source — not yet built or tested
+
+The previous edge-pill implementation described above was replaced in the
+working source with the user-supplied genie, converted into transparent WebP
+mouth-open and mouth-closed frames. The draggable overlay window is 84 × 84 dp;
+release keeps its bounded position rather than snapping to an edge. X/Y position
+is saved separately by orientation, with migration from the earlier side setting.
+It is constrained to Android's reported display area and 32 dp vertical margins;
+this is not a guarantee for system bars, gesture regions, cutouts, foldables,
+other apps or all OEM/window configurations. The larger touchable window can
+obscure/intercept other apps. The dashboard explicitly starts the preview and
+it retains the two-minute timeout, permission watch and separate STOP control.
+
+Only Firangi's own fixed-sample TTS and calculator-answer TTS notify the avatar
+on their `onStart`, stop, completion, error or timeout paths. While notified as
+speaking, the view alternates two mouth images; this is a visual approximation,
+not phoneme synchronization, detection of all device audio, or proof that sound
+was audible. It carries no speech content. Tapping the avatar opens only the
+existing labeled demo panel; it does not start listening, read another app,
+type, or execute tasks. Accessibility window retrieval and gestures remain
+explicitly disabled. There is no general assistant/automation implementation.
+
+The earlier emulator runs in this file tested the **old pill**, not this new
+source. The new image, drag, lifecycle, TTS signal, resource loading, safe
+placement, accessibility and overlay interactions require a fresh Android build,
+tests and physical-device/OEM review. Do not present this as production-ready.

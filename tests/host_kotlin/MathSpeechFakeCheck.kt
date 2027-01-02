@@ -6,10 +6,14 @@ import com.firangi.agent.core.safety.StopRegistry
 import com.firangi.agent.ui.math.MathSpeech
 import com.firangi.agent.ui.math.MathSpeechStatus
 import com.firangi.agent.voice.ForegroundPresence
+import com.firangi.agent.voice.TalkingIndicator
 import java.util.Locale
 
 fun main() {
     var status: MathSpeechStatus? = null
+    val talking = mutableListOf<Boolean>()
+    val listener: (Boolean) -> Unit = { talking.add(it) }
+    TalkingIndicator.subscribe(listener)
     val speech = MathSpeech(Context()) { status = it }
     val localEnglish = Voice("english-india", Locale("en", "IN"), false)
     val networkHindi = Voice("network-hindi", Locale("hi", "IN"), true)
@@ -28,11 +32,15 @@ fun main() {
     val first = TextToSpeech.last!!
     first.init(); Handler.drain()
     check(first.selected === localEnglish && first.utterance == "Result 25")
-    check(status == MathSpeechStatus.READING)
+    check(status == MathSpeechStatus.READING && talking.last() == false)
+    first.listener!!.onStart("other-utterance"); Handler.drain()
+    check(!talking.last())
+    first.listener!!.onStart("firangi-math-answer"); Handler.drain()
+    check(talking.last())
     StopRegistry.global.stop(); Handler.drain()
-    check(first.stopped && first.shutdown && status == MathSpeechStatus.STOPPED)
-    first.listener!!.onDone("firangi-math-answer"); Handler.drain()
-    check(status == MathSpeechStatus.STOPPED)
+    check(first.stopped && first.shutdown && status == MathSpeechStatus.STOPPED && !talking.last())
+    first.listener!!.onStart("firangi-math-answer"); first.listener!!.onDone("firangi-math-answer"); Handler.drain()
+    check(status == MathSpeechStatus.STOPPED && !talking.last())
 
     speech.play("1", false, "hi", StopRegistry.global.snapshot())
     val noVoice = TextToSpeech.last!!
@@ -51,5 +59,6 @@ fun main() {
     ForegroundPresence.activityResumed = false
     background.init(); Handler.drain()
     check(background.utterance == null && background.shutdown && status == MathSpeechStatus.STOPPED)
+    TalkingIndicator.unsubscribe(listener)
     println("Calculator speech fakes passed (no Android engine, device, privacy or accessibility validation).")
 }

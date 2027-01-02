@@ -44,7 +44,7 @@ class OverlayPermissionTest {
             Build.FINGERPRINT.contains("emulator") || Build.PRODUCT.contains("sdk"))
         wasAllowed = Settings.canDrawOverlays(context)
         context.stopService(Intent(context, OverlayService::class.java))
-        waitUntil { OverlayStatus.state.value != "Edge preview active (up to 2 minutes)" }
+        waitUntil { OverlayStatus.state.value != "Floating avatar preview active (up to 2 minutes)" }
     }
 
     @After fun cleanup() {
@@ -57,7 +57,7 @@ class OverlayPermissionTest {
         mode("allow")
         assertTrue(Settings.canDrawOverlays(context))
         context.startService(Intent(context, OverlayService::class.java))
-        waitUntil { OverlayStatus.state.value == "Edge preview active (up to 2 minutes)" }
+        waitUntil { OverlayStatus.state.value == "Floating avatar preview active (up to 2 minutes)" }
         context.stopService(Intent(context, OverlayService::class.java))
         waitUntil { OverlayStatus.state.value == "Stopped" }
     }
@@ -73,7 +73,7 @@ class OverlayPermissionTest {
         mode("allow")
         assertTrue(Settings.canDrawOverlays(context))
         context.startService(Intent(context, OverlayService::class.java))
-        waitUntil { OverlayStatus.state.value == "Edge preview active (up to 2 minutes)" }
+        waitUntil { OverlayStatus.state.value == "Floating avatar preview active (up to 2 minutes)" }
         mode("ignore")
         assertFalse(Settings.canDrawOverlays(context))
         waitUntil { OverlayStatus.state.value == "Overlay permission unavailable" }
@@ -82,10 +82,10 @@ class OverlayPermissionTest {
         mode("allow")
         assertTrue(Settings.canDrawOverlays(context))
         context.startService(Intent(context, OverlayService::class.java))
-        waitUntil { OverlayStatus.state.value == "Edge preview active (up to 2 minutes)" }
+        waitUntil { OverlayStatus.state.value == "Floating avatar preview active (up to 2 minutes)" }
         val started = SystemClock.uptimeMillis()
         val deadline = started + 140_000L
-        while (OverlayStatus.state.value == "Edge preview active (up to 2 minutes)" &&
+        while (OverlayStatus.state.value == "Floating avatar preview active (up to 2 minutes)" &&
             SystemClock.uptimeMillis() < deadline) SystemClock.sleep(200)
         val elapsed = SystemClock.uptimeMillis() - started
         assertTrue("Preview stopped before the timeout", elapsed >= 115_000L)

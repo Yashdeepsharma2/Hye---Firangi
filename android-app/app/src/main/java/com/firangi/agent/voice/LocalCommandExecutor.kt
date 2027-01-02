@@ -7,11 +7,14 @@ import android.content.IntentFilter
 import android.os.BatteryManager
 import android.provider.AlarmClock
 import android.provider.Settings
+import com.firangi.agent.core.safety.StopRegistry
 
 /** Must only be called after explicit confirmation, from a visible activity. */
 object LocalCommandExecutor {
     fun execute(context: Context, proposal: LocalProposal, flashlight: FlashlightControl? = null,
                 expectedEpoch: Long = -1L): String {
+        // Best-effort final check: an external action can still race a subsequent stop.
+        if (expectedEpoch >= 0 && StopRegistry.global.snapshot() != expectedEpoch) return "Action cancelled; review it again."
         val command = proposal.command
         if (command == LocalCommand.FLASHLIGHT_ON) return flashlight?.turnOn(expectedEpoch) ?: "Flashlight unavailable on this device."
         if (command == LocalCommand.FLASHLIGHT_OFF) return flashlight?.turnOff() ?: "Flashlight unavailable on this device."
@@ -49,6 +52,7 @@ object LocalCommandExecutor {
             LocalCommand.BATTERY -> return "Battery information unavailable."
             LocalCommand.FLASHLIGHT_ON, LocalCommand.FLASHLIGHT_OFF -> return "Flashlight unavailable on this device."
         }
+        if (expectedEpoch >= 0 && StopRegistry.global.snapshot() != expectedEpoch) return "Action cancelled; review it again."
         return try { context.startActivity(intent); "Requested ${proposal.label.lowercase(java.util.Locale.ROOT)}. The system app controls what happens next." }
         catch (_: ActivityNotFoundException) { "No compatible system app is available." }
         catch (_: SecurityException) { "The system did not allow this action." }

@@ -163,13 +163,13 @@ internal fun PermissionDashboardContent(secureStore: SecureStore, onBack: () -> 
         PermissionCard("Notifications", status.notifications, "Updates aur screen-session controls ke liye notifications chahiye. Individual channels bhi check karein.", statusTag = "notification_permission_status", actionTag = "notifications_setup") { explanation = "notifications" }
         Text("Screen-session channel: ${if (status.projectionChannel) "available or not created" else "blocked"}")
         Text("Microphone-test channel: ${if (status.microphoneChannel) "available or not created" else "blocked"}")
-        PermissionCard("Display over other apps", status.overlay, "Edge handle doosri apps ke upar dikhega; tap sirf visual wake preview hai. Voice start nahi hoti. Preview 2 minute mein band hota hai.", statusTag = "overlay_permission_status", actionTag = "overlay_setup") { explanation = "overlay" }
+        PermissionCard("Display over other apps", status.overlay, "Floating avatar doosri apps ke upar dikhega aur screen par drag ho sakta hai. Tap sirf visual preview hai, voice start nahi hoti. Firangi ke speech sample ya calculator speech ke dauran mouth animation dikh sakti hai. Preview 2 minute mein band hota hai.", statusTag = "overlay_permission_status", actionTag = "overlay_setup") { explanation = "overlay" }
         Text("Overlay: $overlay")
-        if (!OverlaySafety.mayShow()) Text("Edge preview screen session ke dauran band rahega; notification ya neeche se stop karein.")
+        if (!OverlaySafety.mayShow()) Text("Floating avatar preview screen session ke dauran band rahega; notification ya neeche se stop karein.")
         Button(enabled = status.overlay && OverlaySafety.mayShow(), onClick = {
             try { context.startService(Intent(context, OverlayService::class.java)) }
             catch (_: RuntimeException) { error = "Overlay start nahi hua. App ko saamne rakhein aur phir koshish karein." }
-        }) { Text("Start edge preview") }
+        }) { Text("Start floating avatar preview") }
         OutlinedButton(onClick = { context.stopService(Intent(context, OverlayService::class.java)) }) { Text("Stop overlay") }
         Button(onClick = { EmergencyStop.trigger(context) }) { Text("EMERGENCY STOP") }
         Text("Stop preview, mic test, speech previews, projection aur OTP task band karne ki koshish karta hai. Wake listening/automation abhi implement nahi hain.")

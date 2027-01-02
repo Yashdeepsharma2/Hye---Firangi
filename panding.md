@@ -4,7 +4,7 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 
 ## Numbered pending tasks — main checklist
 
-**Total: 820 individual tasks**: 217 completed aur 603 pending, 100 phases aur 5 shared categories mein. Partial code, mocks, drafts ya plans ko completion mat samjho. Ek task tabhi check/remove karo jab uska implementation aur zaroori verification poora ho; task numbers stable rakho.
+**Total: 820 individual tasks**: 213 completed aur 607 pending, 100 phases aur 5 shared categories mein. Partial code, mocks, drafts ya plans ko completion mat samjho. Ek task tabhi check/remove karo jab uska implementation aur zaroori verification poora ho; task numbers stable rakho.
 
 **Session-collation hardening (partial):** [Manual run #53139185548](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/53139185548) at `aec3472` passed backend/source, disposable single-node Mongo with no skips, container and planned failover jobs; Android jobs were in progress when recorded. Five live synthetic tests check user/owner session-touch races, profile reads and logout under case-insensitive collection defaults. The covered operations use explicit simple collation; unrelated authorization and mutations are not yet comprehensively audited. Local backend 1081 passed / 115 skipped; repository checks 57 passed. Earlier revision `34c6488` failed tests because a shared test fake had not been updated; corrected in `64e0ec1`. No task newly completed.
 
@@ -490,16 +490,16 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [ ] **Task 284:** Overlay WindowManager lifecycle device par test karo.
 - [ ] **Task 285:** Overlay Compose lifecycle device par test karo.
 - [x] **Task 286:** Overlay close aur timeout test karo. *API 35 emulator par explicit service stop aur actual two-minute timeout test pass hua. Run #52936597090 mein zero skips aur sirf unrelated feedback UI test fail hua; OEM lifecycle testing pending.*
-- [x] **Task 287:** Overlay rotation test karo. *API 35 emulator par active overlay service portrait → landscape → portrait changes ke baad active rahi. Run #52946636471; actual window geometry, saved position, accessibility aur OEM/device matrix alag pending.*
+- [ ] **Task 287:** Overlay rotation test karo. *API 35 emulator par active overlay service portrait → landscape → portrait changes ke baad active rahi. Run #52946636471; actual window geometry, saved position, accessibility aur OEM/device matrix alag pending.* *Avatar layout and orientation restoration changed; new behavior unverified.*
 - [x] **Task 288:** Overlay permission revoke test karo. *Running overlay ke liye wahi API 35 app-op revocation/stop instrumentation pass hui. Run #52933599589; physical devices alag pending.*
 - [x] **Task 289:** Task removal ke baad overlay behavior test karo. *API 35 emulator par activity se started active overlay, finishAndRemoveTask ke baad stopped report hua. Run #52946636471; OEM/physical-device aur compositor cleanup alag pending.*
 - [ ] **Task 290:** Overlay background reliability test karo.
 
 ### Phase 42 — Edge handle
 
-- [x] **Task 291:** Edge handle touch target test karo. *API 35 emulator measurement ne minimum 48dp width/height verify ki. Run #52935998081; OEM/touch usability alag pending.*
-- [x] **Task 292:** Edge handle accessibility target test karo. *API 35 emulator par click/focus, description aur move action semantics/callbacks verify hue. Run #52935998081; human TalkBack aur physical-device review alag pending.*
-- [x] **Task 293:** Edge handle drag aur snap test karo. *API 35 emulator par synthetic MotionEvents ne view drag/release callbacks aur nearest-edge geometry exercise ki. Run #52937163164; actual WindowManager touch, insets aur OEM device gestures alag pending.*
+- [ ] **Task 291:** Edge handle touch target test karo. *API 35 emulator measurement ne minimum 48dp width/height verify ki. Run #52935998081; OEM/touch usability alag pending.* *New 84dp avatar touch target source has not been built or tested.*
+- [ ] **Task 292:** Edge handle accessibility target test karo. *API 35 emulator par click/focus, description aur move action semantics/callbacks verify hue. Run #52935998081; human TalkBack aur physical-device review alag pending.* *New avatar semantics and positioning source has not been device tested.*
+- [ ] **Task 293:** Edge handle drag aur snap test karo. *API 35 emulator par synthetic MotionEvents ne view drag/release callbacks aur nearest-edge geometry exercise ki. Run #52937163164; actual WindowManager touch, insets aur OEM device gestures alag pending.* *New avatar is free-drag, not edge-snap; new behavior unverified.*
 - [ ] **Task 294:** Edge handle gestures aur OEM behavior test karo.
 - [ ] **Task 295:** Edge handle ko real wake/task state se connect karo.
 
@@ -805,20 +805,20 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [ ] **Task 503:** Safe scroll execution implement/test karo.
 - [ ] **Task 504:** Safe navigation execution implement/test karo.
 - [ ] **Task 505:** Action settle delays implement/test karo.
-- [ ] **Task 506:** Post-action verification implement/test karo.
-- [ ] **Task 507:** Action-time freshness enforce/test karo.
-- [ ] **Task 508:** Allowed packages enforce/test karo.
+- [ ] **Task 506:** Post-action verification implement/test karo. *Partial source: local-command queue next step se pehle user-reported manual check maangti hai; yeh independent verification nahi hai. Actual actions/device tests pending.*
+- [ ] **Task 507:** Action-time freshness enforce/test karo. *Partial source: local-command confirmation par Stop epoch aur foreground recheck hota hai; target window/node freshness aur execution race tests pending hain.*
+- [ ] **Task 508:** Allowed packages enforce/test karo. *Standalone read-only app identity snapshot source add hua; live window/package enforcement ya allowlist implement nahi hai.*
 - [ ] **Task 509:** Action race handling test karo.
 - [ ] **Task 510:** Stop aur cancellation safety prove karo.
 - [x] **Task 511:** Safety proof se pehle executor disabled rakho. *Accessibility manifest mein window retrieval aur gesture capability disabled; preview executor all action types deny karta hai. Source tests aur Android debug/JVM build run #52898320637 passed; future executor enablement aur safety proof pending.*
 
 ### Phase 74 — Text/apps
 
-- [ ] **Task 512:** Unicode text input safely implement/test karo. *Code progress: Synthetic type preview mein additional bidi markers reject hote hain; actual Unicode input aur device tests pending hain.*
-- [ ] **Task 513:** Policy-safe text fallback implement karo.
+- [ ] **Task 512:** Unicode text input safely implement/test karo. *Partial: user-authored Unicode text ka explicitly confirmed Android share-sheet handoff source add hua; yeh arbitrary app fields mein typing nahi karta. Code aur tests unverified; actual typing aur device review pending.*
+- [ ] **Task 513:** Policy-safe text fallback implement karo. *Partial source: explicit text review ke baad user-selected app ko share-sheet handoff; no clipboard, auto-fill ya recipient selection. Source/tests unverified aur actual platform/provider review pending.*
 - [ ] **Task 514:** Explicit user-selected app matching implement karo.
 - [ ] **Task 515:** PackageManager visibility verify karo.
-- [ ] **Task 516:** Selected app package verify karo.
+- [ ] **Task 516:** Selected app package verify karo. *Partial source: manually entered package ka read-only local UID/current-signer snapshot aur recheck add hua; Stop/Clear par snapshot invalidation aur test source add hua; package visibility, independent trust, actual selected/foreground app binding aur tests pending. docs/APP_TARGET_IDENTITY.md.*
 - [ ] **Task 517:** Text/app paths mein no-secret logging test karo.
 
 ### Phase 75 — Human verification
@@ -857,10 +857,10 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [ ] **Task 540:** Think stage ko real task/session se integrate karo.
 - [ ] **Task 541:** Act stage ko real task/session se integrate karo.
 - [ ] **Task 542:** Verify stage ko real task/session se integrate karo.
-- [ ] **Task 543:** Task step caps enforce/test karo.
+- [ ] **Task 543:** Task step caps enforce/test karo. *Partial source: reviewed local-command queue mein max five steps; general agent tasks aur verification pending.*
 - [ ] **Task 544:** General loop detection implement/test karo.
-- [ ] **Task 545:** Task status aur error/abort handling implement karo.
-- [ ] **Task 546:** Task lifecycle aur emergency stop integrate/test karo.
+- [ ] **Task 545:** Task status aur error/abort handling implement karo. *Partial source: local reviewed command queue reports request/uncertainty and clear; general task execution aur post-action verification pending.*
+- [ ] **Task 546:** Task lifecycle aur emergency stop integrate/test karo. *Partial source: local queue cancels on pause/dispose or stop epoch and invalidates pending reviews; tests unrun, general task lifecycle aur already-dispatched work cancellation pending.*
 
 ### Phase 79 — Risk guard
 
@@ -1508,8 +1508,8 @@ Neeche purana phase-wise consolidated summary aur uske baad historical progress 
 | Phase 39: foreground service/OEM | ⏳ Source/guidance; device and policy pending | Projection notification pause/stop, optional battery settings. |
 | Phase 40: optional permissions | ⏳ Partial; future features pending | In-memory revocation warning; no contacts/calls/camera/media/calendar/SMS features. |
 | Phase 41: overlay service | ⏳ Preview source; Android/device pending | Short-lived WindowManager/Compose service; edge preview added in Phase 42. |
-| Phase 42: edge handle | ⏳ Preview source; real wake/device pending | Drag/snap aur tap-to-preview; no audio activation. |
-| Phase 43: edge tuck | ⏳ Source; device/gesture tests pending | Idle dim/tuck aur orientation-specific placement. |
+| Phase 42: floating avatar | ⏳ New source unverified; real wake/device pending | Free drag and tap-to-preview; no audio activation. |
+| Phase 43: edge tuck | ⏳ Changed; device/gesture tests pending | Tuck removed; new free-position placement is unverified. |
 | Phase 44: glow border | ⏳ Preview only; voice/touch/device pending | Four non-touchable windows respond to demo states; passthrough not guaranteed. |
 | Phase 45: avatar states | ⏳ Preview only; real state/device pending | Eight demo states, no assistant actions. |
 | Phase 46: status pill | ⏳ Preview source; live state/device pending | English/Hindi/Hinglish demo labels. |

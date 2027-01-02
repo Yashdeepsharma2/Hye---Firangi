@@ -58,26 +58,26 @@ class OverlayTaskRemovalTest {
                 context.resources.configuration.orientation == Configuration.ORIENTATION_PORTRAIT
             }
             scenario.onActivity { it.startService(Intent(it, OverlayService::class.java)) }
-            waitFor("Overlay should start in portrait") { OverlayStatus.state.value == "Edge preview active (up to 2 minutes)" }
+            waitFor("Overlay should start in portrait") { OverlayStatus.state.value == "Floating avatar preview active (up to 2 minutes)" }
             scenario.onActivity { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE }
             waitFor("Landscape configuration should be active") {
                 context.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
             }
             InstrumentationRegistry.getInstrumentation().waitForIdleSync()
-            assertTrue("Overlay should remain active in landscape", OverlayStatus.state.value == "Edge preview active (up to 2 minutes)")
+            assertTrue("Overlay should remain active in landscape", OverlayStatus.state.value == "Floating avatar preview active (up to 2 minutes)")
             scenario.onActivity { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT }
             waitFor("Portrait configuration should return") {
                 context.resources.configuration.orientation == Configuration.ORIENTATION_PORTRAIT
             }
             InstrumentationRegistry.getInstrumentation().waitForIdleSync()
-            assertTrue("Overlay should remain active in portrait", OverlayStatus.state.value == "Edge preview active (up to 2 minutes)")
+            assertTrue("Overlay should remain active in portrait", OverlayStatus.state.value == "Floating avatar preview active (up to 2 minutes)")
         }
     }
 
     @Test fun removingActivityTaskStopsOverlayService() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             scenario.onActivity { it.startService(Intent(it, OverlayService::class.java)) }
-            waitFor("Overlay must start before task removal") { OverlayStatus.state.value == "Edge preview active (up to 2 minutes)" }
+            waitFor("Overlay must start before task removal") { OverlayStatus.state.value == "Floating avatar preview active (up to 2 minutes)" }
             scenario.onActivity { it.finishAndRemoveTask() }
             waitFor("Overlay should stop after the activity task is removed") { OverlayStatus.state.value == "Stopped" }
         }

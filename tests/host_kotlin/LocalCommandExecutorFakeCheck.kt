@@ -7,6 +7,7 @@ import android.provider.AlarmClock
 import android.provider.Settings
 import com.firangi.agent.voice.LocalCommandExecutor
 import com.firangi.agent.voice.LocalCommands
+import com.firangi.agent.core.safety.StopRegistry
 
 private class FakeContext : Context() {
     var started: Intent? = null
@@ -60,6 +61,11 @@ fun main() {
         check(context.started?.extras?.isEmpty() == true)
     }
     check(LocalCommands.parse("open calculator now") == null)
+    context.started = null
+    val beforeStop = StopRegistry.global.snapshot()
+    StopRegistry.global.stop()
+    check(LocalCommandExecutor.execute(context, LocalCommands.parse("wifi settings")!!, expectedEpoch = beforeStop) == "Action cancelled; review it again.")
+    check(context.started == null)
     context.error = ActivityNotFoundException()
     check(LocalCommandExecutor.execute(context, LocalCommands.parse("timer 1 minute")!!) == "No compatible system app is available.")
     context.error = SecurityException()

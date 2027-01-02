@@ -1,6 +1,8 @@
 package com.firangi.agent.overlay
 
 import android.content.Context
+import android.graphics.BitmapFactory
+import com.firangi.agent.R
 import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.View
@@ -15,6 +17,15 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class EdgeHandleViewTest {
+    @Test fun transparentFramesExistAndDifferAtTheMouth() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val open = requireNotNull(BitmapFactory.decodeResource(context.resources, R.drawable.firangi_genie_open))
+        val closed = requireNotNull(BitmapFactory.decodeResource(context.resources, R.drawable.firangi_genie_closed))
+        assertEquals(open.width, closed.width)
+        assertEquals(open.height, closed.height)
+        assertTrue(open.hasAlpha() && closed.hasAlpha())
+        assertTrue(!open.sameAs(closed))
+    }
     @Test fun accessibilityActionsAreForwarded() {
         InstrumentationRegistry.getInstrumentation().runOnMainSync {
             val context = ApplicationProvider.getApplicationContext<Context>()
@@ -70,7 +81,7 @@ class EdgeHandleViewTest {
             } finally { info.recycle() }
         }
     }
-    @Test fun syntheticDragReleasesIntoNearestEdgeGeometry() {
+    @Test fun syntheticDragKeepsReleasedPosition() {
         InstrumentationRegistry.getInstrumentation().runOnMainSync {
             val context = ApplicationProvider.getApplicationContext<Context>()
             val screenWidth = 1080; val targetWidth = 100
@@ -81,7 +92,6 @@ class EdgeHandleViewTest {
                 y = EdgeGeometry.clampY(nextY, 1920, 160, 40)
                 view.windowX = x; view.windowY = y
             }, onRelease = {
-                x = EdgeGeometry.x(EdgeGeometry.nearestSide(x, screenWidth, targetWidth), screenWidth, targetWidth)
                 view.windowX = x; releases++
             }, onWake = { throw AssertionError("Drag must not wake preview") }, onSwitchEdge = {}, onNudge = {})
             view.windowX = x; view.windowY = y
@@ -93,7 +103,7 @@ class EdgeHandleViewTest {
             event(MotionEvent.ACTION_DOWN, 10f, 10f)
             event(MotionEvent.ACTION_MOVE, 810f, 110f)
             event(MotionEvent.ACTION_UP, 810f, 110f)
-            assertEquals(980, x); assertEquals(600, y); assertEquals(1, releases)
+            assertEquals(800, x); assertEquals(600, y); assertEquals(1, releases)
             event(MotionEvent.ACTION_DOWN, 810f, 110f)
             event(MotionEvent.ACTION_MOVE, 10f, 10f)
             event(MotionEvent.ACTION_UP, 10f, 10f)
