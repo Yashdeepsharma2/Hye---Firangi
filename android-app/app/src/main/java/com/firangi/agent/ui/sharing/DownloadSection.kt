@@ -35,7 +35,7 @@ import com.firangi.agent.voice.ForegroundPresence
 @Composable
 fun DownloadSection() {
     val context = LocalContext.current
-    DownloadSectionContent { AndroidDownload.enqueue(context, it) }
+    DownloadSectionContent { AndroidDownload.enqueue(context, it) != null }
 }
 
 @Composable

@@ -78,6 +78,6 @@ class DownloadUiTest {
         val missing = object : ContextWrapper(base) {
             override fun getSystemService(name: String): Any? = null
         }
-        assertFalse(AndroidDownload.enqueue(missing, DownloadSpec.parse("https://example.com/file", "file.txt")!!))
+        assertNull(AndroidDownload.enqueue(missing, DownloadSpec.parse("https://example.com/file", "file.txt")!!))
     }
 }
