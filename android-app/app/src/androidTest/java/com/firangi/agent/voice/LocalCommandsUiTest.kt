@@ -241,6 +241,24 @@ class LocalCommandsUiTest {
         compose.waitForIdle()
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val ui = instrumentation.uiAutomation
+        fun restoreTestActivity() {
+            // Some Settings screens add intermediate activities. Restore the
+            // test app before opening the next one or ending this test.
+            val appPackages = setOf(instrumentation.targetContext.packageName, instrumentation.context.packageName)
+            repeat(6) {
+                ui.waitForIdle(250, 5_000)
+                val root = ui.rootInActiveWindow
+                val foreground = root?.packageName?.toString()
+                root?.recycle()
+                if (foreground in appPackages) return
+                check(ui.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK))
+            }
+            ui.waitForIdle(250, 5_000)
+            val root = ui.rootInActiveWindow
+            val foreground = root?.packageName?.toString()
+            root?.recycle()
+            check(foreground in appPackages) { "Could not return to test activity after Settings" }
+        }
         val phrases = listOf("wifi settings", "bluetooth settings", "sound settings", "display settings",
             "accessibility settings", "notification settings", "location settings", "airplane mode settings", "device settings")
         for (phrase in phrases) {
@@ -258,8 +276,7 @@ class LocalCommandsUiTest {
                 event.recycle()
                 assertTrue("Settings did not accept $phrase", outcome.contains("system app controls"))
             } finally {
-                ui.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK)
-                instrumentation.waitForIdleSync()
+                restoreTestActivity()
             }
         }
     }
