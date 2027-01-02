@@ -1,4 +1,4 @@
-# User-directed app identity comparison — unverified source
+# User-directed app identity comparison — limited emulator tests
 
 The local tools source adds an optional read-only identity snapshot for a
 manually entered package: package name, Android UID and SHA-256 digest of its
@@ -24,6 +24,8 @@ binding is implemented. Results are process-local and are not authorization for
 an accessibility action. The setup-only accessibility service still cannot
 retrieve windows or perform gestures, and general automation remains disabled.
 
-Pure identity comparison/validation tests, synthetic UI cancellation tests and one
-own-app PackageManager instrumentation case have been written but **not run**. No third-party app, OEM, multi-profile, package update,
-reinstall, race, independent security review or physical device is verified.
+Run [#53303896275](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/53303896275)
+passed pure comparison/validation tests, six synthetic UI/own-app PackageManager
+instrumentation cases and Android debug assembly on API 35. These tests do not
+verify third-party packages, OEMs, multi-profile, package updates/reinstalls,
+all races, independent security or physical devices.

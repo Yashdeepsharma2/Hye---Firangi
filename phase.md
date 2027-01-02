@@ -194,9 +194,9 @@
 
 - **Phase 41 — Overlay service: ⏳ Short-lived preview source; Android verification pending.**
   - ✅ Explicitly started non-exported WindowManager/Compose preview, lifecycle owners, rotation clamping, close/timeout cleanup.
-  - ⏳ New avatar preview source, permission revocation, rotation, OEM/device and accessibility testing remain unverified.
+  - ✅ New genie preview resource, synthetic touch/accessibility view checks, overlay permission cases and rotation service status passed API 35 emulator run #53303896275; actual window placement/touch, human TalkBack and OEM/physical-device testing remain pending.
 - **Phase 42 — Floating avatar: ⏳ New preview source; real wake and device verification pending.**
-  - ⏳ User artwork is now a transparent, freely draggable preview; selected Firangi TTS callbacks drive two mouth frames. This source has not been built/tested. Tap opens only a demo panel; no microphone or assistant starts.
+  - ⏳ User artwork is now a transparent, freely draggable preview; selected Firangi TTS callbacks drive two mouth frames. Android debug build and limited synthetic checks passed #53303896275, but audible synchronization and device behavior remain unverified. Tap opens only a demo panel; no microphone or assistant starts.
 - **Phase 43 — Positioning: ⏳ New source; device verification pending.**
   - ⏳ Tuck/snap was replaced by orientation-specific X/Y placement with clamping. Insets, foldables, gesture conflicts, persistence/rotation and actual accessibility/device testing remain pending.
 - **Phase 44 — Glow border: ⏳ Visual preview only; real voice and touch verification pending.**

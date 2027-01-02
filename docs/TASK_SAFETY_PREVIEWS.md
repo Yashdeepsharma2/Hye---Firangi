@@ -1,6 +1,6 @@
 # Task safety and privacy previews (phases 76–80)
 
-**Newer partial source:** `docs/USER_REVIEWED_TASKS.md` describes the unverified reviewed local-command queue and user-controlled text share handoff. They do not implement cross-app typing or general agent execution. Some earlier historical descriptions below predate those changes.
+**Newer partial source:** `docs/USER_REVIEWED_TASKS.md` describes the reviewed local-command queue and user-controlled text share handoff, with limited synthetic API 35 emulator tests in run #53303896275. They do not implement cross-app typing or general agent execution. Some earlier historical descriptions below predate those changes.
 
 These phases remain **partial**. The backend previews in `app/services/task_preview.py` are disconnected from all routes, models and Android features. They are simulations, not guards around real automation. The Android accessibility service remains setup-only, the action executor rejects every request, and the agent endpoints continue to return 503 after authentication/rate limiting. No trustworthy atomic quota guard or device attestation exists.
 

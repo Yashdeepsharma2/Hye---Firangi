@@ -31,7 +31,7 @@ physical-device, OEM, redirect-policy, large-file, integrity or arbitrary-provid
 review. No user's URL or file was used for the test. The GitHub favicon is
 untrusted test data and is never executed.
 
-## Unverified follow-up: in-screen status and removal
+## In-screen status and removal — limited emulator tests
 
 Source changes now retain only the latest DownloadManager ID in memory while
 this screen remains open. A user can manually query a sanitized status or review
@@ -41,6 +41,7 @@ removal. An uncertain result is not automatically repeated; the user is directed
 to Android Downloads. Forgetting the control, pausing, or closing the screen
 clears the ID without cancelling the system download. Submission, query and
 removal run off the main thread; the UI invalidates late results on pause.
-Already-sent system calls can still finish after pause or Stop. These follow-up
-source changes and their added test cases have **not been built or verified**;
-run #53249405703 only covers the earlier implementation above.
+Already-sent system calls can still finish after pause or Stop. [Run #53303896275](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/53303896275)
+built these changes and passed eight UI cases using injected fake download
+controllers, plus one separate real fixed-public-file DownloadManager test. The
+fake status/removal cases do not establish actual provider/OEM behavior.

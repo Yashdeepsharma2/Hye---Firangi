@@ -4,7 +4,9 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 
 ## Numbered pending tasks — main checklist
 
-**Total: 820 individual tasks**: 213 completed aur 607 pending, 100 phases aur 5 shared categories mein. Partial code, mocks, drafts ya plans ko completion mat samjho. Ek task tabhi check/remove karo jab uska implementation aur zaroori verification poora ho; task numbers stable rakho.
+**Total: 820 individual tasks**: 218 completed aur 602 pending, 100 phases aur 5 shared categories mein. Partial code, mocks, drafts ya plans ko completion mat samjho. Ek task tabhi check/remove karo jab uska implementation aur zaroori verification poora ho; task numbers stable rakho.
+
+**Latest Android debug verification:** [Run #53303896275](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/53303896275) on `ee8ec3d` passed Android debug assembly, JVM/host checks and 145 API 35 emulator cases with zero failures/skips. The genie resource, synthetic drag/accessibility callbacks, overlay rotation activity status, fake local task and identity tests and download checks were exercised; this is not real-device/OEM, TalkBack, arbitrary third-party app or production safety evidence. [APK-only run #53303893901](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/53303893901) built a development debug APK from the same commit. Local branding/foundation checks: 28 passed, 7 subtests passed. Tasks 287, 291, 292, 293 (free drag replacing snap at user request) and 533 restored as qualified complete. Cross-app accessibility/typing remains disabled.
 
 **Session-collation hardening (partial):** [Manual run #53139185548](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/53139185548) at `aec3472` passed backend/source, disposable single-node Mongo with no skips, container and planned failover jobs; Android jobs were in progress when recorded. Five live synthetic tests check user/owner session-touch races, profile reads and logout under case-insensitive collection defaults. The covered operations use explicit simple collation; unrelated authorization and mutations are not yet comprehensively audited. Local backend 1081 passed / 115 skipped; repository checks 57 passed. Earlier revision `34c6488` failed tests because a shared test fake had not been updated; corrected in `64e0ec1`. No task newly completed.
 
@@ -490,16 +492,16 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [ ] **Task 284:** Overlay WindowManager lifecycle device par test karo.
 - [ ] **Task 285:** Overlay Compose lifecycle device par test karo.
 - [x] **Task 286:** Overlay close aur timeout test karo. *API 35 emulator par explicit service stop aur actual two-minute timeout test pass hua. Run #52936597090 mein zero skips aur sirf unrelated feedback UI test fail hua; OEM lifecycle testing pending.*
-- [ ] **Task 287:** Overlay rotation test karo. *API 35 emulator par active overlay service portrait → landscape → portrait changes ke baad active rahi. Run #52946636471; actual window geometry, saved position, accessibility aur OEM/device matrix alag pending.* *Avatar layout and orientation restoration changed; new behavior unverified.*
+- [x] **Task 287:** Overlay rotation test karo. *API 35 emulator par genie overlay service portrait → landscape → portrait changes ke dauran active rahi; run #53303896275. Actual window geometry, saved position aur physical/OEM matrix alag pending.*
 - [x] **Task 288:** Overlay permission revoke test karo. *Running overlay ke liye wahi API 35 app-op revocation/stop instrumentation pass hui. Run #52933599589; physical devices alag pending.*
 - [x] **Task 289:** Task removal ke baad overlay behavior test karo. *API 35 emulator par activity se started active overlay, finishAndRemoveTask ke baad stopped report hua. Run #52946636471; OEM/physical-device aur compositor cleanup alag pending.*
 - [ ] **Task 290:** Overlay background reliability test karo.
 
 ### Phase 42 — Edge handle
 
-- [ ] **Task 291:** Edge handle touch target test karo. *API 35 emulator measurement ne minimum 48dp width/height verify ki. Run #52935998081; OEM/touch usability alag pending.* *New 84dp avatar touch target source has not been built or tested.*
-- [ ] **Task 292:** Edge handle accessibility target test karo. *API 35 emulator par click/focus, description aur move action semantics/callbacks verify hue. Run #52935998081; human TalkBack aur physical-device review alag pending.* *New avatar semantics and positioning source has not been device tested.*
-- [ ] **Task 293:** Edge handle drag aur snap test karo. *API 35 emulator par synthetic MotionEvents ne view drag/release callbacks aur nearest-edge geometry exercise ki. Run #52937163164; actual WindowManager touch, insets aur OEM device gestures alag pending.* *New avatar is free-drag, not edge-snap; new behavior unverified.*
+- [x] **Task 291:** Edge handle touch target test karo. *API 35 emulator par genie view ka minimum 48dp measured target verify hua; run #53303896275. Real touch delivery aur OEM usability alag pending.*
+- [x] **Task 292:** Edge handle accessibility target test karo. *API 35 emulator par genie view focus/click, description aur move actions/callbacks verify hue; run #53303896275. Human TalkBack aur physical-device review pending.*
+- [x] **Task 293:** Edge handle drag test karo (user-requested free positioning replaces edge snap). *API 35 emulator par synthetic MotionEvents aur callbacks ne drag/released position exercise ki; run #53303896275. Actual WindowManager touch/insets aur OEM gestures alag pending; automatic edge snap intentionally removed.*
 - [ ] **Task 294:** Edge handle gestures aur OEM behavior test karo.
 - [ ] **Task 295:** Edge handle ko real wake/task state se connect karo.
 
@@ -814,8 +816,8 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 
 ### Phase 74 — Text/apps
 
-- [ ] **Task 512:** Unicode text input safely implement/test karo. *Partial: user-authored Unicode text ka explicitly confirmed Android share-sheet handoff source add hua; yeh arbitrary app fields mein typing nahi karta. Code aur tests unverified; actual typing aur device review pending.*
-- [ ] **Task 513:** Policy-safe text fallback implement karo. *Partial source: explicit text review ke baad user-selected app ko share-sheet handoff; no clipboard, auto-fill ya recipient selection. Source/tests unverified aur actual platform/provider review pending.*
+- [ ] **Task 512:** Unicode text input safely implement/test karo. *Partial: user-authored Unicode text ka explicitly confirmed Android share-sheet handoff source add hua; yeh arbitrary app fields mein typing nahi karta. API 35 injected UI tests pass #53303896275; actual typing aur device review pending.*
+- [ ] **Task 513:** Policy-safe text fallback implement karo. *Partial source: explicit text review ke baad user-selected app ko share-sheet handoff; no clipboard, auto-fill ya recipient selection. API 35 injected UI tests pass #53303896275; actual chooser/provider review pending.*
 - [ ] **Task 514:** Explicit user-selected app matching implement karo.
 - [ ] **Task 515:** PackageManager visibility verify karo.
 - [ ] **Task 516:** Selected app package verify karo. *Partial source: manually entered package ka read-only local UID/current-signer snapshot aur recheck add hua; Stop/Clear par snapshot invalidation aur test source add hua; package visibility, independent trust, actual selected/foreground app binding aur tests pending. docs/APP_TARGET_IDENTITY.md.*
@@ -844,7 +846,7 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 
 - [ ] **Task 531:** Browser error handling implement/test karo. *Code progress: Synthetic failed-observation handoff sequencing add hui; real browser error handling pending hai.*
 - [ ] **Task 532:** Form error handling implement/test karo. *Code progress: Synthetic failed-observation handoff sequencing add hui; real form error handling pending hai.*
-- [ ] **Task 533:** User-controlled download flow implement/test karo. *Previous version verified in #53249405703; subsequent async enqueue, status and explicit removal source changes are not yet built or tested. Android 10+ par user HTTPS link aur filename review karke alag confirmation se DownloadManager request karta hai. API 35 emulator par fixed public GitHub HTTPS file actually download aur cleanup hua; synthetic UI tests confirm/cancel, invalid/stale aur unavailable cases cover karte hain. Run #53249405703. Redirects, size/integrity, physical devices aur doosre providers verify nahi hue; system download Stop ke baad bhi chal sakta hai. See docs/USER_DOWNLOAD.md.*
+- [x] **Task 533:** User-controlled download flow implement/test karo. *API 35 emulator run #53303896275 mein eight injected UI cases aur ek real fixed-public-HTTPS DownloadManager fetch/cleanup pass hue. Status/removal UI fake tested hai, arbitrary URLs, redirects, integrity, physical devices aur providers verify nahi hue; system request Stop ke baad bhi chal sakti hai. See docs/USER_DOWNLOAD.md.*
 - [x] **Task 534:** User-controlled share flow implement/test karo. *Ek openable file user select karta hai aur separate confirmation ke baad Android share sheet request hoti hai; synthetic Compose tests cancel, stale selection, stop, denied permission aur failure cover karte hain (#53151657465). Actual picker/chooser, recipient apps aur physical devices unverified; delivery ya recipient identity guarantee nahi. See docs/USER_FILE_SHARE.md.*
 - [x] **Task 535:** Shared URI scope test karo. *API 35 emulator par separate test APK receiver ne selected synthetic URI read kiya; sibling URI aur write access deny hue. Single read-only URI intent/clip flags bhi inspect hue (#53151657465). Actual share-sheet routing, third-party providers, long-lived grants aur physical devices pending. See docs/USER_FILE_SHARE.md.*
 - [ ] **Task 536:** Recipient confirmation test karo. *User Android share sheet mein app select karta hai; destination ke andar real recipient ki confirmation/identity app verify nahi karta, aur actual chooser/recipient behavior test nahi hua.*
@@ -860,7 +862,7 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [ ] **Task 543:** Task step caps enforce/test karo. *Partial source: reviewed local-command queue mein max five steps; general agent tasks aur verification pending.*
 - [ ] **Task 544:** General loop detection implement/test karo.
 - [ ] **Task 545:** Task status aur error/abort handling implement karo. *Partial source: local reviewed command queue reports request/uncertainty and clear; general task execution aur post-action verification pending.*
-- [ ] **Task 546:** Task lifecycle aur emergency stop integrate/test karo. *Partial source: local queue cancels on pause/dispose or stop epoch and invalidates pending reviews; tests unrun, general task lifecycle aur already-dispatched work cancellation pending.*
+- [ ] **Task 546:** Task lifecycle aur emergency stop integrate/test karo. *Partial source: local queue cancels on pause/dispose or stop epoch and invalidates pending reviews; API 35 fake UI tests pass #53303896275, general task lifecycle aur already-dispatched work cancellation pending.*
 
 ### Phase 79 — Risk guard
 

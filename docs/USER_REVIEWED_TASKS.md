@@ -1,4 +1,4 @@
-# Reviewed local steps and text handoff — unverified source
+# Reviewed local steps and text handoff — limited emulator tests
 
 This is **not a general assistant**, autonomous agent or cross-app automation.
 The accessibility service still cannot read windows or dispatch gestures and no
@@ -35,10 +35,11 @@ review clear on pause/dispose or request; immutable strings and OS copies cannot
 be securely erased. A stale Stop epoch rejects confirmation; an already-requested
 handoff cannot be recalled. No automatic retry or delivery confirmation is made.
 
-JVM and injected Compose test sources have been added, but **no tests or Android
-build have been run for these changes**. Actual intents, recipient apps, IME,
-accessibility, lifecycle, background races, OEM behavior and physical devices
-remain unverified. Do not treat these changes as a completed production task
+Run [#53303896275](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/53303896275)
+passed Android debug/JVM checks and API 35 emulator cases, including four
+injected text-share UI and three fake local-task UI cases. Actual chooser and
+recipient apps, IME, general accessibility, lifecycle races, OEM behavior and
+physical devices remain unverified. Do not treat these changes as a completed production task
 system or proof that a user-facing action happened.
 
 ## App identity comparison

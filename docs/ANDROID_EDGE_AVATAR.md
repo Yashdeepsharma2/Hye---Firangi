@@ -2,6 +2,9 @@
 
 **Experimental, not a production assistant.** Selected debug builds and synthetic API 35 emulator tests have run (see tracker); physical-device and production release checks have not. Manual wake, avatar states and border colors are **visual previews only**: they do not start the microphone, listen for speech, process OTPs, run tasks or call the backend. The real wake engine, voice-state wiring, task state machine, capture safety and background reliability remain later work. Do not infer that a preview label describes an actual action.
 
+The older pill/snap descriptions below are historical; the current genie uses
+the free-positioning behavior described in the final section.
+
 ## Using the short-lived preview
 
 In the Permission dashboard, explicitly grant display-over-other-apps permission and choose **Start edge preview**. The non-exported overlay service starts only from a user action; it is not a foreground service and can be killed by Android, when the app task is removed, on lockout/sign-out, or by its two-minute timer. **Stop overlay** on the dashboard closes it. The panel, floating STOP window and dashboard provide stop controls; the panel also has **Close panel**. Opening system settings from the dashboard and requesting screen-capture consent stops this preview first. This is not universal protection against overlays obscuring other applications or system surfaces; The current no-frame projection session blocks and removes this app's overlay; actual screenshot/action integration and verified capture safety remain pending.
@@ -26,7 +29,7 @@ Before acceptance, test APIs 26/32/33/34/35 and representative OEMs: drag/snap/c
 
 See [internal overlay risk review](OVERLAY_RISK_REVIEW.md) for source-level security and accessibility limitations; independent review remains open.
 
-## New floating avatar source — not yet built or tested
+## Genie floating avatar — limited emulator verification
 
 The previous edge-pill implementation described above was replaced in the
 working source with the user-supplied genie, converted into transparent WebP
@@ -48,7 +51,10 @@ existing labeled demo panel; it does not start listening, read another app,
 type, or execute tasks. Accessibility window retrieval and gestures remain
 explicitly disabled. There is no general assistant/automation implementation.
 
-The earlier emulator runs in this file tested the **old pill**, not this new
-source. The new image, drag, lifecycle, TTS signal, resource loading, safe
-placement, accessibility and overlay interactions require a fresh Android build,
-tests and physical-device/OEM review. Do not present this as production-ready.
+Run [#53303896275](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/53303896275)
+built the new source and passed 145 API 35 emulator cases without skips. Five
+view tests include frame decoding, synthetic drag and accessibility callbacks;
+an activity test checks service status through rotation. JVM and fake speech
+checks also passed. These do not prove actual overlay touch delivery, position
+restoration, audible speech synchronization, TalkBack, placement on all devices,
+or physical-device/OEM behavior. Do not present this as production-ready.
