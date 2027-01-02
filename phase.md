@@ -318,9 +318,9 @@
 - **Phase 79 — Risk guard: ⏳ Advice and reminders only.**
   - ✅ Explicit risk labels recommend confirmation; unknown labels stop; informational document reminders.
   - ⏳ No automatic risk detection, actual confirmation enforcement, masked/full ID selector or PDF handling.
-- **Phase 80 — Document and privacy UI: ⏳ Static reminders only.**
+- **Phase 80 — Document and privacy UI: ⏳ Partial; recent source changes unverified.**
   - ✅ Privacy reminders and no-document-content placeholder.
-  - ⏳ Camera math, PDF reader/translator, history, real redaction and privacy controls remain unimplemented.
+  - ⏳ Source adds a user-confirmed external PDF viewer handoff and temporary calculator answer list; neither has been built or tested, and neither is a general PDF reader or durable history. Camera math, PDF translation, real redaction and privacy controls remain unimplemented.
 
 ## Module 9 — Plans, billing aur owner admin (81–90)
 

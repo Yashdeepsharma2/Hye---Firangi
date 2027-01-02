@@ -10,7 +10,7 @@ keyboard, Android, network and receiving server may retain copies. Do not enter
 private URLs or tokens.
 
 Android owns the transfer, network, redirect handling, notifications and public
-file; pressing Firangi's Stop after enqueue does not cancel it. Users must use
+file; pressing Firangi's Stop after enqueue does not cancel it. Users can use
 Android Downloads to monitor or cancel, verify the source and avoid opening
 untrusted files. Firangi does not verify redirect destinations or DNS, enforce a
 file-size limit, inspect content, confirm integrity or install a file. Android
@@ -30,3 +30,17 @@ emulator network outage can fail it. It is one fixed public endpoint, not a
 physical-device, OEM, redirect-policy, large-file, integrity or arbitrary-provider
 review. No user's URL or file was used for the test. The GitHub favicon is
 untrusted test data and is never executed.
+
+## Unverified follow-up: in-screen status and removal
+
+Source changes now retain only the latest DownloadManager ID in memory while
+this screen remains open. A user can manually query a sanitized status or review
+a separate confirmation before requesting removal. Android's removal can delete
+the file even if it has already completed, and does not guarantee secure
+removal. An uncertain result is not automatically repeated; the user is directed
+to Android Downloads. Forgetting the control, pausing, or closing the screen
+clears the ID without cancelling the system download. Submission, query and
+removal run off the main thread; the UI invalidates late results on pause.
+Already-sent system calls can still finish after pause or Stop. These follow-up
+source changes and their added test cases have **not been built or verified**;
+run #53249405703 only covers the earlier implementation above.

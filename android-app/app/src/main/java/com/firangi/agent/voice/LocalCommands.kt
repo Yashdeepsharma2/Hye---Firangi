@@ -54,7 +54,19 @@ object LocalCommands {
         "open calculator" to LocalCommand.OPEN_CALCULATOR, "कैलकुलेटर खोलो" to LocalCommand.OPEN_CALCULATOR,
         "open calendar" to LocalCommand.OPEN_CALENDAR, "कैलेंडर खोलो" to LocalCommand.OPEN_CALENDAR,
         "alarms" to LocalCommand.SHOW_ALARMS, "open alarms" to LocalCommand.SHOW_ALARMS,
-        "अलार्म खोलो" to LocalCommand.SHOW_ALARMS
+        "अलार्म खोलो" to LocalCommand.SHOW_ALARMS,
+        // Exact review-only Hindi aliases: these propose opening settings, never changing them.
+        "बैटरी स्थिति दिखाओ" to LocalCommand.BATTERY,
+        "टॉर्च चालू करो" to LocalCommand.FLASHLIGHT_ON, "टॉर्च बंद करो" to LocalCommand.FLASHLIGHT_OFF,
+        "वाईफाई सेटिंग खोलो" to LocalCommand.WIFI_SETTINGS,
+        "ब्लूटूथ सेटिंग खोलो" to LocalCommand.BLUETOOTH_SETTINGS,
+        "आवाज़ सेटिंग खोलो" to LocalCommand.SOUND_SETTINGS,
+        "डिस्प्ले सेटिंग खोलो" to LocalCommand.DISPLAY_SETTINGS,
+        "एक्सेसिबिलिटी सेटिंग खोलो" to LocalCommand.ACCESSIBILITY_SETTINGS,
+        "नोटिफिकेशन सेटिंग खोलो" to LocalCommand.NOTIFICATION_SETTINGS,
+        "लोकेशन सेटिंग खोलो" to LocalCommand.LOCATION_SETTINGS,
+        "एयरप्लेन मोड सेटिंग खोलो" to LocalCommand.AIRPLANE_MODE_SETTINGS,
+        "डिवाइस सेटिंग खोलो" to LocalCommand.DEVICE_SETTINGS
     )
     private val timerFirst = Regex("timer ([1-9]|[1-5][0-9]|60) (minute|minutes)")
     private val durationFirst = Regex("([1-9]|[1-5][0-9]|60) (minute|minutes) timer")

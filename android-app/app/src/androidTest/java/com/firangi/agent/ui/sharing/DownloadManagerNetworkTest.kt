@@ -37,8 +37,12 @@ class DownloadManagerNetworkTest {
                 if (!success) SystemClock.sleep(250)
             }
             assertTrue("Synthetic HTTPS download timed out", success)
+            assertEquals(DownloadState.COMPLETE, AndroidDownloadControls.status(context, id))
             manager.openDownloadedFile(id).use { file -> assertTrue(file.statSize > 0) }
+            assertTrue(AndroidDownloadControls.remove(context, id))
+            assertNull(AndroidDownloadControls.status(context, id))
         } finally {
+            // Cleanup is best effort even if an assertion above fails.
             manager.remove(id)
         }
         manager.query(DownloadManager.Query().setFilterById(id)).use { cursor -> assertFalse(cursor.moveToFirst()) }

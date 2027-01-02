@@ -30,7 +30,9 @@ REQUIRED_CLASSES = {
     "com.firangi.agent.ui.security.SecureWindowTest": 1,
     "com.firangi.agent.voice.LocalCommandsUiTest": 9,
     "com.firangi.agent.ui.sharing.FileShareUiTest": 5,
-    "com.firangi.agent.ui.sharing.DownloadUiTest": 3,
+    "com.firangi.agent.ui.sharing.DownloadUiTest": 8,
+    "com.firangi.agent.ui.sharing.PdfViewUiTest": 6,
+    "com.firangi.agent.ui.math.MathAnswerHistoryTest": 2,
     "com.firangi.agent.ui.sharing.DownloadManagerNetworkTest": 1,
     "com.firangi.agent.ui.security.LockoutAccessibilityTest": 2,
     "com.firangi.agent.ui.permissions.PermissionAccessibilityTest": 1,
@@ -82,7 +84,7 @@ def main(directory):
                "FeatureChannelsTest", "FeedbackPreferencesTest", "FeedbackControlsTest", "SignOutUiTest",
                "NotificationListenerLifecycleTest", "ForegroundShortcutTest", "MicrophoneConsentUiTest",
                "LockoutAccessibilityTest", "PermissionAccessibilityTest", "OverlayTaskRemovalTest",
-               "AvatarPreviewAccessibilityTest", "RealSettingsReturnTest", "SessionClientNetworkTest", "PlanCatalogUiTest", "ProfileUiTest", "IndianNumberFormatInstrumentedTest", "MathToolsUiTest", "MathSpeechPreflightTest", "LocalCommandsUiTest", "FileShareUiTest", "DownloadUiTest", "DownloadManagerNetworkTest", "RecognitionPreflightTest", "SecureWindowTest")
+               "AvatarPreviewAccessibilityTest", "RealSettingsReturnTest", "SessionClientNetworkTest", "PlanCatalogUiTest", "ProfileUiTest", "IndianNumberFormatInstrumentedTest", "MathToolsUiTest", "MathSpeechPreflightTest", "MathAnswerHistoryTest", "LocalCommandsUiTest", "FileShareUiTest", "DownloadUiTest", "PdfViewUiTest", "DownloadManagerNetworkTest", "RecognitionPreflightTest", "SecureWindowTest")
     counts = Counter((case.get("classname") or "").rsplit(".", 1)[-1] for case in cases)
     coverage = ", ".join(f"{name}={counts[name]}" for name in tracked)
     print(f"::notice title=Emulator coverage::cases={len(cases)}, failed={len(failed)}, skipped={len(skipped)}; {coverage}")

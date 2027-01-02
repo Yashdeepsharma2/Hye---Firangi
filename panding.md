@@ -4,7 +4,7 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 
 ## Numbered pending tasks — main checklist
 
-**Total: 820 individual tasks**: 214 completed aur 606 pending, 100 phases aur 5 shared categories mein. Partial code, mocks, drafts ya plans ko completion mat samjho. Ek task tabhi check/remove karo jab uska implementation aur zaroori verification poora ho; task numbers stable rakho.
+**Total: 820 individual tasks**: 217 completed aur 603 pending, 100 phases aur 5 shared categories mein. Partial code, mocks, drafts ya plans ko completion mat samjho. Ek task tabhi check/remove karo jab uska implementation aur zaroori verification poora ho; task numbers stable rakho.
 
 **Session-collation hardening (partial):** [Manual run #53139185548](https://github.com/Yashdeepsharma2/Hye---Firangi/actions/runs/53139185548) at `aec3472` passed backend/source, disposable single-node Mongo with no skips, container and planned failover jobs; Android jobs were in progress when recorded. Five live synthetic tests check user/owner session-touch races, profile reads and logout under case-insensitive collection defaults. The covered operations use explicit simple collation; unrelated authorization and mutations are not yet comprehensively audited. Local backend 1081 passed / 115 skipped; repository checks 57 passed. Earlier revision `34c6488` failed tests because a shared test fake had not been updated; corrected in `64e0ec1`. No task newly completed.
 
@@ -673,7 +673,7 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 - [ ] **Task 410:** Supported settings command implement/test karo. *Progress: #53071142417 checked exact settings intents and fake-recognition/manual review; #53076419688 additionally opened the actual general Settings activity on an API 35 emulator. An exploratory nine-handler emulator test passed its own case in #53244154040 but disrupted a following UI case; cleanup failed in #53245146855 and the unreliable fixture was removed. Reliable full-handler coverage, actual recognition provider and physical-device validation remain pending.*
 - [x] **Task 411:** Command-specific explicit confirmation verify karo. *API 35 Compose emulator tests with fake recognition and intercepted intents checked consent, explicit transcript review, exact visible action/duration, separate confirm, cancel/edit, background and stale-stop rejection. Run #53071142417. Actual provider accuracy and physical-device UX remain pending.*
 - [ ] **Task 412:** Command permission fallback implement/test karo. *Progress: intercepted emulator requests report synthetic SecurityException/ActivityNotFoundException without claiming success (#53071142417); real OS denial, handler permissions and device fallback remain pending.*
-- [ ] **Task 413:** Command localization complete karo. *Code progress: Kuch Hindi typed settings aur 1–60 minute timer aliases add kiye; complete localization aur independent review baaki hai.*
+- [ ] **Task 413:** Command localization complete karo. *Code progress: Hindi typed settings, flashlight aur 1–60 minute timer aliases add kiye; latest aliases/test source unverified, complete localization, real recognition aur independent review baaki hai.*
 - [ ] **Task 414:** Timer OS aur clock-app behavior real device par verify karo.
 
 ### Phase 61 — Gemini gateway
@@ -844,12 +844,12 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 
 - [ ] **Task 531:** Browser error handling implement/test karo. *Code progress: Synthetic failed-observation handoff sequencing add hui; real browser error handling pending hai.*
 - [ ] **Task 532:** Form error handling implement/test karo. *Code progress: Synthetic failed-observation handoff sequencing add hui; real form error handling pending hai.*
-- [x] **Task 533:** User-controlled download flow implement/test karo. *Android 10+ par user HTTPS link aur filename review karke alag confirmation se DownloadManager request karta hai. API 35 emulator par fixed public GitHub HTTPS file actually download aur cleanup hua; synthetic UI tests confirm/cancel, invalid/stale aur unavailable cases cover karte hain. Run #53249405703. Redirects, size/integrity, physical devices aur doosre providers verify nahi hue; system download Stop ke baad bhi chal sakta hai. See docs/USER_DOWNLOAD.md.*
+- [ ] **Task 533:** User-controlled download flow implement/test karo. *Previous version verified in #53249405703; subsequent async enqueue, status and explicit removal source changes are not yet built or tested. Android 10+ par user HTTPS link aur filename review karke alag confirmation se DownloadManager request karta hai. API 35 emulator par fixed public GitHub HTTPS file actually download aur cleanup hua; synthetic UI tests confirm/cancel, invalid/stale aur unavailable cases cover karte hain. Run #53249405703. Redirects, size/integrity, physical devices aur doosre providers verify nahi hue; system download Stop ke baad bhi chal sakta hai. See docs/USER_DOWNLOAD.md.*
 - [x] **Task 534:** User-controlled share flow implement/test karo. *Ek openable file user select karta hai aur separate confirmation ke baad Android share sheet request hoti hai; synthetic Compose tests cancel, stale selection, stop, denied permission aur failure cover karte hain (#53151657465). Actual picker/chooser, recipient apps aur physical devices unverified; delivery ya recipient identity guarantee nahi. See docs/USER_FILE_SHARE.md.*
 - [x] **Task 535:** Shared URI scope test karo. *API 35 emulator par separate test APK receiver ne selected synthetic URI read kiya; sibling URI aur write access deny hue. Single read-only URI intent/clip flags bhi inspect hue (#53151657465). Actual share-sheet routing, third-party providers, long-lived grants aur physical devices pending. See docs/USER_FILE_SHARE.md.*
 - [ ] **Task 536:** Recipient confirmation test karo. *User Android share sheet mein app select karta hai; destination ke andar real recipient ki confirmation/identity app verify nahi karta, aur actual chooser/recipient behavior test nahi hua.*
 - [ ] **Task 537:** Shared file privacy aur permissions test karo. *Single synthetic selected-URI read grant aur sibling/write denial API 35 emulator par test hua (#53151657465); real picker/chooser, third-party providers, long-lived access, physical devices aur independent privacy review pending.*
-- [ ] **Task 538:** No-blind-retry behavior test karo. *Share handoff selection single-use hai aur failure par automatic retry nahi karta; broader real task recovery integration pending hai. Code progress: Synthetic protocol automatic retry nahi karta aur fresh observation maangta hai; actual no-blind-retry tests pending hain.*
+- [ ] **Task 538:** No-blind-retry behavior test karo. *Share handoff selection single-use hai aur failure par automatic retry nahi karta; download removal now treats uncertain result as unconfirmed without automatic replay, but this follow-up source is untested and broader real task recovery integration pending hai. Code progress: Synthetic protocol automatic retry nahi karta aur fresh observation maangta hai; actual no-blind-retry tests pending hain.*
 
 ### Phase 78 — Task state
 
@@ -876,10 +876,10 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 ### Phase 80 — Documents/privacy
 
 - [ ] **Task 555:** Camera math implement/test karo.
-- [ ] **Task 556:** PDF reader implement/test karo.
+- [ ] **Task 556:** PDF reader implement/test karo. *Partial source: Android PDF-filtered document picker aur user-confirmed external viewer chooser add hua; no in-app reader or translation. Code/tests not yet run; provider, chooser, privacy, accessibility and real-device behavior unverified. See docs/USER_PDF_VIEW.md.*
 - [ ] **Task 557:** PDF translator implement/test karo.
-- [ ] **Task 558:** User-controlled history implement/test karo.
-- [ ] **Task 559:** History retention aur deletion implement/test karo.
+- [ ] **Task 558:** User-controlled history implement/test karo. *Partial source: calculator screen permits explicit in-memory saving of up to five answer values only; no other history or persistence. Code and tests unverified.*
+- [ ] **Task 559:** History retention aur deletion implement/test karo. *Partial source: temporary calculator answer list has per-item/all clear and clears on pause/dispose; secure erasure, broader history policy and verification remain pending.*
 - [ ] **Task 560:** Sensitive-data redaction implement/test karo.
 - [ ] **Task 561:** Document privacy controls implement/test karo. *Code progress: Local privacy checklist source recipient, ID aur PDF par informational choices dikhata hai; koi file access, verification, redaction, encryption ya actual sharing control nahi hai.*
 
@@ -1151,7 +1151,7 @@ Pura 100-phase roadmap: [phase.md](phase.md).
 
 - [ ] **Task 764:** Har sensitive capability ke liye clear in-app disclosure banao.
 - [ ] **Task 765:** Har sensitive capability ke liye scoped opt-in implement karo.
-- [ ] **Task 766:** User ko permission revoke aur stop control do.
+- [ ] **Task 766:** User ko permission revoke aur stop control do. *Download screen mein latest request ke liye explicit status aur delete/removal confirmation ka source add hua; verification, other capabilities, OS restrictions aur already-sent work cancellation pending hain.*
 - [ ] **Task 767:** Data collection ko minimum rakho.
 - [x] **Task 768:** Secure-window behavior review aur test karo. *MainActivity FLAG_SECURE, user notice and internal risk review; API 35 emulator screenshot test uses a synthetic color, an unprotected positive control, restored flag and recreation (#53079377067). Not proof for other windows, external cameras, overlay attacks, OEMs or physical devices; independent review remains separate.*
 - [ ] **Task 769:** Data retention policy establish karo.

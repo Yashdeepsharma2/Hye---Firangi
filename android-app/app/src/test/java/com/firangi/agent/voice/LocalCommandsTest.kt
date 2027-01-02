@@ -33,6 +33,25 @@ class LocalCommandsTest {
             assertNull(phrase, LocalCommands.parse(phrase))
     }
 
+    @Test fun hindiAliasesProposeOnlyExplicitExistingActions() {
+        for ((phrase, command) in mapOf(
+            "बैटरी स्थिति दिखाओ" to LocalCommand.BATTERY,
+            "टॉर्च चालू करो" to LocalCommand.FLASHLIGHT_ON,
+            "टॉर्च बंद करो" to LocalCommand.FLASHLIGHT_OFF,
+            "वाईफाई सेटिंग खोलो" to LocalCommand.WIFI_SETTINGS,
+            "ब्लूटूथ सेटिंग खोलो" to LocalCommand.BLUETOOTH_SETTINGS,
+            "आवाज़ सेटिंग खोलो" to LocalCommand.SOUND_SETTINGS,
+            "डिस्प्ले सेटिंग खोलो" to LocalCommand.DISPLAY_SETTINGS,
+            "एक्सेसिबिलिटी सेटिंग खोलो" to LocalCommand.ACCESSIBILITY_SETTINGS,
+            "नोटिफिकेशन सेटिंग खोलो" to LocalCommand.NOTIFICATION_SETTINGS,
+            "लोकेशन सेटिंग खोलो" to LocalCommand.LOCATION_SETTINGS,
+            "एयरप्लेन मोड सेटिंग खोलो" to LocalCommand.AIRPLANE_MODE_SETTINGS,
+            "डिवाइस सेटिंग खोलो" to LocalCommand.DEVICE_SETTINGS,
+        )) assertEquals(phrase, command, LocalCommands.parse(phrase)?.command)
+        for (phrase in listOf("वाईफाई चालू करो", "लोकेशन बंद करो", "टॉर्च चालू करो अभी", "डिवाइस सेटिंग खोलो\n"))
+            assertNull(phrase, LocalCommands.parse(phrase))
+    }
+
     @Test fun appCommandsAreExactAndSettingsNeverChangeASettingDirectly() {
         for ((phrase, expected) in mapOf("open calculator" to LocalCommand.OPEN_CALCULATOR,
                 "कैलकुलेटर खोलो" to LocalCommand.OPEN_CALCULATOR,

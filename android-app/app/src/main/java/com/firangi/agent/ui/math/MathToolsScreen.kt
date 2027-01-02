@@ -78,7 +78,7 @@ internal fun MathToolsScreenContent(client: SessionClient, onBack: () -> Unit, o
         Text(t("Study calculator", "अध्ययन कैलकुलेटर"), style = MaterialTheme.typography.headlineMedium)
         Text(t("Submitting sends these values to the Firangi backend, not a model. Do not enter personal or secret information. Your keyboard provider may process input.", "गणना भेजने पर ये मान Firangi सर्वर को जाते हैं, किसी मॉडल को नहीं। निजी या गुप्त जानकारी न डालें। कीबोर्ड प्रदाता इनपुट को प्रोसेस कर सकता है।"))
         Text(t("GST and EMI are estimates, not financial or tax advice. Verify results independently.", "जीएसटी और ईएमआई केवल अनुमान हैं, वित्तीय या कर सलाह नहीं। परिणाम स्वतंत्र रूप से जाँचें।"))
-        Text(t("Clear removes visible values, but a submitted request may still finish on the server.", "साफ़ करने से दिखाई देने वाले मान हटते हैं, लेकिन भेजा गया अनुरोध सर्वर पर पूरा हो सकता है।"))
+        Text(t("Clear removes the form and current result, not separately saved temporary answers. A submitted request may still finish on the server.", "साफ़ करने से फ़ॉर्म और वर्तमान उत्तर हटते हैं, अलग से रखे अस्थायी उत्तर नहीं। भेजा गया अनुरोध सर्वर पर पूरा हो सकता है।"))
         Text(t("Calculation: ${operation.label}", "गणना: ${operation.labelHi}"))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             TextButton(enabled = !busy, onClick = {
@@ -167,6 +167,7 @@ internal fun MathToolsScreenContent(client: SessionClient, onBack: () -> Unit, o
             }
             Text(message, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
         }
+        key(client) { MathAnswerHistory(spokenResult, language) }
         OutlinedButton(onClick = onBack) { Text(t("Back", "वापस")) }
     }
     val confirmation = spokenResult

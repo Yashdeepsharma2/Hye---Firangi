@@ -5,6 +5,12 @@ name: Android debug checks (manual, not a release)
 # The Android plugin normally signs debug APKs with a temporary debug key.
 on:
   workflow_dispatch:
+    inputs:
+      apk_only:
+        description: Build an installable development APK only (no emulator or tests)
+        required: false
+        type: boolean
+        default: false
   workflow_call:
 
 permissions:
@@ -32,7 +38,31 @@ jobs:
         run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
             'platforms;android-35' 'build-tools;35.0.0' 'cmake;3.22.1' 'ndk;27.0.12077973' </dev/null
+      - name: Assemble development debug APK only
+        if: ${{ inputs.apk_only == true }}
+        working-directory: android-app
+        shell: bash
+        env:
+          GRADLE_USER_HOME: ${{ runner.temp }}/firangi-gradle
+        run: |
+          set +e
+          ./gradlew :app:assembleDevDebug --no-daemon --console=plain 2>&1 | tee "$RUNNER_TEMP/android-build.log"
+          status=${PIPESTATUS[0]}
+          set -e
+          if [ "$status" -ne 0 ]; then
+            python3 tools/annotate_build_errors.py "$RUNNER_TEMP/android-build.log"
+          fi
+          exit "$status"
+      - name: Upload development debug APK (not a release)
+        if: ${{ inputs.apk_only == true }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: firangi-development-debug-apk
+          path: android-app/app/build/outputs/apk/dev/debug/app-dev-debug.apk
+          if-no-files-found: error
+          retention-days: 1
       - name: Assemble debug app and test APK; run local unit tests
+        if: ${{ inputs.apk_only != true }}
         working-directory: android-app
         shell: bash
         env:
@@ -49,6 +79,7 @@ jobs:
           fi
           exit "$status"
       - name: Run isolated Kotlin voice-controller checks
+        if: ${{ inputs.apk_only != true }}
         working-directory: android-app
         shell: bash
         timeout-minutes: 6
@@ -61,9 +92,11 @@ jobs:
           bash tools/run_recognition_fake_checks.sh
           echo '::notice title=Voice host checks::Exact grammar, fake intents and fake recognition lifecycle passed; no real provider or device proof.'
       - name: Inspect packaged debug JNI ABIs
+        if: ${{ inputs.apk_only != true }}
         working-directory: android-app
         run: python3 tools/inspect_debug_abis.py app/build/outputs/apk/dev/debug/app-dev-debug.apk
       - name: Install Android emulator and synthetic test image
+        if: ${{ inputs.apk_only != true }}
         shell: bash
         run: |
           test -e /dev/kvm
@@ -79,6 +112,7 @@ jobs:
           test -f "$ANDROID_AVD_HOME/firangi-ci.ini"
           test -f "$ANDROID_AVD_HOME/firangi-ci.avd/config.ini"
       - name: Run instrumentation tests on disposable emulator
+        if: ${{ inputs.apk_only != true }}
         working-directory: android-app
         shell: bash
         timeout-minutes: 25

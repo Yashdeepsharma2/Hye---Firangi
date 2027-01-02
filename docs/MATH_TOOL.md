@@ -47,3 +47,14 @@ not establish linguistic quality, pronunciation, professional tax/financial
 correctness, real lending terms, accessibility or physical-device behavior.
 The original financial notice remains in the HTTP response. Independent human
 Hindi/English language and tax/financial reviews are still required.
+
+### Unverified temporary answer list
+
+The calculator source now offers an explicit, in-memory-only list of up to five
+saved answer values. Saving requires a separate tap; calculation inputs and
+steps are not automatically copied into the list. Items can be removed singly or
+all at once; the list clears when the screen pauses or is disposed and is scoped
+to the current client. The normal form Clear button does not clear saved answers.
+This is not secure erasure, durable account history, or a guarantee that an
+answer does not itself contain sensitive information. The added code and
+synthetic tests are not yet built or run; they are not included in prior CI.

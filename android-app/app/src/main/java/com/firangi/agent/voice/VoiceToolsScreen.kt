@@ -16,6 +16,7 @@ import com.firangi.agent.core.safety.StopRegistry
 import com.firangi.agent.ui.privacy.DocumentChecklistSection
 import com.firangi.agent.ui.sharing.FileShareSection
 import com.firangi.agent.ui.sharing.DownloadSection
+import com.firangi.agent.ui.sharing.PdfViewSection
 
 /** Manual tools only. One-shot transcripts can be explicitly reviewed; there is no wake listener. */
 @Composable
@@ -115,7 +116,7 @@ internal fun VoiceToolsScreenContent(
             OutlinedButton(onClick = { speech.stop("Speech preview stopped.") }) { Text("Stop speech") }
         }
         Text("Reviewed local commands", style = MaterialTheme.typography.titleMedium)
-        Text("Exact phrases only: flashlight on, flashlight off, torch on, torch off, टॉर्च चालू, टॉर्च बंद, battery, wifi settings, bluetooth settings, sound settings, display settings, accessibility settings, notification settings, location settings, airplane mode settings, device settings, alarms, open calculator, open calendar, timer 1 minute, timer 2 minutes (1–60), टाइमर २ मिनट. Some Hindi/Hinglish aliases are supported. Notification settings opens this app’s settings. Flashlight commands request the rear torch only after confirmation; Firangi requests off on leaving this screen, emergency stop or after one minute. Device controls remain available if that fails. Settings are opened only; no setting is changed automatically. App commands ask Android to choose a compatible app, which may receive that request. Review each action before running it.")
+        Text("Exact phrases only: flashlight on, flashlight off, torch on, torch off, टॉर्च चालू, टॉर्च बंद, battery, wifi settings, bluetooth settings, sound settings, display settings, accessibility settings, notification settings, location settings, airplane mode settings, device settings, alarms, open calculator, open calendar, timer 1 minute, timer 2 minutes (1–60), टाइमर २ मिनट. Some Hindi/Hinglish aliases are supported, including वाईफाई सेटिंग खोलो, डिवाइस सेटिंग खोलो, टॉर्च चालू करो and टॉर्च बंद करो. Notification settings opens this app’s settings. Flashlight commands request the rear torch only after confirmation; Firangi requests off on leaving this screen, emergency stop or after one minute. Device controls remain available if that fails. Settings are opened only; no setting is changed automatically. App commands ask Android to choose a compatible app, which may receive that request. Review each action before running it.")
         Text("Text stays in this screen's memory; your keyboard provider may process it. Do not enter secrets.")
         OutlinedTextField(value = input, onValueChange = {
             if (it.length <= 80) { input = it; pending = null }
@@ -139,6 +140,7 @@ internal fun VoiceToolsScreenContent(
         if (status.isNotEmpty()) Text(status)
         Text("Human verification: complete any CAPTCHA yourself in the original app or site, or use its accessibility option. Firangi does not read, solve, fill or submit it.")
         DocumentChecklistSection()
+        PdfViewSection()
         FileShareSection()
         DownloadSection()
         Text("Camera math, PDF reading or translation, and task history are not available in this preview.")

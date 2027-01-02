@@ -17,6 +17,7 @@ public final class ShareProbeActivity extends Activity {
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         Uri selected = getIntent().getParcelableExtra(Intent.EXTRA_STREAM);
+        if (selected == null && Intent.ACTION_VIEW.equals(getIntent().getAction())) selected = getIntent().getData();
         Uri sibling = selected == null ? null : selected.buildUpon().path("/sibling").build();
         boolean contentsOk = false;
         try (InputStream in = getContentResolver().openInputStream(selected);
