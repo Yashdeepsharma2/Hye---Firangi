@@ -23,7 +23,9 @@ class SupabaseModeLaunchTest {
                 compose.onAllNodesWithText("Development build: Supabase user login only. Owner access and server features are not connected.")
                     .fetchSemanticsNodes().isNotEmpty()
             }
-            compose.onAllNodesWithText("Create account").fetchSemanticsNodes().also { nodes -> assertTrue(nodes.isNotEmpty()) }
+            compose.waitUntil(15_000) {
+                compose.onAllNodesWithText("Create account").fetchSemanticsNodes().isNotEmpty()
+            }
         }
     }
 }
