@@ -54,7 +54,7 @@ internal fun DownloadSectionContent(enqueue: (DownloadSpec) -> Boolean) {
     }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text("Download a file", style = MaterialTheme.typography.titleMedium)
-        Text("Android 10 or newer. Enter an HTTPS link without a query, password or fragment and choose a filename. Android Download Manager receives the link, may follow redirects and saves to the shared Downloads folder. Firangi does not verify the source, file size, contents or integrity. Do not download or install files you do not trust.")
+        Text("Android 10 or newer. Enter an HTTPS link without a query, password or fragment and choose a filename. Android Download Manager receives the link, may follow redirects (including to insecure connections) and saves to the shared Downloads folder. Firangi does not verify the source, file size, contents or integrity. Do not download or install files you do not trust.")
         Text("A download already requested may continue after leaving Firangi or pressing Stop. Use Android Downloads to monitor or cancel it. Your keyboard may process what you type.")
         OutlinedTextField(url, { if (it.length <= 2048) { url = it; pending = null; status = "" } },
             label = { Text("HTTPS download link") }, singleLine = true,
